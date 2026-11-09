@@ -16,6 +16,7 @@ if (!Array.isArray(scope.documents) || scope.documents.length === 0) {
 
 const documentIds = scope.documents.map((document) => document.id);
 const documentIdSchema = z.enum(documentIds);
+const pageCache = new Map();
 
 function htmlToText(html) {
   return html
@@ -34,6 +35,9 @@ function htmlToText(html) {
 }
 
 async function fetchDocument(document) {
+  if (pageCache.has(document.id)) {
+    return pageCache.get(document.id);
+  }
   const url = new URL(document.url);
 
   if (url.protocol !== "https:" || url.hostname !== scope.allowedHost) {
@@ -66,7 +70,10 @@ async function fetchDocument(document) {
     throw new Error("Documentation page exceeds the maximum allowed size");
   }
 
-  return htmlToText(html);
+  const text = htmlToText(html);
+  pageCache.set(document.id, text);
+
+  return text;
 }
 
 function createServer() {
@@ -166,7 +173,109 @@ function createServer() {
       }
     }
   );
+  server.registerTool(
+    "search_docs",
+    {
+      description:
+        "Search text across the allowlisted TeamCity documentation pages.",
+      inputSchema: z.object({
+        query: z
+          .string()
+          .trim()
+          .min(2)
+          .max(120)
+          .describe("Words to search for in the allowlisted documentation"),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(scope.documents.length)
+          .default(5)
+          .describe("Maximum number of matching documents")
+      }),
+      annotations: {
+        title: "Search TeamCity documentation",
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      }
+    },
+    async ({ query, limit }) => {
+      const terms = query
+        .toLocaleLowerCase("en")
+        .split(/\s+/)
+        .filter(Boolean);
 
+      const outcomes = await Promise.all(
+        scope.documents.map(async (document) => {
+          try {
+            const text = await fetchDocument(document);
+            const normalizedText = text.toLocaleLowerCase("en");
+            const indexes = terms.map((term) =>
+              normalizedText.indexOf(term)
+            );
+
+            if (indexes.some((index) => index === -1)) {
+              return null;
+            }
+
+            const firstIndex = Math.min(...indexes);
+            const snippetStart = Math.max(0, firstIndex - 250);
+            const snippetEnd = Math.min(
+              text.length,
+              firstIndex + 750
+            );
+
+            const score = terms.reduce(
+              (total, term) =>
+                total + normalizedText.split(term).length - 1,
+              0
+            );
+
+            return {
+              id: document.id,
+              title: document.title,
+              url: document.url,
+              score,
+              snippet: text
+                .slice(snippetStart, snippetEnd)
+                .trim()
+            };
+          } catch (error) {
+            console.error(
+              `Unable to search document ${document.id}:`,
+              error instanceof Error ? error.message : String(error)
+            );
+
+            return null;
+          }
+        })
+      );
+
+      const results = outcomes
+        .filter(Boolean)
+        .sort((left, right) => right.score - left.score)
+        .slice(0, limit);
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                query,
+                resultCount: results.length,
+                results
+              },
+              null,
+              2
+            )
+          }
+        ]
+      };
+    }
+  );
   return server;
 }
 
