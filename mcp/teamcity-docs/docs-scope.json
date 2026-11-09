@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "allowedHost": "www.jetbrains.com",
+  "documents": [
+    {
+      "id": "quick-setup",
+      "title": "Quick Setup",
+      "url": "https://www.jetbrains.com/help/teamcity/quick-setup-guide.html",
+      "stage": "installation",
+      "priority": "P0",
+      "reason": "Установка, первый запуск, внутренняя БД и создание администратора."
+    },
+    {
+      "id": "first-build",
+      "title": "Configure and Run Your First Build",
+      "url": "https://www.jetbrains.com/help/teamcity/configure-and-run-your-first-build.html",
+      "stage": "first-value",
+      "priority": "P0",
+      "reason": "Критический путь от нового проекта до первой успешной сборки."
+    },
+    {
+      "id": "projects",
+      "title": "Creating and Editing Projects",
+      "url": "https://www.jetbrains.com/help/teamcity/creating-and-editing-projects.html",
+      "stage": "project-setup",
+      "priority": "P1",
+      "reason": "Создание и настройка контейнера для CI-конфигураций."
+    },
+    {
+      "id": "vcs-settings",
+      "title": "Configuring VCS Settings",
+      "url": "https://www.jetbrains.com/help/teamcity/configuring-vcs-settings.html",
+      "stage": "repository-connection",
+      "priority": "P0",
+      "reason": "Подключение существующего Git-репозитория и получение исходного кода."
+    },
+    {
+      "id": "agents",
+      "title": "Install and Start TeamCity Agents",
+      "url": "https://www.jetbrains.com/help/teamcity/install-and-start-teamcity-agents.html",
+      "stage": "execution",
+      "priority": "P0",
+      "reason": "Без доступного агента TeamCity не сможет выполнять сборки."
+    },
+    {
+      "id": "artifacts",
+      "title": "Build Artifacts",
+      "url": "https://www.jetbrains.com/help/teamcity/build-artifact.html",
+      "stage": "results",
+      "priority": "P1",
+      "reason": "Проверка полезного результата сборки и возможности его скачать."
+    },
+    {
+      "id": "rest-api",
+      "title": "About TeamCity REST API",
+      "url": "https://www.jetbrains.com/help/teamcity/rest/teamcity-rest-api-documentation.html",
+      "stage": "automation",
+      "priority": "P1",
+      "reason": "Основа будущих API-тестов, метрик и автоматической отчётности."
+    }
+  ]
+}
