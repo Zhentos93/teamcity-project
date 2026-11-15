@@ -118,10 +118,10 @@
 |---|---|
 | `docs/` | Исследование продукта, тестовая стратегия и тест-кейсы |
 | `docs/decisions/` | Зафиксированные командные решения и их обоснование |
-| [`docs/test-plans/`](docs/test-plans/p0-api-coverage.md) | Тест-планы, P0-покрытие, зависимости и ответственные |
+| [`docs/test-plans/`](docs/test-plans/TeamCity_Test_Plan_RU_Vika.docx) | Общий тест-план проекта |
 | `mcp/teamcity-docs/` | Read-only MCP для официальной документации TeamCity |
 | `infra/` | Воспроизводимое локальное окружение и Docker Compose |
-| `tests/api/` | Будущие API-проверки |
+| [`tests/api/`](tests/api/p0-api-coverage.md) | P0 API-покрытие, зависимости, ответственные и будущие API-автотесты |
 | `tests/ui/` | Будущие UI-проверки |
 | `metrics/` | Метрики качества, эффективности и ROI |
 

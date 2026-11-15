@@ -5,7 +5,10 @@
 ## Тестовые планы
 
 - [`TeamCity_Test_Plan_RU_Vika.docx`](test-plans/TeamCity_Test_Plan_RU_Vika.docx) — текущая версия тест-плана;
-- [`p0-api-coverage.md`](test-plans/p0-api-coverage.md) — 17 P0 API-кейсов, области ответственности и зависимости между участниками.
+
+## API-покрытие
+
+- [`p0-api-coverage.md`](../tests/api/p0-api-coverage.md) — 17 P0 API-кейсов, области ответственности и зависимости между участниками.
 
 ## База знаний TeamCity
 
