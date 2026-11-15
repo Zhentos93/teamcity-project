@@ -1,0 +1,434 @@
+{
+  "info": {
+    "_postman_id": "88ee0a51-fdc1-48d2-a697-9b79c5bfe143",
+    "name": "TeamCity 04 — Agents",
+    "description": "Готовность, авторизация, включение и совместимость build agent.\n\nИсточник: TeamCity REST API 2026.1 (current). В запросах с body используется raw JSON только с обязательными для сценария полями. Каждый запрос содержит явную Bearer-настройку с placeholder вместо секрета.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [],
+  "item": [
+    {
+      "name": "[P0][CLIENT] Получить список агентов",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents",
+        "description": "Get all known agents. / Получение списка известных агентов.\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getAllAgents"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"count\",\"agent\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][CLIENT] Получить агента",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents/{agentLocator}",
+        "description": "Get agent matching the locator. / Получение агента по locator.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {agentLocator} → id:1\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getAgent"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"id\",\"name\",\"connected\",\"authorized\",\"enabled\"]);",
+              "});",
+              "pm.test(\"Агент возвращает признаки готовности\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys(\"connected\", \"authorized\", \"enabled\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][CLIENT] Получить статус авторизации",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents/{agentLocator}/authorizedInfo",
+        "description": "Get the authorization info of the matching agent. / Получение статуса авторизации агента.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {agentLocator} → id:1\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getAuthorizedInfo"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"status\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[SETUP][ADMIN] Авторизовать агента",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{systemAdminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents/{agentLocator}/authorizedInfo",
+        "description": "Update the authorization info of the matching agent. / Изменение статуса авторизации агента.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {agentLocator} → id:1\n\nПриоритет: SETUP\nАктор: System Administrator\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{systemAdminToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: setAuthorizedInfo",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"status\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][CLIENT] Получить статус enabled",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents/{agentLocator}/enabledInfo",
+        "description": "Check if the matching agent is enabled. / Получение статуса enabled агента.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {agentLocator} → id:1\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getEnabledInfo"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"status\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[SETUP][ADMIN] Включить агента",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{systemAdminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents/{agentLocator}/enabledInfo",
+        "description": "Update the enablement status of the matching agent. / Изменение статуса enabled агента.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {agentLocator} → id:1\n\nПриоритет: SETUP\nАктор: System Administrator\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{systemAdminToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: setEnabledInfo",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"status\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][CLIENT] Получить совместимые build configurations",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents/{agentLocator}/compatibleBuildTypes",
+        "description": "Get build types compatible with the matching agent. / Получение совместимых с агентом build configurations.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {agentLocator} → id:1\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getCompatibleBuildTypes"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"count\",\"buildType\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P1][CLIENT] Получить несовместимые build configurations",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents/{agentLocator}/incompatibleBuildTypes",
+        "description": "Get build types incompatible with the matching agent. / Получение несовместимых с агентом build configurations.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {agentLocator} → id:1\n\nПриоритет: P1\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getIncompatibleBuildTypes"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"count\",\"compatibility\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

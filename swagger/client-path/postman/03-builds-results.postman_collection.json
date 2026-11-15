@@ -1,0 +1,462 @@
+{
+  "info": {
+    "_postman_id": "a2fc6b91-ecdb-43bf-a8e0-ee2d35aecff8",
+    "name": "TeamCity 03 — Builds and Results",
+    "description": "Запуск сборки, очередь, диагностика, тесты и артефакты.\n\nИсточник: TeamCity REST API 2026.1 (current). В запросах с body используется raw JSON только с обязательными для сценария полями. Каждый запрос содержит явную Bearer-настройку с placeholder вместо секрета.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [],
+  "item": [
+    {
+      "name": "[P0][CLIENT] Запустить build",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/buildQueue",
+        "description": "Add a new build to the queue. / Добавление build в очередь.\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: addBuildToQueue",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"buildType\": {\n    \"locator\": \"id:TcEvaluationProject_MavenBuild\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"id\",\"buildTypeId\",\"state\",\"status\",\"statusText\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][CLIENT] Получить build из очереди",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/buildQueue/{queuedBuildLocator}",
+        "description": "Get a queued matching build. / Получение build из очереди по locator.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {queuedBuildLocator} → id:100\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getQueuedBuild"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"id\",\"buildTypeId\",\"state\",\"status\",\"statusText\",\"waitReason\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][CLIENT] Получить совместимые агенты",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/buildQueue/{queuedBuildLocator}/compatibleAgents",
+        "description": "Get compatible agents for a queued matching build. / Получение совместимых агентов для build в очереди.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {queuedBuildLocator} → id:100\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getCompatibleAgentsForBuild"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"count\",\"agent\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P1][CLIENT] Отменить build в очереди",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/buildQueue/{queuedBuildLocator}",
+        "description": "Cancel a queued matching build. / Отмена build в очереди.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {queuedBuildLocator} → id:100\n\nПриоритет: P1\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: cancelQueuedBuild"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"id\",\"buildTypeId\",\"state\",\"status\",\"statusText\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][VIEWER] Получить результат build",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/builds/{buildLocator}",
+        "description": "Get build matching the locator. / Получение build по locator.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {buildLocator} → id:100\n\nПриоритет: P0\nАктор: Project Viewer\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getBuild"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"id\",\"buildTypeId\",\"state\",\"status\",\"statusText\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P1][VIEWER] Получить ошибки build",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/builds/{buildLocator}/problemOccurrences",
+        "description": "Get build problems of the matching build. / Получение проблем build.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {buildLocator} → id:100\n\nПриоритет: P1\nАктор: Project Viewer\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getBuildProblems"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"count\",\"problemOccurrence\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][VIEWER] Получить результаты тестов",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/builds/{buildLocator}/testOccurrences",
+        "description": "Get test occurrences of the matching build. / Получение результатов тестов build.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {buildLocator} → id:100\n\nПриоритет: P0\nАктор: Project Viewer\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getBuildTestOccurrences"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"count\",\"testOccurrence\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P1][VIEWER] Получить список артефактов",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/builds/{buildLocator}/artifacts",
+        "description": "List all files. / Получение списка артефактов build.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {buildLocator} → id:100\n\nПриоритет: P1\nАктор: Project Viewer\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getFilesListOfBuild"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"count\",\"file\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P1][VIEWER] Скачать артефакт",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/builds/{buildLocator}/artifacts/files{path}",
+        "description": "Download specific file. / Скачивание указанного артефакта build.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {buildLocator} → id:100\n- {path} → /artifact.txt\n\nПриоритет: P1\nАктор: Project Viewer\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: downloadFileOfBuild"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Артефакт не пустой\", function () {",
+              "  pm.expect(pm.response.stream.byteLength).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

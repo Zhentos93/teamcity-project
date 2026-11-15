@@ -1,0 +1,3430 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "version": "2026.1 (current)",
+    "title": "TeamCity REST API — Client Path Subset",
+    "description": "Подмножество исходного Swagger для клиентского пути стажировки. Исходный swagger.json не изменён."
+  },
+  "host": "localhost:8111",
+  "produces": [
+    "application/json"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "tags": [
+    {
+      "name": "Agent"
+    },
+    {
+      "name": "Build"
+    },
+    {
+      "name": "BuildQueue"
+    },
+    {
+      "name": "BuildType"
+    },
+    {
+      "name": "Project"
+    },
+    {
+      "name": "Role"
+    },
+    {
+      "name": "Root"
+    },
+    {
+      "name": "Server"
+    },
+    {
+      "name": "User"
+    },
+    {
+      "name": "VcsRoot"
+    },
+    {
+      "name": "health"
+    }
+  ],
+  "paths": {
+    "/app/rest/projects": {
+      "get": {
+        "tags": [
+          "Project"
+        ],
+        "summary": "Get all projects. / Получение списка проектов.",
+        "description": "",
+        "operationId": "getAllProjects",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "project"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "project": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "href"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "TcEvaluationProject"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "TC Evaluation Project"
+                      },
+                      "href": {
+                        "type": "string",
+                        "example": "/app/rest/projects/id:TcEvaluationProject"
+                      }
+                    },
+                    "example": {
+                      "id": "TcEvaluationProject",
+                      "name": "TC Evaluation Project",
+                      "href": "/app/rest/projects/id:TcEvaluationProject"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "TcEvaluationProject",
+                      "name": "TC Evaluation Project",
+                      "href": "/app/rest/projects/id:TcEvaluationProject"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "project": [
+                  {
+                    "id": "TcEvaluationProject",
+                    "name": "TC Evaluation Project",
+                    "href": "/app/rest/projects/id:TcEvaluationProject"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "project": [
+                  {
+                    "id": "TcEvaluationProject",
+                    "name": "TC Evaluation Project",
+                    "href": "/app/rest/projects/id:TcEvaluationProject"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Project"
+        ],
+        "summary": "Create a new project. / Создание нового проекта.",
+        "description": "",
+        "operationId": "addProject",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "{{forbiddenProjectName}}"
+                }
+              },
+              "example": {
+                "name": "{{forbiddenProjectName}}"
+              }
+            },
+            "x-example": {
+              "name": "{{forbiddenProjectName}}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "href"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "TcEvaluationProject"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "TC Evaluation Project"
+                },
+                "href": {
+                  "type": "string",
+                  "example": "/app/rest/projects/id:TcEvaluationProject"
+                }
+              },
+              "example": {
+                "id": "TcEvaluationProject",
+                "name": "TC Evaluation Project",
+                "href": "/app/rest/projects/id:TcEvaluationProject"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "TcEvaluationProject",
+                "name": "TC Evaluation Project",
+                "href": "/app/rest/projects/id:TcEvaluationProject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/projects/{projectLocator}": {
+      "get": {
+        "tags": [
+          "Project"
+        ],
+        "summary": "Get project matching the locator. / Получение проекта по locator.",
+        "description": "",
+        "operationId": "getProject",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "projectLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "ProjectLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "href"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "TcEvaluationProject"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "TC Evaluation Project"
+                },
+                "href": {
+                  "type": "string",
+                  "example": "/app/rest/projects/id:TcEvaluationProject"
+                }
+              },
+              "example": {
+                "id": "TcEvaluationProject",
+                "name": "TC Evaluation Project",
+                "href": "/app/rest/projects/id:TcEvaluationProject"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "TcEvaluationProject",
+                "name": "TC Evaluation Project",
+                "href": "/app/rest/projects/id:TcEvaluationProject"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Project"
+        ],
+        "summary": "Delete project matching the locator. / Удаление проекта по locator.",
+        "description": "",
+        "operationId": "deleteProject",
+        "parameters": [
+          {
+            "name": "projectLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "ProjectLocator"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Операция выполнена успешно, тело ответа отсутствует."
+          }
+        }
+      }
+    },
+    "/app/rest/vcs-roots": {
+      "post": {
+        "tags": [
+          "VcsRoot"
+        ],
+        "summary": "Add a new VCS root. / Создание нового VCS root.",
+        "description": "",
+        "operationId": "addVcsRoot",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "name",
+                "vcsName",
+                "project",
+                "properties"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "{{vcsRootName}}"
+                },
+                "vcsName": {
+                  "type": "string",
+                  "example": "jetbrains.git"
+                },
+                "project": {
+                  "type": "object",
+                  "required": [
+                    "locator"
+                  ],
+                  "properties": {
+                    "locator": {
+                      "type": "string",
+                      "example": "id:TcEvaluationProject"
+                    }
+                  },
+                  "example": {
+                    "locator": "id:TcEvaluationProject"
+                  }
+                },
+                "properties": {
+                  "type": "object",
+                  "required": [
+                    "property"
+                  ],
+                  "properties": {
+                    "property": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "value"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "example": "url"
+                          },
+                          "value": {
+                            "type": "string",
+                            "example": "{{gitRepositoryUrl}}"
+                          }
+                        },
+                        "example": {
+                          "name": "url",
+                          "value": "{{gitRepositoryUrl}}"
+                        }
+                      },
+                      "example": [
+                        {
+                          "name": "url",
+                          "value": "{{gitRepositoryUrl}}"
+                        }
+                      ]
+                    }
+                  },
+                  "example": {
+                    "property": [
+                      {
+                        "name": "url",
+                        "value": "{{gitRepositoryUrl}}"
+                      }
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "name": "{{vcsRootName}}",
+                "vcsName": "jetbrains.git",
+                "project": {
+                  "locator": "id:TcEvaluationProject"
+                },
+                "properties": {
+                  "property": [
+                    {
+                      "name": "url",
+                      "value": "{{gitRepositoryUrl}}"
+                    }
+                  ]
+                }
+              }
+            },
+            "x-example": {
+              "name": "{{vcsRootName}}",
+              "vcsName": "jetbrains.git",
+              "project": {
+                "locator": "id:TcEvaluationProject"
+              },
+              "properties": {
+                "property": [
+                  {
+                    "name": "url",
+                    "value": "{{gitRepositoryUrl}}"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "vcsName",
+                "href"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_EvaluationGit"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "Evaluation Git"
+                },
+                "vcsName": {
+                  "type": "string",
+                  "example": "jetbrains.git"
+                },
+                "href": {
+                  "type": "string",
+                  "example": "/app/rest/vcs-roots/id:TcEvaluationProject_EvaluationGit"
+                }
+              },
+              "example": {
+                "id": "TcEvaluationProject_EvaluationGit",
+                "name": "Evaluation Git",
+                "vcsName": "jetbrains.git",
+                "href": "/app/rest/vcs-roots/id:TcEvaluationProject_EvaluationGit"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "TcEvaluationProject_EvaluationGit",
+                "name": "Evaluation Git",
+                "vcsName": "jetbrains.git",
+                "href": "/app/rest/vcs-roots/id:TcEvaluationProject_EvaluationGit"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/vcs-roots/{vcsRootLocator}": {
+      "get": {
+        "tags": [
+          "VcsRoot"
+        ],
+        "summary": "Get root endpoints. / Получение VCS root по locator.",
+        "description": "",
+        "operationId": "getRootEndpoints",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "vcsRootLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "VcsRootLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "vcsName",
+                "href"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_EvaluationGit"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "Evaluation Git"
+                },
+                "vcsName": {
+                  "type": "string",
+                  "example": "jetbrains.git"
+                },
+                "href": {
+                  "type": "string",
+                  "example": "/app/rest/vcs-roots/id:TcEvaluationProject_EvaluationGit"
+                }
+              },
+              "example": {
+                "id": "TcEvaluationProject_EvaluationGit",
+                "name": "Evaluation Git",
+                "vcsName": "jetbrains.git",
+                "href": "/app/rest/vcs-roots/id:TcEvaluationProject_EvaluationGit"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "TcEvaluationProject_EvaluationGit",
+                "name": "Evaluation Git",
+                "vcsName": "jetbrains.git",
+                "href": "/app/rest/vcs-roots/id:TcEvaluationProject_EvaluationGit"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "VcsRoot"
+        ],
+        "summary": "Remove VCS root matching the locator. / Удаление VCS root по locator.",
+        "description": "",
+        "operationId": "deleteVcsRoot",
+        "parameters": [
+          {
+            "name": "vcsRootLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "VcsRootLocator"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Операция выполнена успешно, тело ответа отсутствует."
+          }
+        }
+      }
+    },
+    "/app/rest/projects/{projectLocator}/buildTypes": {
+      "post": {
+        "tags": [
+          "Project"
+        ],
+        "summary": "Add a build configuration to the matching project. / Создание build configuration в указанном проекте.",
+        "description": "",
+        "operationId": "addBuildType",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "projectLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "ProjectLocator"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "{{buildTypeName}}"
+                }
+              },
+              "example": {
+                "name": "{{buildTypeName}}"
+              }
+            },
+            "x-example": {
+              "name": "{{buildTypeName}}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "projectId",
+                "href"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_MavenBuild"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "Maven Build"
+                },
+                "projectId": {
+                  "type": "string",
+                  "example": "TcEvaluationProject"
+                },
+                "href": {
+                  "type": "string",
+                  "example": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+                }
+              },
+              "example": {
+                "id": "TcEvaluationProject_MavenBuild",
+                "name": "Maven Build",
+                "projectId": "TcEvaluationProject",
+                "href": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "TcEvaluationProject_MavenBuild",
+                "name": "Maven Build",
+                "projectId": "TcEvaluationProject",
+                "href": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/buildTypes/{btLocator}": {
+      "get": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Get build configuration matching the locator. / Получение build configuration по locator.",
+        "description": "",
+        "operationId": "getBuildType",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "projectId",
+                "href"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_MavenBuild"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "Maven Build"
+                },
+                "projectId": {
+                  "type": "string",
+                  "example": "TcEvaluationProject"
+                },
+                "href": {
+                  "type": "string",
+                  "example": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+                }
+              },
+              "example": {
+                "id": "TcEvaluationProject_MavenBuild",
+                "name": "Maven Build",
+                "projectId": "TcEvaluationProject",
+                "href": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "TcEvaluationProject_MavenBuild",
+                "name": "Maven Build",
+                "projectId": "TcEvaluationProject",
+                "href": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Delete build configuration matching the locator. / Удаление build configuration по locator.",
+        "description": "",
+        "operationId": "deleteBuildType",
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Операция выполнена успешно, тело ответа отсутствует."
+          }
+        }
+      }
+    },
+    "/app/rest/buildTypes/{btLocator}/steps": {
+      "get": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Get all build steps of the matching build configuration. / Получение всех build steps.",
+        "description": "",
+        "operationId": "getAllBuildSteps",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "step"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "step": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "RUNNER_1"
+                      },
+                      "type": {
+                        "type": "string",
+                        "example": "Maven2"
+                      }
+                    },
+                    "example": {
+                      "id": "RUNNER_1",
+                      "type": "Maven2"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "RUNNER_1",
+                      "type": "Maven2"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "step": [
+                  {
+                    "id": "RUNNER_1",
+                    "type": "Maven2"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "step": [
+                  {
+                    "id": "RUNNER_1",
+                    "type": "Maven2"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Add a build step to the matching build configuration. / Добавление build step.",
+        "description": "",
+        "operationId": "addBuildStepToBuildType",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "type",
+                "properties"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "Maven2"
+                },
+                "properties": {
+                  "type": "object",
+                  "required": [
+                    "property"
+                  ],
+                  "properties": {
+                    "property": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "value"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "example": "goals"
+                          },
+                          "value": {
+                            "type": "string",
+                            "example": "clean test"
+                          }
+                        },
+                        "example": {
+                          "name": "goals",
+                          "value": "clean test"
+                        }
+                      },
+                      "example": [
+                        {
+                          "name": "goals",
+                          "value": "clean test"
+                        }
+                      ]
+                    }
+                  },
+                  "example": {
+                    "property": [
+                      {
+                        "name": "goals",
+                        "value": "clean test"
+                      }
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "type": "Maven2",
+                "properties": {
+                  "property": [
+                    {
+                      "name": "goals",
+                      "value": "clean test"
+                    }
+                  ]
+                }
+              }
+            },
+            "x-example": {
+              "type": "Maven2",
+              "properties": {
+                "property": [
+                  {
+                    "name": "goals",
+                    "value": "clean test"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "type"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "RUNNER_1"
+                },
+                "type": {
+                  "type": "string",
+                  "example": "Maven2"
+                }
+              },
+              "example": {
+                "id": "RUNNER_1",
+                "type": "Maven2"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "RUNNER_1",
+                "type": "Maven2"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/buildTypes/{btLocator}/vcs-root-entries": {
+      "get": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Get all VCS roots of the matching build configuration. / Получение подключённых VCS roots.",
+        "description": "",
+        "operationId": "getAllVcsRootsOfBuildType",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "vcs-root-entry"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "vcs-root-entry": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "TcEvaluationProject_EvaluationGit"
+                      }
+                    },
+                    "example": {
+                      "id": "TcEvaluationProject_EvaluationGit"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "TcEvaluationProject_EvaluationGit"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "vcs-root-entry": [
+                  {
+                    "id": "TcEvaluationProject_EvaluationGit"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "vcs-root-entry": [
+                  {
+                    "id": "TcEvaluationProject_EvaluationGit"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Add a VCS root to the matching build. / Подключение VCS root к build configuration.",
+        "description": "",
+        "operationId": "addVcsRootToBuildType",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "vcs-root"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "PRIMARY"
+                },
+                "vcs-root": {
+                  "type": "object",
+                  "required": [
+                    "locator"
+                  ],
+                  "properties": {
+                    "locator": {
+                      "type": "string",
+                      "example": "id:TcEvaluationProject_EvaluationGit"
+                    }
+                  },
+                  "example": {
+                    "locator": "id:TcEvaluationProject_EvaluationGit"
+                  }
+                }
+              },
+              "example": {
+                "id": "PRIMARY",
+                "vcs-root": {
+                  "locator": "id:TcEvaluationProject_EvaluationGit"
+                }
+              }
+            },
+            "x-example": {
+              "id": "PRIMARY",
+              "vcs-root": {
+                "locator": "id:TcEvaluationProject_EvaluationGit"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_EvaluationGit"
+                }
+              },
+              "example": {
+                "id": "TcEvaluationProject_EvaluationGit"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "TcEvaluationProject_EvaluationGit"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/buildTypes/{btLocator}/triggers": {
+      "get": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Get all triggers of the matching build configuration. / Получение всех triggers.",
+        "description": "",
+        "operationId": "getAllTriggers",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "trigger"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "trigger": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "TRIGGER_1"
+                      },
+                      "type": {
+                        "type": "string",
+                        "example": "vcsTrigger"
+                      }
+                    },
+                    "example": {
+                      "id": "TRIGGER_1",
+                      "type": "vcsTrigger"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "TRIGGER_1",
+                      "type": "vcsTrigger"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "trigger": [
+                  {
+                    "id": "TRIGGER_1",
+                    "type": "vcsTrigger"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "trigger": [
+                  {
+                    "id": "TRIGGER_1",
+                    "type": "vcsTrigger"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Add a trigger to the matching build configuration. / Добавление trigger в build configuration.",
+        "description": "",
+        "operationId": "addTriggerToBuildType",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "vcsTrigger"
+                }
+              },
+              "example": {
+                "type": "vcsTrigger"
+              }
+            },
+            "x-example": {
+              "type": "vcsTrigger"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "type"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "TRIGGER_1"
+                },
+                "type": {
+                  "type": "string",
+                  "example": "vcsTrigger"
+                }
+              },
+              "example": {
+                "id": "TRIGGER_1",
+                "type": "vcsTrigger"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": "TRIGGER_1",
+                "type": "vcsTrigger"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/buildTypes/{btLocator}/agent-requirements": {
+      "get": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Get all agent requirements of the matching build configuration. / Получение требований build configuration к агенту.",
+        "description": "",
+        "operationId": "getAllAgentRequirements",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "agent-requirement"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "agent-requirement": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "REQ_1"
+                      },
+                      "type": {
+                        "type": "string",
+                        "example": "exists"
+                      }
+                    },
+                    "example": {
+                      "id": "REQ_1",
+                      "type": "exists"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "REQ_1",
+                      "type": "exists"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "agent-requirement": [
+                  {
+                    "id": "REQ_1",
+                    "type": "exists"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "agent-requirement": [
+                  {
+                    "id": "REQ_1",
+                    "type": "exists"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/buildQueue": {
+      "post": {
+        "tags": [
+          "BuildQueue"
+        ],
+        "summary": "Add a new build to the queue. / Добавление build в очередь.",
+        "description": "",
+        "operationId": "addBuildToQueue",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "buildType"
+              ],
+              "properties": {
+                "buildType": {
+                  "type": "object",
+                  "required": [
+                    "locator"
+                  ],
+                  "properties": {
+                    "locator": {
+                      "type": "string",
+                      "example": "id:TcEvaluationProject_MavenBuild"
+                    }
+                  },
+                  "example": {
+                    "locator": "id:TcEvaluationProject_MavenBuild"
+                  }
+                }
+              },
+              "example": {
+                "buildType": {
+                  "locator": "id:TcEvaluationProject_MavenBuild"
+                }
+              }
+            },
+            "x-example": {
+              "buildType": {
+                "locator": "id:TcEvaluationProject_MavenBuild"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "buildTypeId",
+                "state",
+                "status",
+                "statusText"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "example": 100
+                },
+                "buildTypeId": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_MavenBuild"
+                },
+                "state": {
+                  "type": "string",
+                  "example": "queued"
+                },
+                "status": {
+                  "type": "string",
+                  "example": "UNKNOWN"
+                },
+                "statusText": {
+                  "type": "string",
+                  "example": "Success"
+                }
+              },
+              "example": {
+                "id": 100,
+                "buildTypeId": "TcEvaluationProject_MavenBuild",
+                "state": "queued",
+                "status": "UNKNOWN",
+                "statusText": "Success"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": 100,
+                "buildTypeId": "TcEvaluationProject_MavenBuild",
+                "state": "queued",
+                "status": "UNKNOWN",
+                "statusText": "Success"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/buildQueue/{queuedBuildLocator}": {
+      "get": {
+        "tags": [
+          "BuildQueue"
+        ],
+        "summary": "Get a queued matching build. / Получение build из очереди по locator.",
+        "description": "",
+        "operationId": "getQueuedBuild",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "queuedBuildLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildQueueLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "buildTypeId",
+                "state",
+                "status",
+                "statusText",
+                "waitReason"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "example": 100
+                },
+                "buildTypeId": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_MavenBuild"
+                },
+                "state": {
+                  "type": "string",
+                  "example": "queued"
+                },
+                "status": {
+                  "type": "string",
+                  "example": "UNKNOWN"
+                },
+                "statusText": {
+                  "type": "string",
+                  "example": "Success"
+                },
+                "waitReason": {
+                  "type": "string",
+                  "example": "Waiting for a compatible agent"
+                }
+              },
+              "example": {
+                "id": 100,
+                "buildTypeId": "TcEvaluationProject_MavenBuild",
+                "state": "queued",
+                "status": "UNKNOWN",
+                "statusText": "Success",
+                "waitReason": "Waiting for a compatible agent"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": 100,
+                "buildTypeId": "TcEvaluationProject_MavenBuild",
+                "state": "queued",
+                "status": "UNKNOWN",
+                "statusText": "Success",
+                "waitReason": "Waiting for a compatible agent"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "BuildQueue"
+        ],
+        "summary": "Cancel a queued matching build. / Отмена build в очереди.",
+        "description": "",
+        "operationId": "cancelQueuedBuild",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "queuedBuildLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildQueueLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "buildTypeId",
+                "state",
+                "status",
+                "statusText"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "example": 100
+                },
+                "buildTypeId": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_MavenBuild"
+                },
+                "state": {
+                  "type": "string",
+                  "example": "finished"
+                },
+                "status": {
+                  "type": "string",
+                  "example": "UNKNOWN"
+                },
+                "statusText": {
+                  "type": "string",
+                  "example": "Canceled"
+                }
+              },
+              "example": {
+                "id": 100,
+                "buildTypeId": "TcEvaluationProject_MavenBuild",
+                "state": "finished",
+                "status": "UNKNOWN",
+                "statusText": "Canceled"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": 100,
+                "buildTypeId": "TcEvaluationProject_MavenBuild",
+                "state": "finished",
+                "status": "UNKNOWN",
+                "statusText": "Canceled"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/buildQueue/{queuedBuildLocator}/compatibleAgents": {
+      "get": {
+        "tags": [
+          "BuildQueue"
+        ],
+        "summary": "Get compatible agents for a queued matching build. / Получение совместимых агентов для build в очереди.",
+        "description": "",
+        "operationId": "getCompatibleAgentsForBuild",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "queuedBuildLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildQueueLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "agent"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "agent": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "connected",
+                      "authorized",
+                      "enabled"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "example": 1
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "teamcity-agent"
+                      },
+                      "connected": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "authorized": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "enabled": {
+                        "type": "boolean",
+                        "example": true
+                      }
+                    },
+                    "example": {
+                      "id": 1,
+                      "name": "teamcity-agent",
+                      "connected": true,
+                      "authorized": true,
+                      "enabled": true
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": 1,
+                      "name": "teamcity-agent",
+                      "connected": true,
+                      "authorized": true,
+                      "enabled": true
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "agent": [
+                  {
+                    "id": 1,
+                    "name": "teamcity-agent",
+                    "connected": true,
+                    "authorized": true,
+                    "enabled": true
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "agent": [
+                  {
+                    "id": 1,
+                    "name": "teamcity-agent",
+                    "connected": true,
+                    "authorized": true,
+                    "enabled": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/builds/{buildLocator}": {
+      "get": {
+        "tags": [
+          "Build"
+        ],
+        "summary": "Get build matching the locator. / Получение build по locator.",
+        "description": "",
+        "operationId": "getBuild",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "buildLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "buildTypeId",
+                "state",
+                "status",
+                "statusText"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "example": 100
+                },
+                "buildTypeId": {
+                  "type": "string",
+                  "example": "TcEvaluationProject_MavenBuild"
+                },
+                "state": {
+                  "type": "string",
+                  "example": "finished"
+                },
+                "status": {
+                  "type": "string",
+                  "example": "SUCCESS"
+                },
+                "statusText": {
+                  "type": "string",
+                  "example": "Success"
+                }
+              },
+              "example": {
+                "id": 100,
+                "buildTypeId": "TcEvaluationProject_MavenBuild",
+                "state": "finished",
+                "status": "SUCCESS",
+                "statusText": "Success"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": 100,
+                "buildTypeId": "TcEvaluationProject_MavenBuild",
+                "state": "finished",
+                "status": "SUCCESS",
+                "statusText": "Success"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/builds/{buildLocator}/problemOccurrences": {
+      "get": {
+        "tags": [
+          "Build"
+        ],
+        "summary": "Get build problems of the matching build. / Получение проблем build.",
+        "description": "",
+        "operationId": "getBuildProblems",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "buildLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "problemOccurrence"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "problemOccurrence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "problem:1"
+                      },
+                      "type": {
+                        "type": "string",
+                        "example": "TC_EXECUTION_TIMEOUT"
+                      }
+                    },
+                    "example": {
+                      "id": "problem:1",
+                      "type": "TC_EXECUTION_TIMEOUT"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "problem:1",
+                      "type": "TC_EXECUTION_TIMEOUT"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "problemOccurrence": [
+                  {
+                    "id": "problem:1",
+                    "type": "TC_EXECUTION_TIMEOUT"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "problemOccurrence": [
+                  {
+                    "id": "problem:1",
+                    "type": "TC_EXECUTION_TIMEOUT"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/builds/{buildLocator}/testOccurrences": {
+      "get": {
+        "tags": [
+          "Build"
+        ],
+        "summary": "Get test occurrences of the matching build. / Получение результатов тестов build.",
+        "description": "",
+        "operationId": "getBuildTestOccurrences",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "buildLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "testOccurrence"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "testOccurrence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "status"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "test:1"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "ExampleTest"
+                      },
+                      "status": {
+                        "type": "string",
+                        "example": "SUCCESS"
+                      }
+                    },
+                    "example": {
+                      "id": "test:1",
+                      "name": "ExampleTest",
+                      "status": "SUCCESS"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "test:1",
+                      "name": "ExampleTest",
+                      "status": "SUCCESS"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "testOccurrence": [
+                  {
+                    "id": "test:1",
+                    "name": "ExampleTest",
+                    "status": "SUCCESS"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "testOccurrence": [
+                  {
+                    "id": "test:1",
+                    "name": "ExampleTest",
+                    "status": "SUCCESS"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/builds/{buildLocator}/artifacts": {
+      "get": {
+        "tags": [
+          "Build"
+        ],
+        "summary": "List all files. / Получение списка артефактов build.",
+        "description": "",
+        "operationId": "getFilesListOfBuild",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "buildLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "file"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "file": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "size",
+                      "href"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "example": "artifact.txt"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "example": 128
+                      },
+                      "href": {
+                        "type": "string",
+                        "example": "/app/rest/builds/id:100/artifacts/files/artifact.txt"
+                      }
+                    },
+                    "example": {
+                      "name": "artifact.txt",
+                      "size": 128,
+                      "href": "/app/rest/builds/id:100/artifacts/files/artifact.txt"
+                    }
+                  },
+                  "example": [
+                    {
+                      "name": "artifact.txt",
+                      "size": 128,
+                      "href": "/app/rest/builds/id:100/artifacts/files/artifact.txt"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "file": [
+                  {
+                    "name": "artifact.txt",
+                    "size": 128,
+                    "href": "/app/rest/builds/id:100/artifacts/files/artifact.txt"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "file": [
+                  {
+                    "name": "artifact.txt",
+                    "size": 128,
+                    "href": "/app/rest/builds/id:100/artifacts/files/artifact.txt"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/builds/{buildLocator}/artifacts/files{path}": {
+      "get": {
+        "tags": [
+          "Build"
+        ],
+        "summary": "Download specific file. / Скачивание указанного артефакта build.",
+        "description": "",
+        "operationId": "downloadFileOfBuild",
+        "produces": [
+          "application/octet-stream"
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "pattern": "(/.*)?"
+          },
+          {
+            "name": "buildLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Содержимое артефакта.",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/agents": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Get all known agents. / Получение списка известных агентов.",
+        "description": "",
+        "operationId": "getAllAgents",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "agent"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "agent": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "connected",
+                      "authorized",
+                      "enabled"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "example": 1
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "teamcity-agent"
+                      },
+                      "connected": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "authorized": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "enabled": {
+                        "type": "boolean",
+                        "example": true
+                      }
+                    },
+                    "example": {
+                      "id": 1,
+                      "name": "teamcity-agent",
+                      "connected": true,
+                      "authorized": true,
+                      "enabled": true
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": 1,
+                      "name": "teamcity-agent",
+                      "connected": true,
+                      "authorized": true,
+                      "enabled": true
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "agent": [
+                  {
+                    "id": 1,
+                    "name": "teamcity-agent",
+                    "connected": true,
+                    "authorized": true,
+                    "enabled": true
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "agent": [
+                  {
+                    "id": 1,
+                    "name": "teamcity-agent",
+                    "connected": true,
+                    "authorized": true,
+                    "enabled": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/agents/{agentLocator}": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Get agent matching the locator. / Получение агента по locator.",
+        "description": "",
+        "operationId": "getAgent",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "agentLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "AgentLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "connected",
+                "authorized",
+                "enabled"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "name": {
+                  "type": "string",
+                  "example": "teamcity-agent"
+                },
+                "connected": {
+                  "type": "boolean",
+                  "example": true
+                },
+                "authorized": {
+                  "type": "boolean",
+                  "example": true
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "example": true
+                }
+              },
+              "example": {
+                "id": 1,
+                "name": "teamcity-agent",
+                "connected": true,
+                "authorized": true,
+                "enabled": true
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": 1,
+                "name": "teamcity-agent",
+                "connected": true,
+                "authorized": true,
+                "enabled": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/agents/{agentLocator}/authorizedInfo": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Get the authorization info of the matching agent. / Получение статуса авторизации агента.",
+        "description": "",
+        "operationId": "getAuthorizedInfo",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "agentLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "AgentLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "type": "boolean",
+                  "example": true
+                }
+              },
+              "example": {
+                "status": true
+              }
+            },
+            "examples": {
+              "application/json": {
+                "status": true
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Update the authorization info of the matching agent. / Изменение статуса авторизации агента.",
+        "description": "",
+        "operationId": "setAuthorizedInfo",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "agentLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "AgentLocator"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "type": "boolean",
+                  "example": true
+                }
+              },
+              "example": {
+                "status": true
+              }
+            },
+            "x-example": {
+              "status": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "type": "boolean",
+                  "example": true
+                }
+              },
+              "example": {
+                "status": true
+              }
+            },
+            "examples": {
+              "application/json": {
+                "status": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/agents/{agentLocator}/enabledInfo": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Check if the matching agent is enabled. / Получение статуса enabled агента.",
+        "description": "",
+        "operationId": "getEnabledInfo",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "agentLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "AgentLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "type": "boolean",
+                  "example": true
+                }
+              },
+              "example": {
+                "status": true
+              }
+            },
+            "examples": {
+              "application/json": {
+                "status": true
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Update the enablement status of the matching agent. / Изменение статуса enabled агента.",
+        "description": "",
+        "operationId": "setEnabledInfo",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "agentLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "AgentLocator"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "type": "boolean",
+                  "example": true
+                }
+              },
+              "example": {
+                "status": true
+              }
+            },
+            "x-example": {
+              "status": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "type": "boolean",
+                  "example": true
+                }
+              },
+              "example": {
+                "status": true
+              }
+            },
+            "examples": {
+              "application/json": {
+                "status": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/agents/{agentLocator}/compatibleBuildTypes": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Get build types compatible with the matching agent. / Получение совместимых с агентом build configurations.",
+        "description": "",
+        "operationId": "getCompatibleBuildTypes",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "agentLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "AgentLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "buildType"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "buildType": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "projectId",
+                      "href"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "TcEvaluationProject_MavenBuild"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "Maven Build"
+                      },
+                      "projectId": {
+                        "type": "string",
+                        "example": "TcEvaluationProject"
+                      },
+                      "href": {
+                        "type": "string",
+                        "example": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+                      }
+                    },
+                    "example": {
+                      "id": "TcEvaluationProject_MavenBuild",
+                      "name": "Maven Build",
+                      "projectId": "TcEvaluationProject",
+                      "href": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "TcEvaluationProject_MavenBuild",
+                      "name": "Maven Build",
+                      "projectId": "TcEvaluationProject",
+                      "href": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "buildType": [
+                  {
+                    "id": "TcEvaluationProject_MavenBuild",
+                    "name": "Maven Build",
+                    "projectId": "TcEvaluationProject",
+                    "href": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "buildType": [
+                  {
+                    "id": "TcEvaluationProject_MavenBuild",
+                    "name": "Maven Build",
+                    "projectId": "TcEvaluationProject",
+                    "href": "/app/rest/buildTypes/id:TcEvaluationProject_MavenBuild"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/agents/{agentLocator}/incompatibleBuildTypes": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Get build types incompatible with the matching agent. / Получение несовместимых с агентом build configurations.",
+        "description": "",
+        "operationId": "getIncompatibleBuildTypes",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "agentLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "AgentLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "compatibility"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 0
+                },
+                "compatibility": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "example": []
+                }
+              },
+              "example": {
+                "count": 0,
+                "compatibility": []
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 0,
+                "compatibility": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/users": {
+      "get": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Get all users. / Получение списка пользователей.",
+        "description": "",
+        "operationId": "getAllUsers",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "user"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "user": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "username",
+                      "href"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "example": 1
+                      },
+                      "username": {
+                        "type": "string",
+                        "example": "tc_evaluation_user"
+                      },
+                      "href": {
+                        "type": "string",
+                        "example": "/app/rest/users/username:tc_evaluation_user"
+                      }
+                    },
+                    "example": {
+                      "id": 1,
+                      "username": "tc_evaluation_user",
+                      "href": "/app/rest/users/username:tc_evaluation_user"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": 1,
+                      "username": "tc_evaluation_user",
+                      "href": "/app/rest/users/username:tc_evaluation_user"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "user": [
+                  {
+                    "id": 1,
+                    "username": "tc_evaluation_user",
+                    "href": "/app/rest/users/username:tc_evaluation_user"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "user": [
+                  {
+                    "id": 1,
+                    "username": "tc_evaluation_user",
+                    "href": "/app/rest/users/username:tc_evaluation_user"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Create a new user. / Создание нового пользователя.",
+        "description": "",
+        "operationId": "addUser",
+        "consumes": [
+          "application/xml",
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "username"
+              ],
+              "properties": {
+                "username": {
+                  "type": "string",
+                  "example": "{{forbiddenUsername}}"
+                }
+              },
+              "example": {
+                "username": "{{forbiddenUsername}}"
+              }
+            },
+            "x-example": {
+              "username": "{{forbiddenUsername}}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "username",
+                "href"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "username": {
+                  "type": "string",
+                  "example": "tc_evaluation_user"
+                },
+                "href": {
+                  "type": "string",
+                  "example": "/app/rest/users/username:tc_evaluation_user"
+                }
+              },
+              "example": {
+                "id": 1,
+                "username": "tc_evaluation_user",
+                "href": "/app/rest/users/username:tc_evaluation_user"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": 1,
+                "username": "tc_evaluation_user",
+                "href": "/app/rest/users/username:tc_evaluation_user"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/users/{userLocator}": {
+      "get": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Get user matching the locator. / Получение пользователя по locator.",
+        "description": "",
+        "operationId": "getUser",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "userLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "UserLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "username",
+                "href"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "username": {
+                  "type": "string",
+                  "example": "tc_evaluation_user"
+                },
+                "href": {
+                  "type": "string",
+                  "example": "/app/rest/users/username:tc_evaluation_user"
+                }
+              },
+              "example": {
+                "id": 1,
+                "username": "tc_evaluation_user",
+                "href": "/app/rest/users/username:tc_evaluation_user"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "id": 1,
+                "username": "tc_evaluation_user",
+                "href": "/app/rest/users/username:tc_evaluation_user"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Delete user matching the locator. / Удаление пользователя по locator.",
+        "description": "",
+        "operationId": "deleteUser",
+        "parameters": [
+          {
+            "name": "userLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "UserLocator"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Операция выполнена успешно, тело ответа отсутствует."
+          }
+        }
+      }
+    },
+    "/app/rest/roles": {
+      "get": {
+        "tags": [
+          "Role"
+        ],
+        "summary": "Get all roles. / Получение списка ролей.",
+        "description": "",
+        "operationId": "getRoles",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "role"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "role": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "PROJECT_DEVELOPER"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "Project Developer"
+                      }
+                    },
+                    "example": {
+                      "id": "PROJECT_DEVELOPER",
+                      "name": "Project Developer"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "PROJECT_DEVELOPER",
+                      "name": "Project Developer"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "role": [
+                  {
+                    "id": "PROJECT_DEVELOPER",
+                    "name": "Project Developer"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "role": [
+                  {
+                    "id": "PROJECT_DEVELOPER",
+                    "name": "Project Developer"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/users/{userLocator}/roles/{roleId}/{scope}": {
+      "put": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Add a role with the specific scope to the matching user. / Назначение пользователю роли в указанном scope.",
+        "description": "",
+        "operationId": "addRoleToUserAtScope",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "userLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "UserLocator"
+          },
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "roleId",
+                "scope"
+              ],
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "example": "PROJECT_DEVELOPER"
+                },
+                "scope": {
+                  "type": "string",
+                  "example": "p:TcEvaluationProject"
+                }
+              },
+              "example": {
+                "roleId": "PROJECT_DEVELOPER",
+                "scope": "p:TcEvaluationProject"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "roleId": "PROJECT_DEVELOPER",
+                "scope": "p:TcEvaluationProject"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Remove a role with the specific scope from the matching user. / Снятие с пользователя роли в указанном scope.",
+        "description": "",
+        "operationId": "removeUserRoleAtScope",
+        "parameters": [
+          {
+            "name": "userLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "UserLocator"
+          },
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Операция выполнена успешно, тело ответа отсутствует."
+          }
+        }
+      }
+    },
+    "/app/rest/users/{userLocator}/permissions": {
+      "get": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Get all permissions effective for the matching user. / Получение эффективных прав пользователя.",
+        "description": "",
+        "operationId": "getUserPermissions",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "userLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "UserLocator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "permission"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "permission": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "RUN_BUILD"
+                      }
+                    },
+                    "example": {
+                      "id": "RUN_BUILD"
+                    }
+                  },
+                  "example": [
+                    {
+                      "id": "RUN_BUILD"
+                    }
+                  ]
+                }
+              },
+              "example": {
+                "count": 1,
+                "permission": [
+                  {
+                    "id": "RUN_BUILD"
+                  }
+                ]
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 1,
+                "permission": [
+                  {
+                    "id": "RUN_BUILD"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/apiVersion": {
+      "get": {
+        "tags": [
+          "Root"
+        ],
+        "summary": "Get the API version. / Получение версии REST API.",
+        "description": "",
+        "operationId": "getApiVersion",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "string",
+              "example": "2026.1"
+            },
+            "examples": {
+              "application/json": "2026.1"
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/server": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Get the server info. / Получение информации о сервере.",
+        "description": "",
+        "operationId": "getServerInfo",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "version",
+                "buildNumber"
+              ],
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "example": "2026.2.2"
+                },
+                "buildNumber": {
+                  "type": "string",
+                  "example": "239308"
+                }
+              },
+              "example": {
+                "version": "2026.2.2",
+                "buildNumber": "239308"
+              }
+            },
+            "examples": {
+              "application/json": {
+                "version": "2026.2.2",
+                "buildNumber": "239308"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "operationId": "getHealthItems",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный компактный ответ. Реальный набор полей зависит от операции и параметра fields.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "item"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "example": 0
+                },
+                "item": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "example": []
+                }
+              },
+              "example": {
+                "count": 0,
+                "item": []
+              }
+            },
+            "examples": {
+              "application/json": {
+                "count": 0,
+                "item": []
+              }
+            }
+          }
+        },
+        "summary": "Get server health. / Получение состояния сервера."
+      }
+    }
+  },
+  "definitions": {}
+}

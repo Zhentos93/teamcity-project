@@ -1,0 +1,291 @@
+{
+  "info": {
+    "_postman_id": "44d4df2f-1b72-46f3-a80c-0f2e45958464",
+    "name": "TeamCity 07 — Access Control",
+    "description": "Минимальный набор репрезентативных проверок авторизации и прав. Не дублирует всю функциональную регрессию для каждой роли.\n\nИсточник: TeamCity REST API 2026.1 (current). В запросах с body используется raw JSON только с обязательными для сценария полями. Каждый запрос содержит явную Bearer-настройку с placeholder вместо секрета.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [],
+  "item": [
+    {
+      "name": "[P0][VIEWER] Viewer может получить проект",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/projects/{projectLocator}",
+        "description": "Get project matching the locator. / Получение проекта по locator.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {projectLocator} → id:TcEvaluationProject\n\nПриоритет: P0\nАктор: Project Viewer\nОжидаемый HTTP status: 200\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getProject"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Content-Type — JSON\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");",
+              "});",
+              "const responseJson = pm.response.json();",
+              "pm.test(\"Обязательные поля ответа присутствуют\", function () {",
+              "  pm.expect(responseJson).to.include.all.keys([\"id\",\"name\",\"href\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][VIEWER] Viewer не может создать проект",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/projects",
+        "description": "Create a new project. / Создание нового проекта.\n\nПриоритет: P0\nАктор: Project Viewer\nОжидаемый HTTP status: 403\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: addProject",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{forbiddenProjectName}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][VIEWER] Viewer не может удалить проект",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/projects/{projectLocator}",
+        "description": "Delete project matching the locator. / Удаление проекта по locator.\n\nПеред отправкой замените Swagger path placeholders вручную:\n- {projectLocator} → id:TcEvaluationProject\n\nПриоритет: P0\nАктор: Project Viewer\nОжидаемый HTTP status: 403\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: deleteProject"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][CLIENT] Client не может создать пользователя",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/users",
+        "description": "Create a new user. / Создание нового пользователя.\n\nПриоритет: P0\nАктор: Client (обычный пользователь с правами Project Administrator в тестовом проекте)\nОжидаемый HTTP status: 403\nAuthorization: Bearer {{clientToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: addUser",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{forbiddenUsername}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][VIEWER] Viewer не может просматривать детали агентов",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{viewerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/agents",
+        "description": "Get all known agents. / Получение списка известных агентов.\n\nПриоритет: P0\nАктор: Project Viewer\nОжидаемый HTTP status: 403\nAuthorization: Bearer {{viewerToken}} — значение берётся из выбранного Postman-окружения.\n\nSwagger operationId: getAllAgents"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[P0][NO_AUTH] Запрос без токена отклонён",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/app/rest/server",
+        "description": "Get the server info. / Получение информации о сервере.\n\nПриоритет: P0\nАктор: Без авторизации\nОжидаемый HTTP status: 401\nАвторизация: отсутствует намеренно.\n\nSwagger operationId: getServerInfo"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
