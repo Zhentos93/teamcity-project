@@ -2,6 +2,26 @@
 
 Здесь команда хранит исследование TeamCity и итоговые материалы первой недели.
 
+## Тестовые планы
+
+- [`TeamCity_Test_Plan_RU_Vika.docx`](test-plans/TeamCity_Test_Plan_RU_Vika.docx) — текущая версия тест-плана;
+- [`p0-api-coverage.md`](test-plans/p0-api-coverage.md) — 17 P0 API-кейсов, области ответственности и зависимости между участниками.
+
+## База знаний TeamCity
+
+Русскоязычные Obsidian-конспекты находятся в [`docs/teamcity`](teamcity/00%20—%20Карта%20документации%20TeamCity.md):
+
+- `00 — Карта документации TeamCity.md` — навигация по 27 официальным источникам и scope;
+- `01 — Клиентский путь в TeamCity.md` — бизнес-цель, этапы, риски и метрики;
+- `02 — Java и Maven в TeamCity.md` — build configuration, Maven, agent и VCS trigger;
+- `03 — Результаты сборки и диагностика.md` — тесты, логи, проблемы, артефакты и отчётность.
+- `04 — Практика API-тестирования TeamCity.md` — REST Assured, контракт, locators, fields и Reflection DTO;
+- `05 — Практика UI-тестирования TeamCity.md` — Selenide, Selenoid, Page Object и устойчивые UI-сценарии;
+- `06 — Тестовые данные и окружение.md` — fixtures, изоляция, cleanup, роли, агент и секреты;
+- `07 — Запуск, Allure Report и метрики.md` — pipeline, отчётность, TTFSB, flaky и ROI.
+
+Официальная документация остаётся первоисточником. Конспекты содержат адаптированные выводы для проекта, а не полные переводы страниц JetBrains.
+
 Планируемые документы:
 
 - `product-research.md` — устройство продукта и путь потенциального клиента;
