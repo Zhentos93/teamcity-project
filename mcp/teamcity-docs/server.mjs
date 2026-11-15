@@ -79,7 +79,7 @@ async function fetchDocument(document) {
 function createServer() {
   const server = new McpServer({
     name: "teamcity-docs",
-    version: "0.1.0"
+    version: "0.2.0"
   });
 
   server.registerTool(
@@ -100,6 +100,7 @@ function createServer() {
         id: document.id,
         title: document.title,
         stage: document.stage,
+        scope: document.scope,
         priority: document.priority,
         reason: document.reason,
         url: document.url
@@ -227,15 +228,31 @@ function createServer() {
               firstIndex + 750
             );
 
-            const score = terms.reduce(
+            const normalizedTitle = document.title.toLocaleLowerCase("en");
+            const titleScore = terms.reduce(
               (total, term) =>
-                total + normalizedText.split(term).length - 1,
+                total + (normalizedTitle.includes(term) ? 20 : 0),
               0
             );
+            const contentScore = terms.reduce(
+              (total, term) =>
+                total + Math.min(normalizedText.split(term).length - 1, 10),
+              0
+            );
+            const scopeScore =
+              document.scope === "core"
+                ? 10
+                : document.scope === "reference"
+                  ? -10
+                  : 0;
+            const score = titleScore + contentScore + scopeScore;
 
             return {
               id: document.id,
               title: document.title,
+              stage: document.stage,
+              scope: document.scope,
+              priority: document.priority,
               url: document.url,
               score,
               snippet: text

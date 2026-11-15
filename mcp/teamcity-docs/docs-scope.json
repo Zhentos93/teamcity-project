@@ -1,62 +1,254 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "allowedHost": "www.jetbrains.com",
+  "scopePolicy": {
+    "core": "Основной клиентский путь и P0-регрессия.",
+    "selective": "P1-покрытие, которое добавляется после стабилизации основного пути.",
+    "reference": "Подготовка окружения; не является объектом активного тестирования."
+  },
   "documents": [
     {
       "id": "quick-setup",
       "title": "Quick Setup",
       "url": "https://www.jetbrains.com/help/teamcity/quick-setup-guide.html",
-      "stage": "installation",
-      "priority": "P0",
-      "reason": "Установка, первый запуск, внутренняя БД и создание администратора."
+      "stage": "environment",
+      "scope": "reference",
+      "priority": "REF",
+      "reason": "Справка по уже выполненной подготовке локального сервера; инсталляционное тестирование исключено."
+    },
+    {
+      "id": "agent-installation",
+      "title": "Install and Start TeamCity Agents",
+      "url": "https://www.jetbrains.com/help/teamcity/install-and-start-teamcity-agents.html",
+      "stage": "environment",
+      "scope": "reference",
+      "priority": "REF",
+      "reason": "Нужен для подключения тестового агента, но установка агента не является объектом регрессии."
     },
     {
       "id": "first-build",
       "title": "Configure and Run Your First Build",
       "url": "https://www.jetbrains.com/help/teamcity/configure-and-run-your-first-build.html",
       "stage": "first-value",
+      "scope": "core",
       "priority": "P0",
-      "reason": "Критический путь от нового проекта до первой успешной сборки."
+      "reason": "Критический путь от первого входа до первой полезной успешной сборки."
     },
     {
       "id": "projects",
       "title": "Creating and Editing Projects",
       "url": "https://www.jetbrains.com/help/teamcity/creating-and-editing-projects.html",
       "stage": "project-setup",
-      "priority": "P1",
-      "reason": "Создание и настройка контейнера для CI-конфигураций."
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Создание проекта, который объединяет CI-конфигурации и права команды."
     },
     {
       "id": "vcs-settings",
       "title": "Configuring VCS Settings",
       "url": "https://www.jetbrains.com/help/teamcity/configuring-vcs-settings.html",
       "stage": "repository-connection",
+      "scope": "core",
       "priority": "P0",
-      "reason": "Подключение существующего Git-репозитория и получение исходного кода."
+      "reason": "Подключение существующего GitHub-репозитория и получение исходного кода."
     },
     {
-      "id": "agents",
-      "title": "Install and Start TeamCity Agents",
-      "url": "https://www.jetbrains.com/help/teamcity/install-and-start-teamcity-agents.html",
-      "stage": "execution",
+      "id": "build-configurations",
+      "title": "Creating and Editing Build Configurations",
+      "url": "https://www.jetbrains.com/help/teamcity/creating-and-editing-build-configurations.html",
+      "stage": "ci-configuration",
+      "scope": "core",
       "priority": "P0",
-      "reason": "Без доступного агента TeamCity не сможет выполнять сборки."
+      "reason": "Основная сущность TeamCity для переноса типового Jenkins job и создания регрессии."
+    },
+    {
+      "id": "build-steps",
+      "title": "Configuring Build Steps",
+      "url": "https://www.jetbrains.com/help/teamcity/configuring-build-steps.html",
+      "stage": "ci-configuration",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Настройка последовательности операций Build и Test внутри конфигурации."
+    },
+    {
+      "id": "maven",
+      "title": "Maven",
+      "url": "https://www.jetbrains.com/help/teamcity/maven.html",
+      "stage": "ci-configuration",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Целевой стек проекта — Java и Maven; раздел определяет runner, goals, JDK и обработку тестов."
+    },
+    {
+      "id": "build-parameters",
+      "title": "Configuring Build Parameters",
+      "url": "https://www.jetbrains.com/help/teamcity/configuring-build-parameters.html",
+      "stage": "ci-configuration",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Параметризация сборки, переменные окружения и безопасное использование значений."
+    },
+    {
+      "id": "vcs-triggers",
+      "title": "Configuring VCS Triggers",
+      "url": "https://www.jetbrains.com/help/teamcity/configuring-vcs-triggers.html",
+      "stage": "automation",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Автоматический запуск сборки после изменений — базовое ожидание от CI."
+    },
+    {
+      "id": "agent-requirements",
+      "title": "Configuring Agent Requirements",
+      "url": "https://www.jetbrains.com/help/teamcity/configuring-agent-requirements.html",
+      "stage": "execution",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Проверка доступности и совместимости уже подключённого агента с Java+Maven-сборкой."
+    },
+    {
+      "id": "build-chain",
+      "title": "Build Chain",
+      "url": "https://www.jetbrains.com/help/teamcity/build-chain.html",
+      "stage": "workflow",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Репрезентативный сценарий Build → Test и перенос последовательного процесса из Jenkins."
+    },
+    {
+      "id": "failure-conditions",
+      "title": "Build Failure Conditions",
+      "url": "https://www.jetbrains.com/help/teamcity/build-failure-conditions.html",
+      "stage": "execution",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Гарантирует корректную классификацию успешных, ошибочных и зависших сборок."
+    },
+    {
+      "id": "test-reports",
+      "title": "Configuring Test Reports and Code Coverage",
+      "url": "https://www.jetbrains.com/help/teamcity/configuring-test-reports-and-code-coverage.html",
+      "stage": "results",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Доверие к CI зависит от корректного отображения Maven-тестов и их результатов."
+    },
+    {
+      "id": "build-results",
+      "title": "Build Results Page",
+      "url": "https://www.jetbrains.com/help/teamcity/build-results-page.html",
+      "stage": "results",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Основная точка анализа статуса, логов, изменений, тестов и артефактов сборки."
+    },
+    {
+      "id": "failure-analysis",
+      "title": "Working with Build and Test Failures",
+      "url": "https://www.jetbrains.com/help/teamcity/investigating-and-muting-build-failures.html",
+      "stage": "diagnostics",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Скорость поиска причины падения напрямую влияет на воспринимаемую ценность продукта."
     },
     {
       "id": "artifacts",
       "title": "Build Artifacts",
       "url": "https://www.jetbrains.com/help/teamcity/build-artifact.html",
       "stage": "results",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Проверка публикации и скачивания полезного результата Maven-сборки."
+    },
+    {
+      "id": "jenkins-migration",
+      "title": "Jenkins to TeamCity Migration Guidelines",
+      "url": "https://www.jetbrains.com/help/teamcity/jenkins-to-teamcity-migration-guidelines.html",
+      "stage": "migration",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Целевой клиент уже использует другой CI; Jenkins — основной миграционный сценарий проекта."
+    },
+    {
+      "id": "rest-quick-start",
+      "title": "REST API Quick Start",
+      "url": "https://www.jetbrains.com/help/teamcity/rest/quick-start.html",
+      "stage": "automation",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Практическая основа API-проверок, токенной аутентификации, метрик и автоотчётности."
+    },
+    {
+      "id": "licensing",
+      "title": "Licensing Policy",
+      "url": "https://www.jetbrains.com/help/teamcity/licensing-policy.html",
+      "stage": "purchase-decision",
+      "scope": "core",
+      "priority": "P0",
+      "reason": "Ограничения Professional и ценность Enterprise непосредственно влияют на решение о покупке."
+    },
+    {
+      "id": "pipelines",
+      "title": "Create and Edit Pipelines",
+      "url": "https://www.jetbrains.com/help/teamcity/create-and-edit-pipelines.html",
+      "stage": "ci-configuration",
+      "scope": "selective",
       "priority": "P1",
-      "reason": "Проверка полезного результата сборки и возможности его скачать."
+      "reason": "Современный упрощённый вариант CI-процесса; сравнивается с классической build configuration."
+    },
+    {
+      "id": "roles-permissions",
+      "title": "Managing Roles and Permissions",
+      "url": "https://www.jetbrains.com/help/teamcity/managing-roles-and-permissions.html",
+      "stage": "team-adoption",
+      "scope": "selective",
+      "priority": "P1",
+      "reason": "Командное использование требует предсказуемого доступа без избыточных прав."
+    },
+    {
+      "id": "versioned-settings",
+      "title": "Storing Project Settings in Version Control",
+      "url": "https://www.jetbrains.com/help/teamcity/storing-project-settings-in-version-control.html",
+      "stage": "migration",
+      "scope": "selective",
+      "priority": "P1",
+      "reason": "Воспроизводимость конфигурации и хранение настроек как кода упрощают миграцию и поддержку."
+    },
+    {
+      "id": "notifications",
+      "title": "Configuring Notifications",
+      "url": "https://www.jetbrains.com/help/teamcity/configuring-notifications.html",
+      "stage": "team-adoption",
+      "scope": "selective",
+      "priority": "P1",
+      "reason": "Обратная связь о результатах сборок влияет на удобство ежедневной командной работы."
     },
     {
       "id": "rest-api",
       "title": "About TeamCity REST API",
       "url": "https://www.jetbrains.com/help/teamcity/rest/teamcity-rest-api-documentation.html",
       "stage": "automation",
+      "scope": "selective",
       "priority": "P1",
-      "reason": "Основа будущих API-тестов, метрик и автоматической отчётности."
+      "reason": "Расширенная справка для API-тестов, выборки результатов и автоматической отчётности."
+    },
+    {
+      "id": "service-messages",
+      "title": "Service Messages",
+      "url": "https://www.jetbrains.com/help/teamcity/service-messages.html",
+      "stage": "metrics",
+      "scope": "selective",
+      "priority": "P1",
+      "reason": "Позволяет передавать из сборки тесты, статусы и пользовательские метрики без плагина."
+    },
+    {
+      "id": "statistics",
+      "title": "Statistic Charts",
+      "url": "https://www.jetbrains.com/help/teamcity/statistic-charts.html",
+      "stage": "metrics",
+      "scope": "selective",
+      "priority": "P1",
+      "reason": "Исторические данные нужны для оценки стабильности, эффективности и прозрачности результатов."
     }
   ]
 }
