@@ -1,0 +1,53 @@
+package teamcity.api;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.TestInstance;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import teamcity.api.models.CreateUserRequest;
+import teamcity.api.steps.AdminSteps;
+import teamcity.api.steps.ProjectSteps;
+import teamcity.api.steps.UserSteps;
+
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+public abstract class BaseApiTest {
+    private static final Logger LOGGER = LoggerFactory.getLogger(BaseApiTest.class);
+
+    protected ProjectSteps projectSteps;
+
+    private AdminSteps adminSteps;
+    private CreateUserRequest clientUser;
+    private String projectIdForCleanup;
+
+    @BeforeAll
+    void prepareProjectAdministrator() {
+        LOGGER.info("[SETUP] Starting test environment preparation");
+        adminSteps = new AdminSteps();
+        clientUser = adminSteps.createProjectAdministrator();
+        projectSteps = new ProjectSteps(
+                new UserSteps().authenticatedSpec(clientUser));
+        LOGGER.info("[SETUP] Test environment is ready");
+    }
+
+    @AfterEach
+    void deleteCreatedProject() {
+        if (projectIdForCleanup != null) {
+            projectSteps.delete(projectIdForCleanup);
+            projectIdForCleanup = null;
+        }
+    }
+
+    @AfterAll
+    void deleteProjectAdministrator() {
+        if (adminSteps != null) {
+            adminSteps.deleteUser(clientUser);
+        }
+        LOGGER.info("[CLEANUP] Test environment cleanup completed");
+    }
+
+    protected void registerProjectForCleanup(String projectId) {
+        projectIdForCleanup = projectId;
+    }
+}
