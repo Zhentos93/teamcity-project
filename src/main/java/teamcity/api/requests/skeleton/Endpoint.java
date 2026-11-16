@@ -2,10 +2,7 @@ package teamcity.api.requests.skeleton;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import teamcity.api.models.BaseModel;
-import teamcity.api.models.CreateProjectRequest;
-import teamcity.api.models.CreateUserRequest;
-import teamcity.api.models.ProjectResponse;
+import teamcity.api.models.*;
 
 @Getter
 @AllArgsConstructor
@@ -33,7 +30,17 @@ public enum Endpoint {
     PROJECT(
             "/projects/{projectLocator}",
             BaseModel.class,
-            ProjectResponse.class);
+            ProjectResponse.class),
+
+    AGENT(
+            "/agents/{agentLocator}",
+            BaseModel.class,
+            AgentResponse.class),
+
+    AGENT_AUTHORIZED_INFO(
+            "/agents/{agentLocator}/authorizedInfo",
+            AgentStatus.class,
+            AgentStatus.class);
 
     private final String url;
     private final Class<? extends BaseModel> requestModel;

@@ -54,6 +54,16 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .spec(responseSpecification);
     }
 
+    public ValidatableResponse put(Map<String, ?> pathParameters, BaseModel model) {
+        return request(pathParameters, model)
+                .put(endpoint.getUrl())
+                .then()
+                .log()
+                .all()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
     public ValidatableResponse delete(Map<String, ?> pathParameters) {
         return request(pathParameters, null)
                 .delete(endpoint.getUrl())
