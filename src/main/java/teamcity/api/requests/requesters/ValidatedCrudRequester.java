@@ -1,0 +1,39 @@
+package teamcity.api.requests.requesters;
+
+import teamcity.api.models.BaseModel;
+import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.requests.skeleton.HttpRequest;
+import teamcity.api.requests.skeleton.interfaces.CrudEndpointInterface;
+import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
+
+import java.util.Map;
+
+public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest implements CrudEndpointInterface {
+
+    private final CrudRequester crudRequester;
+
+    public ValidatedCrudRequester(
+            RequestSpecification requestSpecification,
+            Endpoint endpoint,
+            ResponseSpecification responseSpecification) {
+        super(requestSpecification, endpoint, responseSpecification);
+
+        this.crudRequester = new CrudRequester(requestSpecification, endpoint, responseSpecification);
+    }
+
+    @Override
+    public T post(BaseModel model) {
+        return extract(crudRequester.post(model));
+    }
+
+    @Override
+    public T get(Map<String, ?> pathParameters) {
+        return extract(crudRequester.get(pathParameters));
+    }
+
+    @SuppressWarnings("unchecked")
+    private T extract(io.restassured.response.ValidatableResponse response) {
+        return response.extract().as((Class<T>) endpoint.getResponseModel());
+    }
+}

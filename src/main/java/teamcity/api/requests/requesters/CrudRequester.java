@@ -1,0 +1,80 @@
+package teamcity.api.requests.requesters;
+
+import io.restassured.response.ValidatableResponse;
+import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
+import teamcity.api.models.BaseModel;
+import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.requests.skeleton.HttpRequest;
+import teamcity.api.requests.skeleton.interfaces.CrudEndpointInterface;
+
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
+
+public class CrudRequester extends HttpRequest implements CrudEndpointInterface {
+
+    public CrudRequester(
+            RequestSpecification requestSpecification,
+            Endpoint endpoint,
+            ResponseSpecification responseSpecification) {
+        super(requestSpecification, endpoint, responseSpecification);
+    }
+
+    @Override
+    public ValidatableResponse post(BaseModel model) {
+        return request(Map.of(), model)
+                .post(endpoint.getUrl())
+                .then()
+                .log()
+                .all()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    @Override
+    public ValidatableResponse get(Map<String, ?> pathParameters) {
+        return request(pathParameters, null)
+                .get(endpoint.getUrl())
+                .then()
+                .log()
+                .all()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    public ValidatableResponse putWithoutBody(Map<String, ?> pathParameters) {
+
+        return request(pathParameters, null)
+                .put(endpoint.getUrl())
+                .then()
+                .log()
+                .all()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    public ValidatableResponse delete(Map<String, ?> pathParameters) {
+        return request(pathParameters, null)
+                .delete(endpoint.getUrl())
+                .then()
+                .log()
+                .all()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    private RequestSpecification request(Map<String, ?> pathParameters, BaseModel body) {
+
+        RequestSpecification request = given().spec(requestSpecification);
+
+        if (!pathParameters.isEmpty()) {
+            request.pathParams(pathParameters);
+        }
+        if (body != null) {
+            request.body(body);
+        }
+
+        return request.log().all();
+    }
+}
