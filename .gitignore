@@ -14,7 +14,6 @@
 !.env.example
 *.pem
 *.key
-/src/main/resources/config.properties
 
 # Node.js
 node_modules/
@@ -32,7 +31,6 @@ playwright-report/
 allure-results/
 allure-report/
 coverage/
-/target/
 
 # TeamCity local runtime data (never commit)
 /teamcity/
