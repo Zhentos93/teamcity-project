@@ -12,10 +12,12 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AgentResponse extends BaseModel {
+
     private Integer id;
     private String name;
     private Boolean connected;
     private Boolean enabled;
     private Boolean authorized;
     private String href;
+    private AgentPoolResponse.Pool pool;
 }

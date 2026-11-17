@@ -32,6 +32,13 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
         return extract(crudRequester.get(pathParameters));
     }
 
+    public T post(Map<String, ?> pathParameters, BaseModel model) {
+        return extract(crudRequester.post(pathParameters, model));
+    }
+
+    public T getWithQueryResponse(Map<String, ?> queryParameters) {
+        return extract(crudRequester.getWithQuery(queryParameters));
+    }
     @SuppressWarnings("unchecked")
     private T extract(io.restassured.response.ValidatableResponse response) {
         return response.extract().as((Class<T>) endpoint.getResponseModel());

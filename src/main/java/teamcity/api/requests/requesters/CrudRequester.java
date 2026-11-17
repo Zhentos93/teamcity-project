@@ -33,9 +33,30 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .spec(responseSpecification);
     }
 
+    public ValidatableResponse post(Map<String, ?> pathParameters, BaseModel model) {
+        return request(pathParameters, model)
+                .post(endpoint.getUrl())
+                .then()
+                .log()
+                .all()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
     @Override
     public ValidatableResponse get(Map<String, ?> pathParameters) {
         return request(pathParameters, null)
+                .get(endpoint.getUrl())
+                .then()
+                .log()
+                .all()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    public ValidatableResponse getWithQuery(Map<String, ?> queryParameters) {
+        return request(Map.of(), null)
+                .queryParams(queryParameters)
                 .get(endpoint.getUrl())
                 .then()
                 .log()
@@ -64,6 +85,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .assertThat()
                 .spec(responseSpecification);
     }
+
 
     public ValidatableResponse delete(Map<String, ?> pathParameters) {
         return request(pathParameters, null)
