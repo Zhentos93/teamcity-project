@@ -2,10 +2,7 @@ package teamcity.api.requests.skeleton;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import teamcity.api.models.BaseModel;
-import teamcity.api.models.CreateProjectRequest;
-import teamcity.api.models.CreateUserRequest;
-import teamcity.api.models.ProjectResponse;
+import teamcity.api.models.*;
 
 @Getter
 @AllArgsConstructor
@@ -13,10 +10,15 @@ public enum Endpoint {
     USERS(
             "/users",
             CreateUserRequest.class,
-            BaseModel.class),
+            UserResponse.class),
 
     USER(
             "/users/{userLocator}",
+            BaseModel.class,
+            UserResponse.class),
+
+    USER_FIELD(
+            "/users/{userLocator}/{field}",
             BaseModel.class,
             BaseModel.class),
 

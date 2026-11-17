@@ -11,15 +11,19 @@ import teamcity.api.steps.AdminSteps;
 import teamcity.api.steps.ProjectSteps;
 import teamcity.api.steps.UserSteps;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class BaseApiTest {
     private static final Logger LOGGER = LoggerFactory.getLogger(BaseApiTest.class);
 
     protected ProjectSteps projectSteps;
 
-    private AdminSteps adminSteps;
+    protected AdminSteps adminSteps;
     private CreateUserRequest clientUser;
     private String projectIdForCleanup;
+    private final List<CreateUserRequest> usersForCleanup = new ArrayList<>();
 
     @BeforeAll
     void prepareProjectAdministrator() {
@@ -39,6 +43,12 @@ public abstract class BaseApiTest {
         }
     }
 
+    @AfterEach
+    void deleteCreatedUsers() {
+        usersForCleanup.forEach(adminSteps::deleteUser);
+        usersForCleanup.clear();
+    }
+
     @AfterAll
     void deleteProjectAdministrator() {
         if (adminSteps != null) {
@@ -49,5 +59,9 @@ public abstract class BaseApiTest {
 
     protected void registerProjectForCleanup(String projectId) {
         projectIdForCleanup = projectId;
+    }
+
+    protected void registerUserForCleanup(CreateUserRequest user) {
+        usersForCleanup.add(user);
     }
 }
