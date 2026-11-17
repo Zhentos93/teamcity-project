@@ -89,8 +89,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .log().all()
                 .put(endpoint.getUrl())
                 .then()
-                .log()
-                .all()
+                .log().all()
                 .assertThat()
                 .spec(responseSpecification);
     }

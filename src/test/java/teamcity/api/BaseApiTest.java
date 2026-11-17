@@ -1,9 +1,13 @@
 package teamcity.api;
 
+import org.assertj.core.api.SoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import teamcity.api.models.CreateUserRequest;
@@ -14,6 +18,7 @@ import teamcity.api.steps.UserSteps;
 import java.util.ArrayList;
 import java.util.List;
 
+@ExtendWith(SoftAssertionsExtension.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class BaseApiTest {
     private static final Logger LOGGER = LoggerFactory.getLogger(BaseApiTest.class);
@@ -24,6 +29,9 @@ public abstract class BaseApiTest {
     private CreateUserRequest clientUser;
     private String projectIdForCleanup;
     private final List<CreateUserRequest> usersForCleanup = new ArrayList<>();
+
+    @InjectSoftAssertions
+    protected SoftAssertions softly;
 
     @BeforeAll
     void prepareProjectAdministrator() {

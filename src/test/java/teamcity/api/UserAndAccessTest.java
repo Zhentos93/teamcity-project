@@ -1,7 +1,6 @@
 package teamcity.api;
 
 import io.qameta.allure.*;
-import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -28,11 +27,10 @@ public class UserAndAccessTest extends BaseApiTest {
 
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
-        SoftAssertions softly = new SoftAssertions();
         softly.assertThat(created.getId()).as("id созданного пользователя").isNotNull();
         softly.assertThat(created.getUsername()).as("username в ответе").isEqualTo(request.getUsername());
         softly.assertThat(fromServer.getId()).as("пользователь найден по username").isEqualTo(created.getId());
-        softly.assertAll();
+
     }
 
     @Test
@@ -40,7 +38,7 @@ public class UserAndAccessTest extends BaseApiTest {
     @Story("USR-02a")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-02a Получение пользователя по username")
-    public void adminCanGetUser() {
+    void adminCanGetUser() {
         CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
 
         UserResponse created = adminSteps.createUser(request);
@@ -48,7 +46,6 @@ public class UserAndAccessTest extends BaseApiTest {
 
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
-        SoftAssertions softly = new SoftAssertions();
         softly.assertThat(fromServer.getUsername()).as("username из GET").isEqualTo(request.getUsername());
         softly.assertThat(fromServer.getId()).as("id из GET совпадает с созданным").isEqualTo(created.getId());
     }
@@ -83,9 +80,7 @@ public class UserAndAccessTest extends BaseApiTest {
 
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
-        SoftAssertions softly = new SoftAssertions();
         softly.assertThat(updatedValue).as("ответ PUT").isEqualTo(newName);
         softly.assertThat(fromServer.getName()).as("name после изменения").isEqualTo(newName);
-        softly.assertAll();
     }
 }
