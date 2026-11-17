@@ -23,7 +23,6 @@ public class UserAndAccessTest extends BaseApiTest {
         CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
 
         UserResponse created = adminSteps.createUser(request);
-        registerUserForCleanup(request);
 
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
@@ -42,7 +41,6 @@ public class UserAndAccessTest extends BaseApiTest {
         CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
 
         UserResponse created = adminSteps.createUser(request);
-        registerUserForCleanup(request);
 
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
@@ -74,7 +72,6 @@ public class UserAndAccessTest extends BaseApiTest {
 
         CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
         adminSteps.createUser(request);
-        registerUserForCleanup(request);
 
         String updatedValue = adminSteps.updateUserField(request.getUsername(), "name", newName);
 
