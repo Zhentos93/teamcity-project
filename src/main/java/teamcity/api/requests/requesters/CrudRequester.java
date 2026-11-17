@@ -1,5 +1,6 @@
 package teamcity.api.requests.requesters;
 
+import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
@@ -76,5 +77,20 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
         }
 
         return request.log().all();
+    }
+
+    public ValidatableResponse putText(Map<String, ?> pathParameters, String text) {
+        return given()
+                .spec(requestSpecification)
+                .contentType(ContentType.TEXT)   // Content-Type: text/plain
+                .accept(ContentType.ANY)         // Accept: */*  (с text/plain TeamCity даёт 406)
+                .pathParams(pathParameters)
+                .body(text)
+                .log().all()
+                .put(endpoint.getUrl())
+                .then()
+                .log().all()
+                .assertThat()
+                .spec(responseSpecification);
     }
 }

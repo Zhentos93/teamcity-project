@@ -1,9 +1,13 @@
 package teamcity.api;
 
+import org.assertj.core.api.SoftAssertions;
+import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
+import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import teamcity.api.models.CreateUserRequest;
@@ -11,15 +15,23 @@ import teamcity.api.steps.AdminSteps;
 import teamcity.api.steps.ProjectSteps;
 import teamcity.api.steps.UserSteps;
 
+import java.util.ArrayList;
+import java.util.List;
+
+@ExtendWith(SoftAssertionsExtension.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class BaseApiTest {
     private static final Logger LOGGER = LoggerFactory.getLogger(BaseApiTest.class);
 
     protected ProjectSteps projectSteps;
 
-    private AdminSteps adminSteps;
+    protected AdminSteps adminSteps;
     private CreateUserRequest clientUser;
     private String projectIdForCleanup;
+    private final List<CreateUserRequest> usersForCleanup = new ArrayList<>();
+
+    @InjectSoftAssertions
+    protected SoftAssertions softly;
 
     @BeforeAll
     void prepareProjectAdministrator() {
@@ -39,6 +51,12 @@ public abstract class BaseApiTest {
         }
     }
 
+    @AfterEach
+    void deleteCreatedUsers() {
+        usersForCleanup.forEach(adminSteps::deleteUser);
+        usersForCleanup.clear();
+    }
+
     @AfterAll
     void deleteProjectAdministrator() {
         if (adminSteps != null) {
@@ -49,5 +67,9 @@ public abstract class BaseApiTest {
 
     protected void registerProjectForCleanup(String projectId) {
         projectIdForCleanup = projectId;
+    }
+
+    protected void registerUserForCleanup(CreateUserRequest user) {
+        usersForCleanup.add(user);
     }
 }
