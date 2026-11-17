@@ -20,4 +20,16 @@ public final class ResponseSpecs {
                 .expectStatusCode(204)
                 .build();
     }
+
+    public static ResponseSpecification notFound() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(404)
+                .build();
+    }
+
+    public static ResponseSpecification ok() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(200)
+                .build();
+    }
 }
