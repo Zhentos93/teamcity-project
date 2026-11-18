@@ -126,4 +126,13 @@ public class AdminSteps {
     public void deleteCreatedUsers() {
         new ArrayList<>(createdUsers).forEach(this::deleteUser);
     }
+
+    public String createUserAndExpectBadRequest(CreateUserRequest user) {
+        LOGGER.info("[USR] Creating user, expecting 400: {}", user.getUsername());
+        return new CrudRequester(adminSpecification, Endpoint.USERS, ResponseSpecs.badRequest())
+                .post(user)
+                .extract()
+                .jsonPath()
+                .getString("errors[0].message");
+    }
 }

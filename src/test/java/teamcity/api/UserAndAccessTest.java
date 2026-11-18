@@ -80,4 +80,38 @@ public class UserAndAccessTest extends BaseApiTest {
         softly.assertThat(updatedValue).as("ответ PUT").isEqualTo(newName);
         softly.assertThat(fromServer.getName()).as("name после изменения").isEqualTo(newName);
     }
+
+    @Test
+    @Tag("P1")
+    @Story("USR-03")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("USR-03 Негативный: дубликат username")
+    void adminCannotCreateUserWithTheSameName() {
+        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+
+        adminSteps.createUser(request);
+
+        String errorMessage = adminSteps.createUserAndExpectBadRequest(request);
+
+        softly.assertThat(errorMessage)
+                .as("текст ошибки при дубликате username")
+                .isEqualTo("Cannot create user as user with the same username already exists");
+    }
+
+    @Test
+    @Tag("P1")
+    @Story("USR-04")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("USR-04 Негативный: пустой username")
+    void adminCannotCreateUserWithEmptyUsername() {
+        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+
+        request.setUsername("");
+
+        String errorMessage = adminSteps.createUserAndExpectBadRequest(request);
+
+        softly.assertThat(errorMessage)
+                .as("текст ошибки при пустом username")
+                .isEqualTo("Username must not be empty when creating user.");
+    }
 }
