@@ -13,6 +13,8 @@ import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class AdminSteps {
@@ -20,6 +22,8 @@ public class AdminSteps {
     private static final String ROOT_SCOPE = "p:_Root";
 
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
+
+    private final List<CreateUserRequest> createdUsers = new ArrayList<>();
 
     public CreateUserRequest createProjectAdministrator() {
         return createUserWithRole(Role.PROJECT_ADMIN, ROOT_SCOPE);
@@ -35,8 +39,7 @@ public class AdminSteps {
 
         try {
             LOGGER.info("[SETUP] Creating temporary user: {}", user.getUsername());
-            new CrudRequester(adminSpecification, Endpoint.USERS, ResponseSpecs.okJson())
-                    .post(user);
+            createUser(user); // ← изменено: создаём через createUser, чтобы попасть в createdUsers
             userCreated = true;
             LOGGER.info("[SETUP] User created: {}", user.getUsername());
 
@@ -72,9 +75,11 @@ public class AdminSteps {
 
     public UserResponse createUser(CreateUserRequest user) {
         LOGGER.info("[USR] Creating user: {}", user.getUsername());
-        return new ValidatedCrudRequester<UserResponse>(adminSpecification,
+        UserResponse response = new ValidatedCrudRequester<UserResponse>(adminSpecification,
                 Endpoint.USERS, ResponseSpecs.okJson())
                 .post(user);
+        createdUsers.add(user);
+        return response;
     }
 
     public UserResponse getUser(String username) {
@@ -94,6 +99,7 @@ public class AdminSteps {
                 .delete(Map.of(
                         "userLocator", usernameLocator(user.getUsername())));
         LOGGER.info("[CLEANUP] Temporary user deleted: {}", user.getUsername());
+        createdUsers.remove(user);
     }
 
     public String updateUserField(String username, String field, String value) {
@@ -114,5 +120,22 @@ public class AdminSteps {
 
     private String usernameLocator(String username) {
         return "username:" + username;
+    }
+
+    public void deleteCreatedUsers() {
+        new ArrayList<>(createdUsers).forEach(this::deleteUser);
+    }
+
+    public void excludeFromCleanup(CreateUserRequest user) {
+        createdUsers.remove(user);
+    }
+
+    public String createUserAndExpectBadRequest(CreateUserRequest user) {
+        LOGGER.info("[USR] Creating user, expecting 400: {}", user.getUsername());
+        return new CrudRequester(adminSpecification, Endpoint.USERS, ResponseSpecs.badRequest())
+                .post(user)
+                .extract()
+                .jsonPath()
+                .getString("errors[0].message");
     }
 }

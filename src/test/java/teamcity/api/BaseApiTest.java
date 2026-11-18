@@ -15,9 +15,6 @@ import teamcity.api.steps.AdminSteps;
 import teamcity.api.steps.ProjectSteps;
 import teamcity.api.steps.UserSteps;
 
-import java.util.ArrayList;
-import java.util.List;
-
 @ExtendWith(SoftAssertionsExtension.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class BaseApiTest {
@@ -28,7 +25,6 @@ public abstract class BaseApiTest {
     protected AdminSteps adminSteps;
     private CreateUserRequest clientUser;
     private String projectIdForCleanup;
-    private final List<CreateUserRequest> usersForCleanup = new ArrayList<>();
 
     @InjectSoftAssertions
     protected SoftAssertions softly;
@@ -38,6 +34,7 @@ public abstract class BaseApiTest {
         LOGGER.info("[SETUP] Starting test environment preparation");
         adminSteps = new AdminSteps();
         clientUser = adminSteps.createProjectAdministrator();
+        adminSteps.excludeFromCleanup(clientUser);
         projectSteps = new ProjectSteps(
                 new UserSteps().authenticatedSpec(clientUser));
         LOGGER.info("[SETUP] Test environment is ready");
@@ -53,8 +50,7 @@ public abstract class BaseApiTest {
 
     @AfterEach
     void deleteCreatedUsers() {
-        usersForCleanup.forEach(adminSteps::deleteUser);
-        usersForCleanup.clear();
+        adminSteps.deleteCreatedUsers();
     }
 
     @AfterAll
@@ -67,9 +63,5 @@ public abstract class BaseApiTest {
 
     protected void registerProjectForCleanup(String projectId) {
         projectIdForCleanup = projectId;
-    }
-
-    protected void registerUserForCleanup(CreateUserRequest user) {
-        usersForCleanup.add(user);
     }
 }
