@@ -34,6 +34,7 @@ public abstract class BaseApiTest {
         LOGGER.info("[SETUP] Starting test environment preparation");
         adminSteps = new AdminSteps();
         clientUser = adminSteps.createProjectAdministrator();
+        adminSteps.excludeFromCleanup(clientUser);
         projectSteps = new ProjectSteps(
                 new UserSteps().authenticatedSpec(clientUser));
         LOGGER.info("[SETUP] Test environment is ready");

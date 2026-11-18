@@ -39,8 +39,7 @@ public class AdminSteps {
 
         try {
             LOGGER.info("[SETUP] Creating temporary user: {}", user.getUsername());
-            new CrudRequester(adminSpecification, Endpoint.USERS, ResponseSpecs.okJson())
-                    .post(user);
+            createUser(user); // ← изменено: создаём через createUser, чтобы попасть в createdUsers
             userCreated = true;
             LOGGER.info("[SETUP] User created: {}", user.getUsername());
 
@@ -125,6 +124,10 @@ public class AdminSteps {
 
     public void deleteCreatedUsers() {
         new ArrayList<>(createdUsers).forEach(this::deleteUser);
+    }
+
+    public void excludeFromCleanup(CreateUserRequest user) {
+        createdUsers.remove(user);
     }
 
     public String createUserAndExpectBadRequest(CreateUserRequest user) {
