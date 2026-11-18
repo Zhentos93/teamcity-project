@@ -27,6 +27,10 @@ public final class RequestSpecs {
         return new RequestSpecBuilder()
                 .setBaseUri(Config.apiBaseUrl())
                 .setContentType(ContentType.JSON)
-                .setAccept(ContentType.JSON);
+                .setAccept(ContentType.JSON)
+                .setConfig(RestAssured.config().logConfig(
+                        LogConfig.logConfig()
+                                .blacklistDefaultSensitiveHeaders()
+                                .blacklistHeader("Authorization")));
     }
 }

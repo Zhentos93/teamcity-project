@@ -18,6 +18,8 @@ public abstract class BaseApiTest {
 
     @AfterEach
     void cleanUpTestData() {
+
+        // TODO - Лере исправить очистку проектов
         ProjectSteps adminProjectsSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         adminProjectsSteps.deleteCreatedProjects();
         adminSteps.deleteCreatedUsers();
