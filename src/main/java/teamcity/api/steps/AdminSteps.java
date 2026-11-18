@@ -29,10 +29,6 @@ public class AdminSteps {
         return createUserWithRole(Role.PROJECT_ADMIN, ROOT_SCOPE);
     }
 
-    public CreateUserRequest createProjectViewer() {
-        return createUserWithRole(Role.PROJECT_VIEWER, ROOT_SCOPE);
-    }
-
     public CreateUserRequest createUserWithRole(Role role, String scope) {
         CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
         boolean userCreated = false;
