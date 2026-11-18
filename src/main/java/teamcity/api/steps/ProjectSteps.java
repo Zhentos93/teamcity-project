@@ -10,12 +10,14 @@ import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.ResponseSpecs;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class ProjectSteps {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProjectSteps.class);
-
     private final RequestSpecification userSpecification;
+    private final List<String> createdProjects = new ArrayList<>();
 
     public ProjectSteps(RequestSpecification userSpecification) {
         this.userSpecification = userSpecification;
@@ -33,6 +35,9 @@ public class ProjectSteps {
                 "[PRJ-01] Project created: name='{}', id='{}'",
                 createdProject.getName(),
                 createdProject.getId());
+
+        createdProjects.add(createdProject.getId());
+
         return createdProject;
     }
 
@@ -41,6 +46,11 @@ public class ProjectSteps {
         new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.noContent())
                 .delete(Map.of(
                         "projectLocator", "id:" + projectId));
+        createdProjects.remove(projectId);
         LOGGER.info("[CLEANUP] Project deleted: {}", projectId);
+    }
+
+    public void deleteCreatedProjects() {
+        new ArrayList<>(createdProjects).forEach(this::delete);
     }
 }
