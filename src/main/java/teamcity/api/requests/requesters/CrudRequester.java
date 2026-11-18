@@ -14,6 +14,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 
 public class CrudRequester extends HttpRequest implements CrudEndpointInterface {
+
     public CrudRequester(
             RequestSpecification requestSpecification,
             Endpoint endpoint,
@@ -23,21 +24,17 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
 
     @Override
     public ValidatableResponse post(BaseModel model) {
-        return request(Map.of(), model)
-                .post(endpoint.getUrl())
-                .then()
-                .log()
-                .all()
-                .assertThat()
-                .spec(responseSpecification);
+        return post(Map.of(), model);
     }
 
-    public ValidatableResponse post(Map<String, ?> pathParameters, BaseModel model) {
+    @Override
+    public ValidatableResponse post(
+            Map<String, ?> pathParameters,
+            BaseModel model) {
+
         return request(pathParameters, model)
                 .post(endpoint.getUrl())
                 .then()
-                .log()
-                .all()
                 .assertThat()
                 .spec(responseSpecification);
     }
@@ -47,8 +44,6 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
         return request(pathParameters, null)
                 .get(endpoint.getUrl())
                 .then()
-                .log()
-                .all()
                 .assertThat()
                 .spec(responseSpecification);
     }
@@ -58,8 +53,54 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .queryParams(queryParameters)
                 .get(endpoint.getUrl())
                 .then()
-                .log()
-                .all()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    @Override
+    public ValidatableResponse put(BaseModel model) {
+        return put(Map.of(), model);
+    }
+
+    @Override
+    public ValidatableResponse put(Map<String, ?> pathParameters, BaseModel model) {
+        return request(pathParameters, model)
+                .put(endpoint.getUrl())
+                .then()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    public ValidatableResponse delete(Map<String, ?> pathParameters) {
+        return request(pathParameters, null)
+                .delete(endpoint.getUrl())
+                .then()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    private RequestSpecification request(Map<String, ?> pathParameters, BaseModel body) {
+        RequestSpecification request = given().spec(requestSpecification);
+        if (!pathParameters.isEmpty()) {
+            request.pathParams(pathParameters);
+        }
+        if (body != null) {
+            request.body(body);
+        }
+        return request;
+    }
+
+
+    // TODO - использовать методы контрактные вместо кастомных
+    public ValidatableResponse putText(Map<String, ?> pathParameters, String text) {
+        return given()
+                .spec(requestSpecification)
+                .contentType(ContentType.TEXT)   // Content-Type: text/plain
+                .accept(ContentType.ANY)         // Accept: */*  (с text/plain TeamCity даёт 406)
+                .pathParams(pathParameters)
+                .body(text)
+                .put(endpoint.getUrl())
+                .then()
                 .assertThat()
                 .spec(responseSpecification);
     }
@@ -68,57 +109,6 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
         return request(pathParameters, null)
                 .put(endpoint.getUrl())
                 .then()
-                .log()
-                .all()
-                .assertThat()
-                .spec(responseSpecification);
-    }
-
-    public ValidatableResponse put(Map<String, ?> pathParameters, BaseModel model) {
-        return request(pathParameters, model)
-                .put(endpoint.getUrl())
-                .then()
-                .log()
-                .all()
-                .assertThat()
-                .spec(responseSpecification);
-    }
-
-
-    public ValidatableResponse delete(Map<String, ?> pathParameters) {
-        return request(pathParameters, null)
-                .delete(endpoint.getUrl())
-                .then()
-                .log()
-                .all()
-                .assertThat()
-                .spec(responseSpecification);
-    }
-
-    private RequestSpecification request(Map<String, ?> pathParameters, BaseModel body) {
-        RequestSpecification request = given().spec(requestSpecification);
-
-        if (!pathParameters.isEmpty()) {
-            request.pathParams(pathParameters);
-        }
-        if (body != null) {
-            request.body(body);
-        }
-
-        return request.log().all();
-    }
-
-    public ValidatableResponse putText(Map<String, ?> pathParameters, String text) {
-        return given()
-                .spec(requestSpecification)
-                .contentType(ContentType.TEXT)   // Content-Type: text/plain
-                .accept(ContentType.ANY)         // Accept: */*  (с text/plain TeamCity даёт 406)
-                .pathParams(pathParameters)
-                .body(text)
-                .log().all()
-                .put(endpoint.getUrl())
-                .then()
-                .log().all()
                 .assertThat()
                 .spec(responseSpecification);
     }

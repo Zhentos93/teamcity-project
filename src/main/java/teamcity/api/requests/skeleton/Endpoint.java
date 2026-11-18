@@ -37,6 +37,32 @@ public enum Endpoint {
             BaseModel.class,
             ProjectResponse.class),
 
+    BUILD_TYPES(
+        "/buildTypes",
+        CreateBuildTypeRequest.class,
+        BuildTypeResponse.class),
+
+    PROJECT_BUILD_TYPES(
+        "/projects/{projectLocator}/buildTypes",
+        CreateBuildTypeRequest .class,
+        BuildTypeResponse.class),
+
+    BUILD_TYPE(
+            "/buildTypes/{btLocator}",
+            BaseModel.class,
+            BuildTypeResponse.class),
+
+    // для post
+    BUILD_TYPE_STEPS(
+            "/buildTypes/{buildTypeLocator}/steps",
+            CreateBuildStepRequest.class,
+            BuildStepResponse.class),
+
+    AGENT_REQUIREMENTS(
+            "/buildTypes/{btLocator}/agent-requirements",
+            AgentRequirementRequest.class,
+            AgentRequirementResponse.class),
+
     AGENT(
             "/agents/{agentLocator}",
             BaseModel.class,
