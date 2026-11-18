@@ -35,7 +35,30 @@ public enum Endpoint {
     PROJECT(
             "/projects/{projectLocator}",
             BaseModel.class,
-            ProjectResponse.class);
+            ProjectResponse.class),
+
+    BUILD_TYPES(
+        "/buildTypes",
+        CreateBuildTypeRequest.class,
+        BuildTypeResponse.class),
+
+    PROJECT_BUILD_TYPES(
+        "/projects/{projectLocator}/buildTypes",
+        CreateBuildTypeRequest .class,
+        BuildTypeResponse.class),
+
+    BUILD_TYPE(
+            "/buildTypes/{btLocator}",
+            BaseModel.class,
+            BuildTypeResponse.class),
+
+    // для post
+    BUILD_TYPE_STEPS(
+            "/buildTypes/{buildTypeLocator}/steps",
+            CreateBuildStepRequest.class,
+            BuildStepResponse.class);
+
+    // для get
 
     private final String url;
     private final Class<? extends BaseModel> requestModel;

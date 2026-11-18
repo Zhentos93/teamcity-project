@@ -28,8 +28,36 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
     }
 
     @Override
+    public T post(
+            Map<String, ?> pathParameters,
+            BaseModel model) {
+
+        return extract(
+                crudRequester.post(
+                        pathParameters,
+                        model
+                )
+        );
+    }
+
+    @Override
     public T get(Map<String, ?> pathParameters) {
         return extract(crudRequester.get(pathParameters));
+    }
+
+    @Override
+    public T put(BaseModel model) {
+        return extract(crudRequester.put(model));
+    }
+
+    @Override
+    public T put(Map<String, ?> pathParameters, BaseModel model) {
+        return extract(crudRequester.put(pathParameters, model));
+    }
+
+    @Override
+    public Object delete(Map<String, ?> pathParameters) {
+        return null;
     }
 
     @SuppressWarnings("unchecked")
