@@ -24,14 +24,12 @@ public class CreateProjectApiTest extends BaseApiTest {
     void projectAdminShouldCreateProjectInRootProject() {
         // Для Жени: добавила тут создание юзера с нужной ролью для теста
         CreateUserRequest projectAdmin = adminSteps.createProjectAdministrator();
-        registerUserForCleanup(projectAdmin);
 
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.basicAuth(projectAdmin.getUsername(), projectAdmin.getPassword()));
 
         CreateProjectRequest request = RandomModelGenerator.generate(CreateProjectRequest.class);
 
         ProjectResponse createdProject = projectSteps.create(request);
-        registerProjectForCleanup(createdProject.getId());
 
         String parentProjectId = createdProject.getParentProject() == null
                 ? null

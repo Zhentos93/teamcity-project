@@ -27,7 +27,6 @@ public class BuildConfigurationTest extends BaseApiTest {
         // 1 - админ создает проект
         CreateProjectRequest projectRequest = RandomModelGenerator.generate(CreateProjectRequest.class);
         ProjectResponse createdProject = projectSteps.create(projectRequest);
-        registerProjectForCleanup(createdProject.getId()); // конфигурация удалится каскадно
 
         // 2 - админ создает билд конфигурацию
         CreateBuildTypeRequest buildTypeRequest = RandomModelGenerator.generate(CreateBuildTypeRequest.class);
@@ -64,7 +63,6 @@ public class BuildConfigurationTest extends BaseApiTest {
         // 1 - админ создает проект
         CreateProjectRequest projectRequest = RandomModelGenerator.generate(CreateProjectRequest.class);
         ProjectResponse createdProject = projectSteps.create(projectRequest);
-        registerProjectForCleanup(createdProject.getId()); // конфигурация удалится каскадно
 
         // 2 - админ создает билд конфигурацию
         CreateBuildTypeRequest buildTypeRequest = RandomModelGenerator.generate(CreateBuildTypeRequest.class);
