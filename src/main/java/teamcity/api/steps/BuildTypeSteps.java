@@ -82,4 +82,14 @@ public class BuildTypeSteps {
                 .extract()
                 .as(BuildStepsResponse.class);
     }
+
+    // добавление agent requirement к build configuration
+    public AgentRequirementResponse addAgentRequirement(String buildTypeId,
+                                                        AgentRequirementRequest requirement) {
+        return new ValidatedCrudRequester<AgentRequirementResponse>(
+                userSpecification,
+                Endpoint.AGENT_REQUIREMENTS,
+                ResponseSpecs.okJson())
+                .post(Map.of("btLocator", buildTypeId), requirement);
+    }
 }

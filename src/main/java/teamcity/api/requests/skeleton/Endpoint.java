@@ -56,9 +56,12 @@ public enum Endpoint {
     BUILD_TYPE_STEPS(
             "/buildTypes/{buildTypeLocator}/steps",
             CreateBuildStepRequest.class,
-            BuildStepResponse.class);
+            BuildStepResponse.class),
 
-    // для get
+    AGENT_REQUIREMENTS(
+        "/buildTypes/{btLocator}/agent-requirements",
+        AgentRequirementRequest.class,
+        AgentRequirementResponse.class);
 
     private final String url;
     private final Class<? extends BaseModel> requestModel;
