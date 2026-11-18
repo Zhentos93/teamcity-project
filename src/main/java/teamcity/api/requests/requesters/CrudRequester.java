@@ -14,7 +14,6 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 
 public class CrudRequester extends HttpRequest implements CrudEndpointInterface {
-
     public CrudRequester(
             RequestSpecification requestSpecification,
             Endpoint endpoint,
@@ -66,7 +65,6 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
     }
 
     public ValidatableResponse putWithoutBody(Map<String, ?> pathParameters) {
-
         return request(pathParameters, null)
                 .put(endpoint.getUrl())
                 .then()
@@ -98,7 +96,6 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
     }
 
     private RequestSpecification request(Map<String, ?> pathParameters, BaseModel body) {
-
         RequestSpecification request = given().spec(requestSpecification);
 
         if (!pathParameters.isEmpty()) {
