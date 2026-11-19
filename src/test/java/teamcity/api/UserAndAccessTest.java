@@ -134,14 +134,16 @@ public class UserAndAccessTest extends BaseApiTest {
 
         userSteps.checkUnauthorized(RequestSpecs.unauthenticatedSpec());
     }
+
     static Stream<Arguments> wrongPasswords() {
         return Stream.of(
                 Arguments.of("чужой пароль", (UnaryOperator<String>) password -> "wrongPassword"),
                 Arguments.of("пустой пароль", (UnaryOperator<String>) password -> ""),
                 Arguments.of("пробел вместо пароля", (UnaryOperator<String>) password -> " "),
-                Arguments.of("правильный пароль в верхнем регистре", (UnaryOperator<String>) String::toUpperCase),
-                Arguments.of("правильный пароль с пробелом в конце", (UnaryOperator<String>) password -> password + " ")
-        );
+                Arguments.of("правильный пароль в верхнем регистре", (UnaryOperator<String>)
+                        String::toUpperCase),
+                Arguments.of("правильный пароль с пробелом в конце", (UnaryOperator<String>)
+                        password -> password + " "));
     }
 
     @ParameterizedTest(name = "{0}")

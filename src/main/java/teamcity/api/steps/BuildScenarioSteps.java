@@ -48,8 +48,7 @@ public class BuildScenarioSteps {
     }
 
     private BuildFixture createBuild(boolean successful) {
-        ProjectResponse project = projectSteps.create(
-                RandomModelGenerator.generate(CreateProjectRequest.class));
+        ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
         BuildTypeResponse buildType = buildTypeSteps.createBuildConfiguration(
                 project.getId(),
                 RandomModelGenerator.generate(CreateBuildTypeRequest.class));

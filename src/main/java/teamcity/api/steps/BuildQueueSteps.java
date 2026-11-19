@@ -18,9 +18,7 @@ public class BuildQueueSteps {
 
     public BuildResponse queueBuild(String buildTypeId) {
         return new ValidatedCrudRequester<BuildResponse>(
-                userSpecification,
-                Endpoint.BUILD_QUEUE,
-                ResponseSpecs.okJson())
+                userSpecification, Endpoint.BUILD_QUEUE, ResponseSpecs.okJson())
                 .post(buildQueueRequest(buildTypeId));
     }
 
@@ -31,9 +29,7 @@ public class BuildQueueSteps {
 
     private BuildQueueRequest buildQueueRequest(String buildTypeId) {
         return BuildQueueRequest.builder()
-                .buildType(BuildType.builder()
-                        .locator("id:" + buildTypeId)
-                        .build())
+                .buildType(BuildType.builder().locator("id:" + buildTypeId).build())
                 .build();
     }
 }

@@ -15,6 +15,7 @@ import java.util.Set;
 
 public final class RequestSpecs {
     public static final String AUTHORIZATION = "Authorization";
+
     private RequestSpecs() {
     }
 
@@ -35,18 +36,14 @@ public final class RequestSpecs {
                 .setBaseUri(Config.apiBaseUrl())
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON)
-                .setConfig(RestAssured.config().logConfig(
-                        LogConfig.logConfig()
-                                .blacklistDefaultSensitiveHeaders()
-                                .blacklistHeader(RequestSpecs.AUTHORIZATION)))
+                .setConfig(RestAssured.config().logConfig(LogConfig.logConfig()
+                        .blacklistDefaultSensitiveHeaders()
+                        .blacklistHeader(RequestSpecs.AUTHORIZATION)))
                 .addFilters(List.of(
-                        new RequestLoggingFilter(
-                                LogDetail.ALL,
-                                true,
-                                System.out,
-                                true,
+                        new RequestLoggingFilter(LogDetail.ALL, true, System.out, true,
                                 Set.of(RequestSpecs.AUTHORIZATION)),
-                        new ResponseLoggingFilter()));
+                        new ResponseLoggingFilter())
+                );
     }
 
     public static RequestSpecification unauthenticatedSpec() {

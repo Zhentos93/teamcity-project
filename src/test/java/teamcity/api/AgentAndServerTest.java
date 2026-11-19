@@ -1,4 +1,3 @@
-
 package teamcity.api;
 
 import io.qameta.allure.*;
@@ -39,8 +38,7 @@ public class AgentAndServerTest extends BaseApiTest {
 
     @AfterEach
     void restoreAgentState() {
-        LOGGER.info("[CLEANUP] Restoring agent: authorized={}, enabled={}",
-                initiallyAuthorized, initiallyEnabled);
+        LOGGER.info("[CLEANUP] Restoring agent: authorized={}, enabled={}", initiallyAuthorized, initiallyEnabled);
 
         // enabled меняем только у авторизованного агента, поэтому порядок именно такой
         agentSteps.setAuthorized(AGENT_NAME, true);
@@ -122,10 +120,8 @@ public class AgentAndServerTest extends BaseApiTest {
 
         agentSteps.setEnabled(AGENT_NAME, true);
 
-        softly.assertThat(agentSteps.getAgent(AGENT_NAME).getEnabled())
-                .as("enabled в JSON агента").isTrue();
-        softly.assertThat(agentSteps.isEnabled(AGENT_NAME))
-                .as("GET .../enabledInfo").isTrue();
+        softly.assertThat(agentSteps.getAgent(AGENT_NAME).getEnabled()).as("enabled в JSON агента").isTrue();
+        softly.assertThat(agentSteps.isEnabled(AGENT_NAME)).as("GET .../enabledInfo").isTrue();
     }
 
     @Test
@@ -137,8 +133,7 @@ public class AgentAndServerTest extends BaseApiTest {
         AgentPoolResponse pool = poolSteps.createWithRandomName();
 
         softly.assertThat(pool.getId()).as("id пула").isNotNull();
-        softly.assertThat(poolSteps.get(pool.getId()).getName())
-                .as("имя пула").isEqualTo(pool.getName());
+        softly.assertThat(poolSteps.get(pool.getId()).getName()).as("имя пула").isEqualTo(pool.getName());
 
         poolSteps.delete(pool.getId());
         poolSteps.checkNotFound(pool.getId());
@@ -159,8 +154,7 @@ public class AgentAndServerTest extends BaseApiTest {
             poolSteps.addAgent(pool.getId(), agentId);
 
             AgentResponse agent = agentSteps.getAgent(AGENT_NAME);
-            softly.assertThat(agent.getPool().getId())
-                    .as("агент в новом пуле").isEqualTo(pool.getId());
+            softly.assertThat(agent.getPool().getId()).as("агент в новом пуле").isEqualTo(pool.getId());
         } finally {
             poolSteps.addAgent(AgentPoolSteps.DEFAULT_POOL_ID, agentId);
         }
@@ -173,19 +167,16 @@ public class AgentAndServerTest extends BaseApiTest {
     @DisplayName("AGT-08 Привязка проекта к пулу и отвязка")
     void shouldAttachAndDetachProject() {
         AgentPoolResponse pool = poolSteps.createWithRandomName();
-        ProjectResponse project = adminProjectSteps.create(
-                RandomModelGenerator.generate(CreateProjectRequest.class));
+        ProjectResponse project = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
 
         try {
             poolSteps.addProject(pool.getId(), project.getId());
 
-            softly.assertThat(projectIdsOf(pool.getId()))
-                    .as("проект в пуле").contains(project.getId());
+            softly.assertThat(projectIdsOf(pool.getId())).as("проект в пуле").contains(project.getId());
 
             poolSteps.removeProject(pool.getId(), project.getId());
 
-            softly.assertThat(projectIdsOf(pool.getId()))
-                    .as("проект отвязан").doesNotContain(project.getId());
+            softly.assertThat(projectIdsOf(pool.getId())).as("проект отвязан").doesNotContain(project.getId());
         } finally {
             adminProjectSteps.delete(project.getId());
         }
@@ -208,8 +199,7 @@ public class AgentAndServerTest extends BaseApiTest {
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("AGT-10 Негативный: пользователь без прав администратора не может менять авторизацию агента")
     void nonAdminCannotChangeAgentAuthorization() {
-        CreateUserRequest viewer = adminSteps.createUserWithRole(
-                Role.PROJECT_VIEWER, "p:_Root");
+        CreateUserRequest viewer = adminSteps.createUserWithRole(Role.PROJECT_VIEWER, "p:_Root");
 
         try {
             agentSteps.setAuthorized(AGENT_NAME, true);

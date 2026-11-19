@@ -1,11 +1,11 @@
 package teamcity.api.requests.requesters;
 
+import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
 import teamcity.api.models.BaseModel;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.requests.skeleton.HttpRequest;
 import teamcity.api.requests.skeleton.interfaces.CrudEndpointInterface;
-import io.restassured.specification.RequestSpecification;
-import io.restassured.specification.ResponseSpecification;
 
 import java.util.Map;
 
@@ -14,9 +14,7 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
     private final CrudRequester crudRequester;
 
     public ValidatedCrudRequester(
-            RequestSpecification requestSpecification,
-            Endpoint endpoint,
-            ResponseSpecification responseSpecification) {
+            RequestSpecification requestSpecification, Endpoint endpoint, ResponseSpecification responseSpecification) {
         super(requestSpecification, endpoint, responseSpecification);
 
         this.crudRequester = new CrudRequester(requestSpecification, endpoint, responseSpecification);
@@ -39,6 +37,7 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
     public T getWithQueryResponse(Map<String, ?> queryParameters) {
         return extract(crudRequester.getWithQuery(queryParameters));
     }
+
     @Override
     public T put(BaseModel model) {
         return extract(crudRequester.put(model));

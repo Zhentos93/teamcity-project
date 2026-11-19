@@ -16,9 +16,7 @@ import static io.restassured.RestAssured.given;
 public class CrudRequester extends HttpRequest implements CrudEndpointInterface {
 
     public CrudRequester(
-            RequestSpecification requestSpecification,
-            Endpoint endpoint,
-            ResponseSpecification responseSpecification) {
+            RequestSpecification requestSpecification, Endpoint endpoint, ResponseSpecification responseSpecification) {
         super(requestSpecification, endpoint, responseSpecification);
     }
 
@@ -28,10 +26,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
     }
 
     @Override
-    public ValidatableResponse post(
-            Map<String, ?> pathParameters,
-            BaseModel model) {
-
+    public ValidatableResponse post(Map<String, ?> pathParameters, BaseModel model) {
         return request(pathParameters, model)
                 .post(endpoint.getUrl())
                 .then()
@@ -89,7 +84,6 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
         }
         return request;
     }
-
 
     // TODO - использовать методы контрактные вместо кастомных
     public ValidatableResponse putText(Map<String, ?> pathParameters, String text) {

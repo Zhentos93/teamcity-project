@@ -38,14 +38,14 @@ public enum Endpoint {
             ProjectResponse.class),
 
     BUILD_TYPES(
-        "/buildTypes",
-        CreateBuildTypeRequest.class,
-        BuildTypeResponse.class),
+            "/buildTypes",
+            CreateBuildTypeRequest.class,
+            BuildTypeResponse.class),
 
     PROJECT_BUILD_TYPES(
-        "/projects/{projectLocator}/buildTypes",
-        CreateBuildTypeRequest .class,
-        BuildTypeResponse.class),
+            "/projects/{projectLocator}/buildTypes",
+            CreateBuildTypeRequest.class,
+            BuildTypeResponse.class),
 
     BUILD_TYPE(
             "/buildTypes/{btLocator}",
