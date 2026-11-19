@@ -43,8 +43,11 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .spec(responseSpecification);
     }
 
-    public ValidatableResponse getWithQuery(Map<String, ?> queryParameters) {
-        return request(Map.of(), null)
+    @Override
+    public ValidatableResponse get(
+            Map<String, ?> pathParameters,
+            Map<String, ?> queryParameters) {
+        return request(pathParameters, null)
                 .queryParams(queryParameters)
                 .get(endpoint.getUrl())
                 .then()

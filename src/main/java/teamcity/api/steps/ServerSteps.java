@@ -14,12 +14,13 @@ public class ServerSteps {
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
 
     public ServerResponse getServerInfo() {
-        return new ValidatedCrudRequester<ServerResponse>(adminSpecification, Endpoint.SERVER, ResponseSpecs.okJson())
+        return new ValidatedCrudRequester<ServerResponse>(
+                adminSpecification, Endpoint.SERVER, ResponseSpecs.okJson())
                 .get(Map.of());
     }
 
     public void checkHealth() {
-        new CrudRequester(adminSpecification, Endpoint.HEALTH, ResponseSpecs.ok())
+        new CrudRequester(adminSpecification, Endpoint.HEALTH, ResponseSpecs.okJson())
                 .get(Map.of());
     }
 }

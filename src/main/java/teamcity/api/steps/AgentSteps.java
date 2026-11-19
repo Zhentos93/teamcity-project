@@ -7,6 +7,7 @@ import teamcity.api.configs.Config;
 import teamcity.api.models.AgentListResponse;
 import teamcity.api.models.AgentResponse;
 import teamcity.api.models.AgentStatus;
+import teamcity.api.models.CompatibleBuildTypesResponse;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -27,7 +28,8 @@ public class AgentSteps {
 
     public AgentResponse getAgent(String agentName) {
         LOGGER.info("[AGT] Getting agent: {}", agentName);
-        return new ValidatedCrudRequester<AgentResponse>(adminSpecification, Endpoint.AGENT, ResponseSpecs.okJson())
+        return new ValidatedCrudRequester<AgentResponse>(
+                adminSpecification, Endpoint.AGENT, ResponseSpecs.okJson())
                 .get(agentParams(agentName));
     }
 
@@ -62,10 +64,36 @@ public class AgentSteps {
         LOGGER.info("[AGT-01] Looking for ready agents");
         AgentListResponse response = new ValidatedCrudRequester<AgentListResponse>(
                 adminSpecification, Endpoint.AGENTS, ResponseSpecs.okJson())
-                .getWithQueryResponse(Map.of(
+                .get(Map.of(), Map.of(
                         "locator", "connected:true,authorized:true,enabled:true",
                         "fields", "agent(id,name,connected,authorized,enabled)"));
         return response.getAgent() == null ? List.of() : response.getAgent();
+    }
+
+    // AGT-01 (часть 2): id конфигураций, совместимых с агентом
+    public List<String> getCompatibleBuildTypeIds(String agentName) {
+        LOGGER.info("[AGT-01] Getting compatible build types for agent: {}", agentName);
+        CompatibleBuildTypesResponse response = new ValidatedCrudRequester<CompatibleBuildTypesResponse>(
+                adminSpecification, Endpoint.AGENT_COMPATIBLE_BUILD_TYPES, ResponseSpecs.okJson())
+                .get(agentParams(agentName), Map.of("fields", "buildType(id)"));
+        if (response.getBuildType() == null) {
+            return List.of();
+        }
+        return response.getBuildType().stream()
+                .map(CompatibleBuildTypesResponse.BuildTypeRef::getId)
+                .toList();
+    }
+
+    // Совместимость считается не мгновенно, поэтому ждём с таймаутом
+    public boolean waitForCompatibleBuildType(String agentName, String buildTypeId, int timeoutSeconds) {
+        long deadline = System.currentTimeMillis() + timeoutSeconds * 1000L;
+        while (System.currentTimeMillis() < deadline) {
+            if (getCompatibleBuildTypeIds(agentName).contains(buildTypeId)) {
+                return true;
+            }
+            sleep(2000, "compatible build type");
+        }
+        return false;
     }
 
     // Метод для QA 3: подготавливает настроенный build-агент и возвращает его
@@ -90,15 +118,19 @@ public class AgentSteps {
             if (Boolean.TRUE.equals(getAgent(agentName).getConnected())) {
                 return;
             }
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Interrupted while waiting for agent " + agentName, e);
-            }
+            sleep(2000, "agent " + agentName);
         }
         throw new IllegalStateException("Agent " + agentName + " is not connected after "
                 + CONNECT_TIMEOUT_SECONDS + " seconds");
+    }
+
+    private void sleep(long millis, String waitingFor) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for " + waitingFor, e);
+        }
     }
 
     // authorized:any нужен, иначе неавторизованный агент не находится

@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AgentResponse extends BaseModel {
-
     private Integer id;
     private String name;
     private Boolean connected;
