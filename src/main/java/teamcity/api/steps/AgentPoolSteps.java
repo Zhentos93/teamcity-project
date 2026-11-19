@@ -1,4 +1,3 @@
-
 package teamcity.api.steps;
 
 import io.restassured.specification.RequestSpecification;
@@ -91,9 +90,7 @@ public class AgentPoolSteps {
         LOGGER.info("[AGT-08] Detaching project {} from pool {}", projectId, poolId);
 
         new CrudRequester(adminSpecification, Endpoint.AGENT_POOL_PROJECT, ResponseSpecs.noContent())
-                .delete(Map.of(
-                        "poolLocator", "id:" + poolId,
-                        "projectLocator", "id:" + projectId));
+                .delete(Map.of("poolLocator", "id:" + poolId, "projectLocator", "id:" + projectId));
     }
 
     private Map<String, String> pool(int poolId) {

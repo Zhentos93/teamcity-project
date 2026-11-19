@@ -37,18 +37,15 @@ public class AdminSteps {
             LOGGER.info("[SETUP] Creating temporary user: {}", user.getUsername());
             createUser(user); // ← изменено: создаём через createUser, чтобы попасть в createdUsers
             userCreated = true;
-            LOGGER.info("[SETUP] User created: {}", user.getUsername());
 
+            LOGGER.info("[SETUP] User created: {}", user.getUsername());
             assignRole(user, role, scope);
+
             LOGGER.info("[SETUP] User {} is ready with role {} in {}", user.getUsername(), role, scope);
 
             return user;
         } catch (RuntimeException setupFailure) {
-            LOGGER.error(
-                    "[SETUP] Failed to prepare user {} with role {}",
-                    user.getUsername(),
-                    role,
-                    setupFailure);
+            LOGGER.error("[SETUP] Failed to prepare user {} with role {}", user.getUsername(), role, setupFailure);
             if (userCreated) {
                 try {
                     deleteUser(user);
@@ -71,8 +68,8 @@ public class AdminSteps {
 
     public UserResponse createUser(CreateUserRequest user) {
         LOGGER.info("[USR] Creating user: {}", user.getUsername());
-        UserResponse response = new ValidatedCrudRequester<UserResponse>(adminSpecification,
-                Endpoint.USERS, ResponseSpecs.okJson())
+        UserResponse response = new ValidatedCrudRequester<UserResponse>(
+                adminSpecification, Endpoint.USERS, ResponseSpecs.okJson())
                 .post(user);
         createdUsers.add(user);
         return response;
@@ -80,8 +77,8 @@ public class AdminSteps {
 
     public UserResponse getUser(String username) {
         LOGGER.info("[USR] Getting user: {}", username);
-        return new ValidatedCrudRequester<UserResponse>(adminSpecification,
-                Endpoint.USER, ResponseSpecs.okJson())
+        return new ValidatedCrudRequester<UserResponse>(
+                adminSpecification, Endpoint.USER, ResponseSpecs.okJson())
                 .get(Map.of("userLocator", usernameLocator(username)));
     }
 
@@ -92,8 +89,8 @@ public class AdminSteps {
 
         LOGGER.info("[CLEANUP] Deleting temporary user: {}", user.getUsername());
         new CrudRequester(adminSpecification, Endpoint.USER, ResponseSpecs.noContent())
-                .delete(Map.of(
-                        "userLocator", usernameLocator(user.getUsername())));
+                .delete(Map.of("userLocator", usernameLocator(user.getUsername())));
+
         LOGGER.info("[CLEANUP] Temporary user deleted: {}", user.getUsername());
         createdUsers.remove(user);
     }
@@ -101,9 +98,7 @@ public class AdminSteps {
     public String updateUserField(String username, String field, String value) {
         LOGGER.info("[USR] Updating user {}: {} = '{}'", username, field, value);
         return new CrudRequester(adminSpecification, Endpoint.USER_FIELD, ResponseSpecs.ok())
-                .putText(Map.of(
-                        "userLocator", usernameLocator(username),
-                        "field", field), value)
+                .putText(Map.of("userLocator", usernameLocator(username), "field", field), value)
                 .extract()
                 .asString();
     }

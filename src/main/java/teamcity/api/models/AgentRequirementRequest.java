@@ -3,8 +3,6 @@ package teamcity.api.models;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
-import java.util.List;
-
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Builder

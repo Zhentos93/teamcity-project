@@ -24,33 +24,45 @@ public class ProjectSteps {
     }
 
     public ProjectResponse create(CreateProjectRequest project) {
-        LOGGER.info("[PRJ-01] Creating project: {}", project.getName());
+        LOGGER.info("[PRJ] Creating project: {}", project.getName());
         ProjectResponse createdProject = new ValidatedCrudRequester<ProjectResponse>(
-                userSpecification,
-                Endpoint.PROJECTS,
-                ResponseSpecs.okJson())
+                userSpecification, Endpoint.PROJECTS, ResponseSpecs.okJson())
                 .post(project);
 
-        LOGGER.info(
-                "[PRJ-01] Project created: name='{}', id='{}'",
-                createdProject.getName(),
-                createdProject.getId());
-
         createdProjects.add(createdProject.getId());
+
+        LOGGER.info("[PRJ] Project created: name='{}', id='{}'", createdProject.getName(), createdProject.getId());
 
         return createdProject;
     }
 
+    public ProjectResponse getById(String projectId) {
+        LOGGER.info("[PRJ] Getting project: {}", projectId);
+        return new ValidatedCrudRequester<ProjectResponse>(userSpecification, Endpoint.PROJECT, ResponseSpecs.okJson())
+                .get(projectLocator(projectId));
+    }
+
     public void delete(String projectId) {
-        LOGGER.info("[CLEANUP] Deleting project: {}", projectId);
+        LOGGER.info("[PRJ] Deleting project: {}", projectId);
         new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.noContent())
-                .delete(Map.of(
-                        "projectLocator", "id:" + projectId));
+                .delete(Map.of("projectLocator", "id:" + projectId));
+
         createdProjects.remove(projectId);
+
         LOGGER.info("[CLEANUP] Project deleted: {}", projectId);
+    }
+
+    public void checkProjectNotFound(String projectId) {
+        LOGGER.info("[PRJ] Checking project is not found: {}", projectId);
+        new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.notFound())
+                .get(projectLocator(projectId));
     }
 
     public void deleteCreatedProjects() {
         new ArrayList<>(createdProjects).forEach(this::delete);
+    }
+
+    private static Map<String, String> projectLocator(String projectId) {
+        return Map.of("projectLocator", "id:" + projectId);
     }
 }

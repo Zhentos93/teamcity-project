@@ -8,9 +8,7 @@ public interface CrudEndpointInterface {
     Object post(BaseModel model);
 
     // post с параметрами
-    Object post(
-            Map<String, ?> pathParameters,
-            BaseModel model);
+    Object post(Map<String, ?> pathParameters, BaseModel model);
 
     Object get(Map<String, ?> pathParameters);
 
@@ -21,5 +19,4 @@ public interface CrudEndpointInterface {
 
     // delete с параметрами
     Object delete(Map<String, ?> pathParameters);
-
 }

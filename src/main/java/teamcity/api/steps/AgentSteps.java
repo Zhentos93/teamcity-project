@@ -27,8 +27,7 @@ public class AgentSteps {
 
     public AgentResponse getAgent(String agentName) {
         LOGGER.info("[AGT] Getting agent: {}", agentName);
-        return new ValidatedCrudRequester<AgentResponse>(
-                adminSpecification, Endpoint.AGENT, ResponseSpecs.okJson())
+        return new ValidatedCrudRequester<AgentResponse>(adminSpecification, Endpoint.AGENT, ResponseSpecs.okJson())
                 .get(agentParams(agentName));
     }
 
@@ -106,6 +105,4 @@ public class AgentSteps {
     private Map<String, String> agentParams(String agentName) {
         return Map.of("agentLocator", "name:" + agentName + ",authorized:any");
     }
-
-
 }

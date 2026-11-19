@@ -20,9 +20,7 @@ public class BuildSteps {
 
     public BuildResponse getBuild(int buildId) {
         return new ValidatedCrudRequester<BuildResponse>(
-                userSpecification,
-                Endpoint.BUILD,
-                ResponseSpecs.okJson())
+                userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
                 .get(Map.of("buildLocator", "id:" + buildId));
     }
 

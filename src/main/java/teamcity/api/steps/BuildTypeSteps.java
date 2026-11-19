@@ -13,32 +13,24 @@ import java.util.Map;
 public class BuildTypeSteps {
 
     private final RequestSpecification userSpecification;
+
     public BuildTypeSteps(RequestSpecification userSpecification) {
         this.userSpecification = userSpecification;
     }
 
     // создание Build Configuration системным администратором
-    public BuildTypeResponse createBuildConfiguration(
-            String projectId,
-            CreateBuildTypeRequest buildType) {
+    public BuildTypeResponse createBuildConfiguration(String projectId, CreateBuildTypeRequest buildType) {
 
-        BuildTypeResponse createdBuildType =
-                new ValidatedCrudRequester<BuildTypeResponse>(
-                        userSpecification,
-                        Endpoint.PROJECT_BUILD_TYPES,
-                        ResponseSpecs.okJson()
-                )
-                        .post(Map.of("projectLocator", projectId), buildType);
+        BuildTypeResponse createdBuildType = new ValidatedCrudRequester<BuildTypeResponse>(
+                userSpecification, Endpoint.PROJECT_BUILD_TYPES, ResponseSpecs.okJson())
+                .post(Map.of("projectLocator", projectId), buildType);
         return createdBuildType;
     }
 
     // запросить билд конфиг по id и убедиться, что ответ 200
     public BuildTypeResponse getBuildConfigurationByBuildTypeId(String buildTypeId) {
         BuildTypeResponse foundBuildTypeByBuildTypeId = new ValidatedCrudRequester<BuildTypeResponse>(
-                userSpecification,
-                Endpoint.BUILD_TYPE,
-                ResponseSpecs.okJson()
-        )
+                userSpecification, Endpoint.BUILD_TYPE, ResponseSpecs.okJson())
                 .get(Map.of("btLocator", buildTypeId));
         return foundBuildTypeByBuildTypeId;
     }
@@ -48,11 +40,8 @@ public class BuildTypeSteps {
                 .delete(Map.of("btLocator", "id:" + buildTypeId));
     }
 
-
     // базовый: тип и проперти приходят снаружи
-    public BuildStepResponse createBuildStep(String buildTypeId,
-                                             BuildStepType type,
-                                             List<Property> properties) {
+    public BuildStepResponse createBuildStep(String buildTypeId, BuildStepType type, List<Property> properties) {
         CreateBuildStepRequest step = CreateBuildStepRequest.builder()
                 .type(type)
                 .properties(PropertiesDto.builder()
@@ -61,9 +50,7 @@ public class BuildTypeSteps {
                 .build();
 
         return new ValidatedCrudRequester<BuildStepResponse>(
-                userSpecification,
-                Endpoint.BUILD_TYPE_STEPS,
-                ResponseSpecs.okJson())
+                userSpecification, Endpoint.BUILD_TYPE_STEPS, ResponseSpecs.okJson())
                 .post(Map.of("buildTypeLocator", buildTypeId), step);
     }
 
@@ -95,12 +82,9 @@ public class BuildTypeSteps {
     }
 
     // добавление agent requirement к build configuration
-    public AgentRequirementResponse addAgentRequirement(String buildTypeId,
-                                                        AgentRequirementRequest requirement) {
+    public AgentRequirementResponse addAgentRequirement(String buildTypeId, AgentRequirementRequest requirement) {
         return new ValidatedCrudRequester<AgentRequirementResponse>(
-                userSpecification,
-                Endpoint.AGENT_REQUIREMENTS,
-                ResponseSpecs.okJson())
+                userSpecification, Endpoint.AGENT_REQUIREMENTS, ResponseSpecs.okJson())
                 .post(Map.of("btLocator", buildTypeId), requirement);
     }
 }

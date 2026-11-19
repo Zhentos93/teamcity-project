@@ -1,4 +1,4 @@
-teamcity.baseUrl=http://localhost:8112
+teamcity.baseUrl=http://localhost:8111
 admin.username=replace-me
 admin.password=replace-me
 agent.name=agent-1

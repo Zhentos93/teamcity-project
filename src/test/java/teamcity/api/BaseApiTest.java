@@ -1,4 +1,3 @@
-
 package teamcity.api;
 
 import org.assertj.core.api.SoftAssertions;

@@ -1,10 +1,9 @@
 package teamcity.api.models;
 
-import teamcity.api.generators.GeneratingRule;
-
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import teamcity.api.generators.GeneratingRule;
 
 @Data
 @EqualsAndHashCode(callSuper = false)

@@ -1,9 +1,8 @@
 package teamcity.api;
 
-import io.qameta.allure.Severity;
-import io.qameta.allure.SeverityLevel;
-import io.qameta.allure.Story;
+import io.qameta.allure.*;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
@@ -13,6 +12,10 @@ import teamcity.api.steps.ProjectSteps;
 
 import java.util.List;
 
+@Epic("TeamCity On-Premises")
+@Feature("BuildConfiguration")
+@Owner("Валерия")
+@Tag("P0")
 public class BuildConfigurationTest extends BaseApiTest {
 
     @Test
@@ -33,11 +36,14 @@ public class BuildConfigurationTest extends BaseApiTest {
         BuildTypeResponse createdBuildConfiguration =
                 buildTypeSteps.createBuildConfiguration(createdProject.getId(), buildTypeRequest);
 
-        //3 - ответ POST соответствует запросу и проекту
+        // 3 - ответ POST соответствует запросу и проекту
         softly.assertThat(createdBuildConfiguration.getId()).as("id билд конфигурации").isNotBlank();
-        softly.assertThat(createdBuildConfiguration.getName()).as("name").isEqualTo(buildTypeRequest.getName());
-        softly.assertThat(createdBuildConfiguration.getProjectId()).as("projectId").isEqualTo(createdProject.getId());
-        softly.assertThat(createdBuildConfiguration.getProjectName()).as("projectName").isEqualTo(createdProject.getName());
+        softly.assertThat(createdBuildConfiguration.getName()).as("name")
+                .isEqualTo(buildTypeRequest.getName());
+        softly.assertThat(createdBuildConfiguration.getProjectId()).as("projectId")
+                .isEqualTo(createdProject.getId());
+        softly.assertThat(createdBuildConfiguration.getProjectName()).as("projectName")
+                .isEqualTo(createdProject.getName());
 
         // 4 - контрольный GET: конфигурация реально сохранена
         BuildTypeResponse fromServer =
@@ -87,8 +93,6 @@ public class BuildConfigurationTest extends BaseApiTest {
         BuildStepsResponse steps = buildTypeSteps.getSteps(createdBuildConfiguration.getId());
 
         softly.assertThat(steps.getCount()).isEqualTo(1);
-        softly.assertThat(steps.getStep())
-                .extracting(BuildStepResponse::getId)
-                .contains(created.getId());
+        softly.assertThat(steps.getStep()).extracting(BuildStepResponse::getId).contains(created.getId());
     }
 }
