@@ -1,0 +1,51 @@
+package teamcity.api.steps;
+
+import io.restassured.specification.RequestSpecification;
+import teamcity.api.models.BuildResponse;
+import teamcity.api.requests.requesters.ValidatedCrudRequester;
+import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.specs.ResponseSpecs;
+
+import java.time.Duration;
+import java.util.Map;
+
+public class BuildSteps {
+    private static final Duration POLL_INTERVAL = Duration.ofSeconds(2);
+
+    private final RequestSpecification userSpecification;
+
+    public BuildSteps(RequestSpecification userSpecification) {
+        this.userSpecification = userSpecification;
+    }
+
+    public BuildResponse getBuild(int buildId) {
+        return new ValidatedCrudRequester<BuildResponse>(
+                userSpecification,
+                Endpoint.BUILD,
+                ResponseSpecs.okJson())
+                .get(Map.of("buildLocator", "id:" + buildId));
+    }
+
+    public BuildResponse waitForFinish(int buildId, Duration timeout) {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        BuildResponse build = getBuild(buildId);
+
+        while (!"finished".equalsIgnoreCase(build.getState())) {
+            if (System.nanoTime() >= deadline) {
+                throw new IllegalStateException("Build " + buildId + " did not finish within " + timeout
+                        + "; last state was '" + build.getState() + "'");
+            }
+
+            try {
+                Thread.sleep(POLL_INTERVAL.toMillis());
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while waiting for build " + buildId, exception);
+            }
+
+            build = getBuild(buildId);
+        }
+
+        return build;
+    }
+}

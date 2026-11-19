@@ -37,3 +37,4 @@ coverage/
 # TeamCity local runtime data (never commit)
 /teamcity/
 
+/src/test/resources/config.properties

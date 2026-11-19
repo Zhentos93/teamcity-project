@@ -25,6 +25,14 @@ public final class Config {
         return required("admin.password");
     }
 
+    public static String agentName() {
+        return required("agent.name");
+    }
+
+    public static String buildAgentName() {
+        return required("agent.build.name");
+    }
+
     private static Properties loadProperties() {
         Properties properties = new Properties();
 
