@@ -4,6 +4,7 @@ import io.restassured.specification.RequestSpecification;
 import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
+import teamcity.api.requests.requesters.ValidatedGetAllRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.ResponseSpecs;
 
@@ -18,7 +19,7 @@ public class BuildTypeSteps {
         this.userSpecification = userSpecification;
     }
 
-    // создание Build Configuration системным администратором
+    // создание Build Configuration
     public BuildTypeResponse createBuildConfiguration(String projectId, CreateBuildTypeRequest buildType) {
 
         BuildTypeResponse createdBuildType = new ValidatedCrudRequester<BuildTypeResponse>(
@@ -72,13 +73,11 @@ public class BuildTypeSteps {
                 new Property("script.content", "exit 1")));
     }
 
-    // получить BuildSteps - Лере изменить !
-    // нужно использовать GetAllEndpointInterface
+    // получить все шаги билд-конфигурации
     public BuildStepsResponse getSteps(String buildTypeId) {
-        return new CrudRequester(userSpecification, Endpoint.BUILD_TYPE_STEPS, ResponseSpecs.okJson())
-                .get(Map.of("buildTypeLocator", buildTypeId))
-                .extract()
-                .as(BuildStepsResponse.class);
+        return new ValidatedGetAllRequester<BuildStepsResponse>(
+                userSpecification, Endpoint.BUILD_TYPE_STEPS_LIST, ResponseSpecs.okJson())
+                .getAll(Map.of("buildTypeLocator", buildTypeId));
     }
 
     // добавление agent requirement к build configuration

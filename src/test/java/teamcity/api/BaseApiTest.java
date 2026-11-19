@@ -25,6 +25,7 @@ public abstract class BaseApiTest {
     void cleanUpTestData() {
         try {
             buildScenarioSteps.cleanupCreatedBuilds();
+            //
             ProjectSteps adminProjectsSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
             adminProjectsSteps.deleteCreatedProjects();
             poolSteps.deleteCreatedPools();

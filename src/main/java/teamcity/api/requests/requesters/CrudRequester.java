@@ -74,6 +74,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .spec(responseSpecification);
     }
 
+    // метод повторяется
     private RequestSpecification request(Map<String, ?> pathParameters, BaseModel body) {
         RequestSpecification request = given().spec(requestSpecification);
         if (!pathParameters.isEmpty()) {
