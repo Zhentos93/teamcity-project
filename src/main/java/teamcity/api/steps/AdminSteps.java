@@ -105,4 +105,31 @@ public class AdminSteps {
                 .jsonPath()
                 .getString("errors[0].message");
     }
+
+    public void checkUserHasRole(CreateUserRequest user, Role role, String scope) {
+        LOGGER.info("[USR] Checking user {} has role {} in {}", user.getUsername(), role, scope);
+        new CrudRequester(adminSpecification, Endpoint.USER_ROLE, ResponseSpecs.ok())
+                .get(Map.of(
+                        "userLocator", usernameLocator(user.getUsername()),
+                        "roleId", role.name(),
+                        "scope", scope));
+    }
+
+    public void checkUserHasNoRole(CreateUserRequest user, Role role, String scope) {
+        LOGGER.info("[USR] Checking user {} has no role {} in {}", user.getUsername(), role, scope);
+        new CrudRequester(adminSpecification, Endpoint.USER_ROLE, ResponseSpecs.notFound())
+                .get(Map.of(
+                        "userLocator", usernameLocator(user.getUsername()),
+                        "roleId", role.name(),
+                        "scope", scope));
+    }
+
+    public void deleteRole(CreateUserRequest user, Role role, String scope) {
+        LOGGER.info("[USR] Removing role {} in {} from user {}", role, scope, user.getUsername());
+        new CrudRequester(adminSpecification, Endpoint.USER_ROLE, ResponseSpecs.noContent())
+                .delete(Map.of(
+                        "userLocator", usernameLocator(user.getUsername()),
+                        "roleId", role.name(),
+                        "scope", scope));
+    }
 }
