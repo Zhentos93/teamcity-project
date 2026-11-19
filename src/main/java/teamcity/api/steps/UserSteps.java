@@ -4,14 +4,12 @@ import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import teamcity.api.models.CreateUserRequest;
-import teamcity.api.models.ProjectAction;
+import teamcity.api.generators.RandomModelGenerator;
+import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
-
-import static io.restassured.RestAssured.given;
 
 import java.util.Map;
 
@@ -36,37 +34,25 @@ public class UserSteps {
                                      String projectId, String buildTypeId,
                                      ResponseSpecification expected) {
         LOGGER.info("[USR] Performing action {} in project {}", action, projectId);
-        switch (action) {
-            case CREATE_BUILD_CONFIG -> given().spec(spec)
-                    .body(Map.of("name", "Usr15Cfg2", "project", Map.of("id", projectId)))
-                    .post("/buildTypes")
-                    .then().spec(expected);
-            case RUN_BUILD -> given().spec(spec)
-                    .body(Map.of("buildType", Map.of("id", buildTypeId)))
-                    .post("/buildQueue")
-                    .then().spec(expected);
-            case UPDATE_SETTINGS -> given().spec(spec)
-                    .body(Map.of("name", "usr15.param", "value", "changed"))
-                    .post("/projects/id:" + projectId + "/parameters")
-                    .then().spec(expected);
-            case DELETE_PROJECT -> given().spec(spec)
-                    .delete("/projects/id:" + projectId)
-                    .then().spec(expected);
-        }
-    }
+        Map<String, String> project = Map.of("projectLocator", "id:" + projectId);
 
-    public String createBuildConfigAsAdmin(String projectId) {
-        LOGGER.info("[SETUP] Creating build config in project {}", projectId);
-        return given().spec(RequestSpecs.systemAdminSpec())
-                .body(Map.of("name", "Usr15Cfg", "project", Map.of("id", projectId)))
-                .post("/buildTypes")
-                .then().spec(ResponseSpecs.ok())
-                .extract().path("id");
+        switch (action) {
+            case CREATE_BUILD_CONFIG -> new CrudRequester(spec, Endpoint.PROJECT_BUILD_TYPES, expected)
+                    .post(project, RandomModelGenerator.generate(CreateBuildTypeRequest.class));
+            case RUN_BUILD -> new CrudRequester(spec, Endpoint.BUILD_QUEUE, expected)
+                    .post(BuildQueueRequest.builder()
+                            .buildType(BuildType.builder().locator("id:" + buildTypeId).build())
+                            .build());
+            case UPDATE_SETTINGS -> new CrudRequester(spec, Endpoint.PROJECT_PARAMETERS, expected)
+                    .post(project, RandomModelGenerator.generate(ProjectParameterRequest.class));
+            case DELETE_PROJECT -> new CrudRequester(spec, Endpoint.PROJECT, expected)
+                    .delete(project);
+        }
     }
 
     public void deleteProjectIfExists(String projectId) {
         LOGGER.info("[CLEANUP] Deleting project {} if it still exists", projectId);
-        given().spec(RequestSpecs.systemAdminSpec())
-                .delete("/projects/id:" + projectId);
+        new CrudRequester(RequestSpecs.systemAdminSpec(), Endpoint.PROJECT, ResponseSpecs.noContentOrNotFound())
+                .delete(Map.of("projectLocator", "id:" + projectId));
     }
 }

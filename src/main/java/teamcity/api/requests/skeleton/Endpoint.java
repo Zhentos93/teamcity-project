@@ -38,14 +38,14 @@ public enum Endpoint {
             ProjectResponse.class),
 
     BUILD_TYPES(
-        "/buildTypes",
-        CreateBuildTypeRequest.class,
-        BuildTypeResponse.class),
+            "/buildTypes",
+            CreateBuildTypeRequest.class,
+            BuildTypeResponse.class),
 
     PROJECT_BUILD_TYPES(
-        "/projects/{projectLocator}/buildTypes",
-        CreateBuildTypeRequest .class,
-        BuildTypeResponse.class),
+            "/projects/{projectLocator}/buildTypes",
+            CreateBuildTypeRequest.class,
+            BuildTypeResponse.class),
 
     BUILD_TYPE(
             "/buildTypes/{btLocator}",
@@ -126,7 +126,12 @@ public enum Endpoint {
     BUILD(
             "/builds/{buildLocator}",
             BaseModel.class,
-            BuildResponse.class);
+            BuildResponse.class),
+
+    PROJECT_PARAMETERS(
+            "/projects/{projectLocator}/parameters",
+            ProjectParameterRequest.class,
+            BaseModel.class);
 
     private final String url;
     private final Class<? extends BaseModel> requestModel;

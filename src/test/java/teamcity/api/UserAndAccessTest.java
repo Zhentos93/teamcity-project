@@ -12,6 +12,7 @@ import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.steps.BuildTypeSteps;
 import teamcity.api.steps.ProjectSteps;
 import teamcity.api.steps.UserSteps;
 
@@ -248,11 +249,18 @@ public class UserAndAccessTest extends BaseApiTest {
     void roleHasExpectedPermissions(String caseName, Role role, ProjectAction action,
                                     ResponseSpecification expected) {
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+
         ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
         try {
-            String buildTypeId = userSteps.createBuildConfigAsAdmin(project.getId());
+            String buildTypeId = new BuildTypeSteps(RequestSpecs.systemAdminSpec())
+                    .createBuildConfiguration(project.getId(),
+                            RandomModelGenerator.generate(CreateBuildTypeRequest.class))
+                    .getId();
+
             CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+
             adminSteps.createUser(user);
+
             adminSteps.assignRole(user, role, "p:" + project.getId());
 
             userSteps.performProjectAction(
