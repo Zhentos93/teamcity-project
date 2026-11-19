@@ -9,9 +9,8 @@ import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.storage.TestDataStorage;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -22,8 +21,6 @@ public class AgentPoolSteps {
 
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
 
-    private final List<Integer> createdPoolIds = new ArrayList<>();
-
     public AgentPoolResponse create(String name) {
         LOGGER.info("[AGT-06] Creating agent pool: {}", name);
 
@@ -31,7 +28,8 @@ public class AgentPoolSteps {
                 adminSpecification, Endpoint.AGENT_POOLS, ResponseSpecs.okJson())
                 .post(new AgentPoolRequest(name));
 
-        createdPoolIds.add(pool.getId());
+        // пул удалит системный админ после теста
+        TestDataStorage.registerDeletion("agent pool " + pool.getId(), Endpoint.AGENT_POOL, pool(pool.getId()));
         return pool;
     }
 
@@ -50,12 +48,6 @@ public class AgentPoolSteps {
 
         new CrudRequester(adminSpecification, Endpoint.AGENT_POOL, ResponseSpecs.noContent())
                 .delete(pool(poolId));
-
-        createdPoolIds.remove(Integer.valueOf(poolId));
-    }
-
-    public void deleteCreatedPools() {
-        new ArrayList<>(createdPoolIds).forEach(this::delete);
     }
 
     public void checkNotFound(int poolId) {
@@ -97,3 +89,4 @@ public class AgentPoolSteps {
         return Map.of("poolLocator", "id:" + poolId);
     }
 }
+

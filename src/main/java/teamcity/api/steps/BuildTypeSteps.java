@@ -7,6 +7,7 @@ import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.requesters.ValidatedGetAllRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.storage.TestDataStorage;
 
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,14 @@ public class BuildTypeSteps {
         BuildTypeResponse createdBuildType = new ValidatedCrudRequester<BuildTypeResponse>(
                 userSpecification, Endpoint.PROJECT_BUILD_TYPES, ResponseSpecs.okJson())
                 .post(Map.of("projectLocator", projectId), buildType);
+
+        // билд конфигурацию удалит системный админ после теста
+        // (если её проект удалится раньше, будет 404 — это нормально)
+        TestDataStorage.registerDeletion(
+                "build type " + createdBuildType.getId(),
+                Endpoint.BUILD_TYPE,
+                Map.of("btLocator", "id:" + createdBuildType.getId()));
+
         return createdBuildType;
     }
 

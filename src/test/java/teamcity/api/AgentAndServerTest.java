@@ -169,17 +169,14 @@ public class AgentAndServerTest extends BaseApiTest {
         AgentPoolResponse pool = poolSteps.createWithRandomName();
         ProjectResponse project = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
 
-        try {
-            poolSteps.addProject(pool.getId(), project.getId());
+        poolSteps.addProject(pool.getId(), project.getId());
 
-            softly.assertThat(projectIdsOf(pool.getId())).as("проект в пуле").contains(project.getId());
+        softly.assertThat(projectIdsOf(pool.getId())).as("проект в пуле").contains(project.getId());
 
-            poolSteps.removeProject(pool.getId(), project.getId());
+        poolSteps.removeProject(pool.getId(), project.getId());
 
-            softly.assertThat(projectIdsOf(pool.getId())).as("проект отвязан").doesNotContain(project.getId());
-        } finally {
-            adminProjectSteps.delete(project.getId());
-        }
+        softly.assertThat(projectIdsOf(pool.getId())).as("проект отвязан").doesNotContain(project.getId());
+        // пул и проект удалятся после теста через TestDataStorage
     }
 
     @Test
@@ -201,17 +198,14 @@ public class AgentAndServerTest extends BaseApiTest {
     void nonAdminCannotChangeAgentAuthorization() {
         CreateUserRequest viewer = adminSteps.createUserWithRole(Role.PROJECT_VIEWER, "p:_Root");
 
-        try {
-            agentSteps.setAuthorized(AGENT_NAME, true);
+        agentSteps.setAuthorized(AGENT_NAME, true);
 
-            agentSteps.checkChangeAuthorizationForbidden(
-                    userSteps.authenticatedSpec(viewer), AGENT_NAME, false);
+        agentSteps.checkChangeAuthorizationForbidden(
+                userSteps.authenticatedSpec(viewer), AGENT_NAME, false);
 
-            softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
-                    .as("авторизация агента не изменилась").isTrue();
-        } finally {
-            adminSteps.deleteUser(viewer);
-        }
+        softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
+                .as("авторизация агента не изменилась").isTrue();
+        // пользователь удалится после теста через TestDataStorage
     }
 
     @Test

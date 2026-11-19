@@ -3,15 +3,19 @@ package teamcity.api;
 import org.assertj.core.api.SoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.extension.ExtendWith;
-import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.AdminSteps;
 import teamcity.api.steps.AgentPoolSteps;
 import teamcity.api.steps.BuildScenarioSteps;
-import teamcity.api.steps.ProjectSteps;
+import teamcity.api.storage.TestDataCleanupExtension;
 
-@ExtendWith(SoftAssertionsExtension.class)
+/**
+ * Базовый класс API-тестов.
+ *
+ * Очисткой данных НЕ занимается: это делает TestDataCleanupExtension + TestDataStorage.
+ * Поэтому при появлении новой сущности (VCS root, шаблон, группа ...) этот класс менять не нужно.
+ */
+@ExtendWith({SoftAssertionsExtension.class, TestDataCleanupExtension.class})
 public abstract class BaseApiTest {
 
     protected final AdminSteps adminSteps = new AdminSteps();
@@ -20,17 +24,4 @@ public abstract class BaseApiTest {
 
     @InjectSoftAssertions
     protected SoftAssertions softly;
-
-    @AfterEach
-    void cleanUpTestData() {
-        try {
-            buildScenarioSteps.cleanupCreatedBuilds();
-            //
-            ProjectSteps adminProjectsSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
-            adminProjectsSteps.deleteCreatedProjects();
-            poolSteps.deleteCreatedPools();
-        } finally {
-            adminSteps.deleteCreatedUsers();
-        }
-    }
 }

@@ -54,7 +54,6 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
         return null;
     }
 
-    // метод повторяется
     @SuppressWarnings("unchecked")
     private T extract(ValidatableResponse response) {
         return response.extract().as((Class<T>) endpoint.getResponseModel());
