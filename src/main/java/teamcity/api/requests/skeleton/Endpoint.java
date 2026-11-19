@@ -59,9 +59,64 @@ public enum Endpoint {
             BuildStepResponse.class),
 
     AGENT_REQUIREMENTS(
-        "/buildTypes/{btLocator}/agent-requirements",
-        AgentRequirementRequest.class,
-        AgentRequirementResponse.class);
+            "/buildTypes/{btLocator}/agent-requirements",
+            AgentRequirementRequest.class,
+            AgentRequirementResponse.class),
+
+    AGENT(
+            "/agents/{agentLocator}",
+            BaseModel.class,
+            AgentResponse.class),
+
+    AGENT_AUTHORIZED_INFO(
+            "/agents/{agentLocator}/authorizedInfo",
+            AgentStatus.class,
+            AgentStatus.class),
+
+    AGENTS(
+            "/agents",
+            BaseModel.class,
+            AgentListResponse.class),
+
+    AGENT_ENABLED_INFO(
+            "/agents/{agentLocator}/enabledInfo",
+            AgentStatus.class,
+            AgentStatus.class),
+
+    SERVER(
+            "/server",
+            BaseModel.class,
+            ServerResponse.class),
+
+    HEALTH(
+            "/health",
+            BaseModel.class,
+            BaseModel.class),
+
+    AGENT_POOLS(
+            "/agentPools",
+            AgentPoolRequest.class,
+            AgentPoolResponse.class),
+
+    AGENT_POOL(
+            "/agentPools/{poolLocator}",
+            BaseModel.class,
+            AgentPoolResponse.class),
+
+    AGENT_POOL_AGENTS(
+            "/agentPools/{poolLocator}/agents",
+            AgentRef.class,
+            AgentResponse.class),
+
+    AGENT_POOL_PROJECTS(
+            "/agentPools/{poolLocator}/projects",
+            ProjectRef.class,
+            ProjectResponse.class),
+
+    AGENT_POOL_PROJECT(
+            "/agentPools/{poolLocator}/projects/{projectLocator}",
+            BaseModel.class,
+            BaseModel.class);
 
     private final String url;
     private final Class<? extends BaseModel> requestModel;

@@ -33,6 +33,12 @@ public final class ResponseSpecs {
                 .build();
     }
 
+    public static ResponseSpecification forbidden() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(403)
+                .build();
+    }
+
     public static ResponseSpecification badRequest() {
         return new ResponseSpecBuilder()
                 .expectStatusCode(400)

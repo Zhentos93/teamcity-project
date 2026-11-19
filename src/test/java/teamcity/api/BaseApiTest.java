@@ -1,3 +1,4 @@
+
 package teamcity.api;
 
 import org.assertj.core.api.SoftAssertions;
@@ -7,11 +8,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.AdminSteps;
+import teamcity.api.steps.AgentPoolSteps;
 import teamcity.api.steps.ProjectSteps;
 
 @ExtendWith(SoftAssertionsExtension.class)
 public abstract class BaseApiTest {
+
     protected final AdminSteps adminSteps = new AdminSteps();
+    protected final AgentPoolSteps poolSteps = new AgentPoolSteps();
 
     @InjectSoftAssertions
     protected SoftAssertions softly;
@@ -22,6 +26,8 @@ public abstract class BaseApiTest {
         // TODO - Лере исправить очистку проектов
         ProjectSteps adminProjectsSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         adminProjectsSteps.deleteCreatedProjects();
+
+        poolSteps.deleteCreatedPools();
         adminSteps.deleteCreatedUsers();
     }
 }
