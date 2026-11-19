@@ -74,7 +74,7 @@ public class BuildConfigurationTest extends BaseApiTest {
                 buildTypeSteps.createBuildConfiguration(createdProject.getId(), buildTypeRequest);
 
         // 3 - админ создает билд степ с типом Maven
-        BuildStepResponse created = buildTypeSteps.createBuildStepByType(
+        BuildStepResponse created = buildTypeSteps.createBuildStep(
                 BuildStepType.MAVEN,
                 createdBuildConfiguration.getId(),
                 List.of(new Property("goals", "clean test")));
