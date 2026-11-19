@@ -1,6 +1,7 @@
 package teamcity.api;
 
 import io.qameta.allure.*;
+import io.restassured.specification.ResponseSpecification;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -8,10 +9,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import teamcity.api.generators.RandomModelGenerator;
-import teamcity.api.models.CreateUserRequest;
-import teamcity.api.models.UpdateUserNameRequest;
-import teamcity.api.models.UserResponse;
+import teamcity.api.models.*;
 import teamcity.api.specs.RequestSpecs;
+import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.steps.ProjectSteps;
 import teamcity.api.steps.UserSteps;
 
 import java.util.function.UnaryOperator;
@@ -134,6 +135,7 @@ public class UserAndAccessTest extends BaseApiTest {
 
         userSteps.checkUnauthorized(RequestSpecs.unauthenticatedSpec());
     }
+
     static Stream<Arguments> wrongPasswords() {
         return Stream.of(
                 Arguments.of("чужой пароль", (UnaryOperator<String>) password -> "wrongPassword"),
@@ -159,4 +161,106 @@ public class UserAndAccessTest extends BaseApiTest {
 
         userSteps.checkUnauthorized(RequestSpecs.basicAuth(user.getUsername(), wrongPassword));
     }
+
+    @Test
+    @Tag("P0")
+    @Story("USR-08")
+    @Severity(SeverityLevel.BLOCKER)
+    @DisplayName("USR-08 Назначение пользователю роли на проекте")
+    void adminCanAssignRoleOnProject() {
+        ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+        ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
+        try {
+            String scope = "p:" + project.getId();
+            CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+            adminSteps.createUser(request);
+
+            adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
+
+            adminSteps.checkUserHasRole(request, Role.PROJECT_VIEWER, scope);
+        } finally {
+            projectSteps.delete(project.getId());
+        }
+    }
+
+    @Test
+    @Tag("P1")
+    @Story("USR-09")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("USR-09 Снятие роли с пользователя")
+    void adminCanRemoveRoleFromUser() {
+        ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+        ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
+        try {
+            String scope = "p:" + project.getId();
+            CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+            adminSteps.createUser(request);
+            adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
+
+            adminSteps.deleteRole(request, Role.PROJECT_VIEWER, scope);
+
+            adminSteps.checkUserHasNoRole(request, Role.PROJECT_VIEWER, scope);
+        } finally {
+            projectSteps.delete(project.getId());
+        }
+    }
+
+    static Stream<Arguments> rolePermissions() {
+        return Stream.of(
+                // VIEWER: может только смотреть
+                Arguments.of("viewer не может запустить билд",
+                        Role.PROJECT_VIEWER, ProjectAction.RUN_BUILD, ResponseSpecs.forbidden()),
+                Arguments.of("viewer не может создать конфигурацию",
+                        Role.PROJECT_VIEWER, ProjectAction.CREATE_BUILD_CONFIG, ResponseSpecs.forbidden()),
+                Arguments.of("viewer не может изменить настройки",
+                        Role.PROJECT_VIEWER, ProjectAction.UPDATE_SETTINGS, ResponseSpecs.forbidden()),
+                Arguments.of("viewer не может удалить проект",
+                        Role.PROJECT_VIEWER, ProjectAction.DELETE_PROJECT, ResponseSpecs.forbidden()),
+
+                // DEVELOPER: запускает билды, но не меняет проект
+                Arguments.of("developer может запустить билд",
+                        Role.PROJECT_DEVELOPER, ProjectAction.RUN_BUILD, ResponseSpecs.ok()),
+                Arguments.of("developer не может создать конфигурацию",
+                        Role.PROJECT_DEVELOPER, ProjectAction.CREATE_BUILD_CONFIG, ResponseSpecs.forbidden()),
+                Arguments.of("developer не может изменить настройки",
+                        Role.PROJECT_DEVELOPER, ProjectAction.UPDATE_SETTINGS, ResponseSpecs.forbidden()),
+                Arguments.of("developer не может удалить проект",
+                        Role.PROJECT_DEVELOPER, ProjectAction.DELETE_PROJECT, ResponseSpecs.forbidden()),
+
+                // ADMIN проекта: может всё внутри проекта
+                Arguments.of("admin может запустить билд",
+                        Role.PROJECT_ADMIN, ProjectAction.RUN_BUILD, ResponseSpecs.ok()),
+                Arguments.of("admin может создать конфигурацию",
+                        Role.PROJECT_ADMIN, ProjectAction.CREATE_BUILD_CONFIG, ResponseSpecs.ok()),
+                Arguments.of("admin может изменить настройки",
+                        Role.PROJECT_ADMIN, ProjectAction.UPDATE_SETTINGS, ResponseSpecs.ok()),
+                Arguments.of("admin может удалить проект",
+                        Role.PROJECT_ADMIN, ProjectAction.DELETE_PROJECT, ResponseSpecs.noContent())
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rolePermissions")
+    @Tag("P0")
+    @Story("USR-15")
+    @Severity(SeverityLevel.BLOCKER)
+    @DisplayName("USR-15 Матрица прав: роль × действие")
+    void roleHasExpectedPermissions(String caseName, Role role, ProjectAction action,
+                                    ResponseSpecification expected) {
+        ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+        ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
+        try {
+            String buildTypeId = userSteps.createBuildConfigAsAdmin(project.getId());
+            CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+            adminSteps.createUser(user);
+            adminSteps.assignRole(user, role, "p:" + project.getId());
+
+            userSteps.performProjectAction(
+                    RequestSpecs.basicAuth(user.getUsername(), user.getPassword()),
+                    action, project.getId(), buildTypeId, expected);
+        } finally {
+            userSteps.deleteProjectIfExists(project.getId());
+        }
+    }
+
 }
