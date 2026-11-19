@@ -46,7 +46,7 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
     @Test
     @Story("PRJ-02")
     @Severity(SeverityLevel.BLOCKER)
-    @DisplayName("PRJ-02 Получение проекта по ID")
+    @DisplayName("PRJ-02 Получение проекта по id")
     void projectAdminShouldGetProjectById() {
         CreateProjectRequest request = RandomModelGenerator.generate(CreateProjectRequest.class);
         ProjectResponse createdProject = projectSteps.create(request);
@@ -58,6 +58,19 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
         softly.assertThat(foundProject.getHref()).as("href").isNotBlank().isEqualTo(createdProject.getHref());
         softly.assertThat(parentIdOf(foundProject)).as("parentProject.id").isNotBlank()
                 .isEqualTo(parentIdOf(createdProject));
+    }
+
+    @Test
+    @Story("PRJ-06")
+    @Severity(SeverityLevel.BLOCKER)
+    @DisplayName("PRJ-06 Удаление проекта по id")
+    void projectAdminShouldDeleteProjectById() {
+        CreateProjectRequest request = RandomModelGenerator.generate(CreateProjectRequest.class);
+        ProjectResponse createdProject = projectSteps.create(request);
+
+        projectSteps.delete(createdProject.getId());
+
+        projectSteps.checkProjectNotFound(createdProject.getId());
     }
 
     private static String parentIdOf(ProjectResponse project) {
