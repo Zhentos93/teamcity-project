@@ -48,4 +48,9 @@ public final class RequestSpecs {
                                 Set.of(RequestSpecs.AUTHORIZATION)),
                         new ResponseLoggingFilter()));
     }
+
+    public static RequestSpecification unauthenticatedSpec() {
+        return defaultBuilder()
+                .build();
+    }
 }

@@ -44,4 +44,10 @@ public final class ResponseSpecs {
                 .expectStatusCode(400)
                 .build();
     }
+
+    public static ResponseSpecification unauthorized() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(401)
+                .build();
+    }
 }
