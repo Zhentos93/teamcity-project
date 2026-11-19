@@ -43,6 +43,11 @@ public class BuildTypeSteps {
         return foundBuildTypeByBuildTypeId;
     }
 
+    public void deleteBuildConfiguration(String buildTypeId) {
+        new CrudRequester(userSpecification, Endpoint.BUILD_TYPE, ResponseSpecs.noContent())
+                .delete(Map.of("btLocator", "id:" + buildTypeId));
+    }
+
 
     // базовый: тип и проперти приходят снаружи
     public BuildStepResponse createBuildStep(String buildTypeId,
@@ -67,10 +72,16 @@ public class BuildTypeSteps {
         return createBuildStep(buildTypeId, type, list);
     }
 
+    public BuildStepResponse createSuccessfulCommandLineStep(String buildTypeId) {
+        return createBuildStep(buildTypeId, BuildStepType.COMMAND_LINE, List.of(
+                new Property("use.custom.script", "true"),
+                new Property("script.content", "echo hello")));
+    }
+
     // падающий шаг: сборка с ним завершится FAILURE - изменить заранее заданный список проперти
     public BuildStepResponse createFailedBuildStep(String buildTypeId) {
         return createBuildStep(buildTypeId, BuildStepType.COMMAND_LINE, List.of(
-                new Property("use.custom-script", "true"),
+                new Property("use.custom.script", "true"),
                 new Property("script.content", "exit 1")));
     }
 

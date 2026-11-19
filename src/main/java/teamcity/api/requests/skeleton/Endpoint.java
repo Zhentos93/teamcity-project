@@ -116,7 +116,17 @@ public enum Endpoint {
     AGENT_POOL_PROJECT(
             "/agentPools/{poolLocator}/projects/{projectLocator}",
             BaseModel.class,
-            BaseModel.class);
+            BaseModel.class),
+
+    BUILD_QUEUE(
+            "/buildQueue",
+            BuildQueueRequest.class,
+            BuildResponse.class),
+
+    BUILD(
+            "/builds/{buildLocator}",
+            BaseModel.class,
+            BuildResponse.class);
 
     private final String url;
     private final Class<? extends BaseModel> requestModel;

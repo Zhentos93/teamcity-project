@@ -3,11 +3,18 @@ package teamcity.api.specs;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.LogConfig;
+import io.restassured.filter.log.LogDetail;
+import io.restassured.filter.log.RequestLoggingFilter;
+import io.restassured.filter.log.ResponseLoggingFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import teamcity.api.configs.Config;
 
+import java.util.List;
+import java.util.Set;
+
 public final class RequestSpecs {
+    public static final String AUTHORIZATION = "Authorization";
     private RequestSpecs() {
     }
 
@@ -31,6 +38,14 @@ public final class RequestSpecs {
                 .setConfig(RestAssured.config().logConfig(
                         LogConfig.logConfig()
                                 .blacklistDefaultSensitiveHeaders()
-                                .blacklistHeader("Authorization")));
+                                .blacklistHeader(RequestSpecs.AUTHORIZATION)))
+                .addFilters(List.of(
+                        new RequestLoggingFilter(
+                                LogDetail.ALL,
+                                true,
+                                System.out,
+                                true,
+                                Set.of(RequestSpecs.AUTHORIZATION)),
+                        new ResponseLoggingFilter()));
     }
 }

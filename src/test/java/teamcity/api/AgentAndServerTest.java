@@ -6,6 +6,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import teamcity.api.configs.Config;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.specs.RequestSpecs;
@@ -20,7 +21,7 @@ import java.util.List;
 public class AgentAndServerTest extends BaseApiTest {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AgentAndServerTest.class);
-    private static final String AGENT_NAME = "agent-1"; // песочница; agent-2 отдан под билды
+    private static final String AGENT_NAME = Config.agentName();
 
     private final AgentSteps agentSteps = new AgentSteps();
     private final ServerSteps serverSteps = new ServerSteps();

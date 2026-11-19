@@ -3,6 +3,7 @@ package teamcity.api.steps;
 import io.restassured.specification.RequestSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import teamcity.api.configs.Config;
 import teamcity.api.models.AgentListResponse;
 import teamcity.api.models.AgentResponse;
 import teamcity.api.models.AgentStatus;
@@ -18,8 +19,8 @@ import java.util.Map;
 public class AgentSteps {
     private static final Logger LOGGER = LoggerFactory.getLogger(AgentSteps.class);
 
-    // agent-1 песочница для тестов, меняющих состояние агента; agent-2 рабочий агент для билдов
-    public static final String BUILD_AGENT_NAME = "agent-2";
+    // Выделенный агент для тестов сборок; имя настраивается в config.properties.
+    public static final String BUILD_AGENT_NAME = Config.buildAgentName();
     private static final int CONNECT_TIMEOUT_SECONDS = 90;
 
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
@@ -68,7 +69,7 @@ public class AgentSteps {
         return response.getAgent() == null ? List.of() : response.getAgent();
     }
 
-    // Метод для QA 3: гарантирует готового к билдам агента (agent-2) и возвращает его
+    // Метод для QA 3: подготавливает настроенный build-агент и возвращает его
     public AgentResponse getReadyAgent() {
         LOGGER.info("[AGT-01] Preparing build agent: {}", BUILD_AGENT_NAME);
         setAuthorized(BUILD_AGENT_NAME, true);

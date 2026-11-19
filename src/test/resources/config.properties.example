@@ -1,0 +1,5 @@
+teamcity.baseUrl=http://localhost:8112
+admin.username=replace-me
+admin.password=replace-me
+agent.name=agent-1
+agent.build.name=replace-with-agent-name-from-your-TeamCity
