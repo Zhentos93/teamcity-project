@@ -2,6 +2,7 @@ package teamcity.api.steps;
 
 import io.restassured.specification.RequestSpecification;
 import teamcity.api.models.BuildResponse;
+import teamcity.api.models.BuildState;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.ResponseSpecs;
@@ -24,11 +25,19 @@ public class BuildSteps {
                 .get(Map.of("buildLocator", "id:" + buildId));
     }
 
-    public BuildResponse waitForFinish(int buildId, Duration timeout) {
+    public BuildResponse getBuildWithCancellationInfo(int buildId) {
+        return new ValidatedCrudRequester<BuildResponse>(
+                userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
+                .getWithPathAndQueryResponse(
+                        Map.of("buildLocator", "id:" + buildId),
+                        Map.of("fields", "id,buildTypeId,state,status,canceledInfo(text)"));
+    }
+
+    public BuildResponse waitForFinishedState(int buildId, Duration timeout) {
         long deadline = System.nanoTime() + timeout.toNanos();
         BuildResponse build = getBuild(buildId);
 
-        while (!"finished".equalsIgnoreCase(build.getState())) {
+        while (!BuildState.FINISHED.getValue().equalsIgnoreCase(build.getState())) {
             if (System.nanoTime() >= deadline) {
                 throw new IllegalStateException("Build " + buildId + " did not finish within " + timeout
                         + "; last state was '" + build.getState() + "'");

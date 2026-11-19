@@ -40,13 +40,26 @@ public final class RandomModelGenerator {
                             "No @GeneratingRule for field "
                                     + modelClass.getSimpleName() + "." + field.getName());
                 }
-                if (field.getType() != String.class) {
+                Class<?> fieldType = field.getType();
+                if (fieldType != String.class
+                        && fieldType != boolean.class
+                        && fieldType != Boolean.class) {
                     throw new IllegalArgumentException(
-                            "PRJ-01 generator supports String fields only: " + field.getName());
+                            "Random model generator supports String and boolean fields only: " + field.getName());
                 }
 
                 field.setAccessible(true);
-                field.set(instance, RgxGen.parse(rule.regex()).generate(RANDOM));
+                String generatedValue = RgxGen.parse(rule.regex()).generate(RANDOM);
+                if (fieldType == String.class) {
+                    field.set(instance, generatedValue);
+                } else if ("true".equalsIgnoreCase(generatedValue)
+                        || "false".equalsIgnoreCase(generatedValue)) {
+                    field.set(instance, Boolean.parseBoolean(generatedValue));
+                } else {
+                    throw new IllegalArgumentException(
+                            "@GeneratingRule for boolean field " + modelClass.getSimpleName() + "."
+                                    + field.getName() + " must generate 'true' or 'false'");
+                }
             }
 
             return instance;

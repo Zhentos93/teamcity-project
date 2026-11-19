@@ -17,4 +17,5 @@ public class BuildResponse extends BaseModel {
     private String state;
     private String status;
     private String statusText;
+    private BuildCanceledInfo canceledInfo;
 }

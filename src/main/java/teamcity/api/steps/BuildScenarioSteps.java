@@ -15,14 +15,16 @@ public class BuildScenarioSteps {
     private final BuildTypeSteps buildTypeSteps = new BuildTypeSteps(RequestSpecs.systemAdminSpec());
     private final List<String> createdBuildTypeIds = new ArrayList<>();
 
+    //Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
     public BuildFixture createBuildWithSuccessfulStep() {
-        return createBuild(true);
+        return createBuildScenario(true);
     }
 
     public BuildFixture createBuildWithFailingStep() {
-        return createBuild(false);
+        return createBuildScenario(false);
     }
 
+    //удаляет конфигурации, сборки и проекты
     public void cleanupCreatedBuilds() {
         RuntimeException cleanupFailure = null;
 
@@ -47,7 +49,8 @@ public class BuildScenarioSteps {
         }
     }
 
-    private BuildFixture createBuild(boolean successful) {
+    //создание проекта+ конфиг + шаг (успешный/нет)
+    private BuildFixture createBuildScenario(boolean successful) {
         ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
         BuildTypeResponse buildType = buildTypeSteps.createBuildConfiguration(
                 project.getId(),
@@ -67,7 +70,7 @@ public class BuildScenarioSteps {
         if (current == null) {
             return next;
         }
-        current.addSuppressed(next);
+        current.addSuppressed(next); //добавляется как доп ошибка
         return current;
     }
 
