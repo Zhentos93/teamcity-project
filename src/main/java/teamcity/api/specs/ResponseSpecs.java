@@ -3,6 +3,7 @@ package teamcity.api.specs;
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.http.ContentType;
 import io.restassured.specification.ResponseSpecification;
+import org.hamcrest.Matchers;
 
 public final class ResponseSpecs {
     private ResponseSpecs() {
@@ -48,6 +49,12 @@ public final class ResponseSpecs {
     public static ResponseSpecification unauthorized() {
         return new ResponseSpecBuilder()
                 .expectStatusCode(401)
+                .build();
+    }
+
+    public static ResponseSpecification noContentOrNotFound() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(Matchers.anyOf(Matchers.is(204), Matchers.is(404)))
                 .build();
     }
 }
