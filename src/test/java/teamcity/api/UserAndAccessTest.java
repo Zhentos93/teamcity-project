@@ -4,15 +4,25 @@ import io.qameta.allure.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.CreateUserRequest;
 import teamcity.api.models.UpdateUserNameRequest;
 import teamcity.api.models.UserResponse;
+import teamcity.api.specs.RequestSpecs;
+import teamcity.api.steps.UserSteps;
+
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 @Epic("TeamCity On-Premises")
 @Feature("Users and access")
 @Owner("Виктория")
 public class UserAndAccessTest extends BaseApiTest {
+
+    private final UserSteps userSteps = new UserSteps();
 
     @Test
     @Tag("P0")
@@ -113,5 +123,40 @@ public class UserAndAccessTest extends BaseApiTest {
         softly.assertThat(errorMessage)
                 .as("текст ошибки при пустом username")
                 .isEqualTo("Username must not be empty when creating user.");
+    }
+
+    @Test
+    @Tag("P0")
+    @Story("USR-13")
+    @Severity(SeverityLevel.BLOCKER)
+    @DisplayName("USR-13 Негативный: запрос без авторизации")
+    void requestWithoutAuthenticationIsRejected() {
+
+        userSteps.checkUnauthorized(RequestSpecs.unauthenticatedSpec());
+    }
+    static Stream<Arguments> wrongPasswords() {
+        return Stream.of(
+                Arguments.of("чужой пароль", (UnaryOperator<String>) password -> "wrongPassword"),
+                Arguments.of("пустой пароль", (UnaryOperator<String>) password -> ""),
+                Arguments.of("пробел вместо пароля", (UnaryOperator<String>) password -> " "),
+                Arguments.of("правильный пароль в верхнем регистре", (UnaryOperator<String>) String::toUpperCase),
+                Arguments.of("правильный пароль с пробелом в конце", (UnaryOperator<String>) password -> password + " ")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("wrongPasswords")
+    @Tag("P0")
+    @Story("USR-14")
+    @Severity(SeverityLevel.BLOCKER)
+    @DisplayName("USR-14 Негативный: неверный пароль")
+    void requestWithWrongPasswordIsRejected(String caseName, UnaryOperator<String> makeWrongPassword) {
+        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+
+        adminSteps.createUser(user);
+
+        String wrongPassword = makeWrongPassword.apply(user.getPassword());
+
+        userSteps.checkUnauthorized(RequestSpecs.basicAuth(user.getUsername(), wrongPassword));
     }
 }
