@@ -61,4 +61,10 @@ public class ProjectSteps {
     private static Map<String, String> projectLocator(String projectId) {
         return Map.of("projectLocator", "id:" + projectId);
     }
+
+    public void checkProjectForbidden(String projectId) {
+        LOGGER.info("[PRJ] Checking access to project is forbidden: {}", projectId);
+        new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.forbidden())
+                .get(projectLocator(projectId));
+    }
 }
