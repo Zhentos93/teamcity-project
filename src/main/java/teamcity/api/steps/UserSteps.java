@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
+import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
@@ -54,5 +55,25 @@ public class UserSteps {
         LOGGER.info("[CLEANUP] Deleting project {} if it still exists", projectId);
         new CrudRequester(RequestSpecs.systemAdminSpec(), Endpoint.PROJECT, ResponseSpecs.noContentOrNotFound())
                 .delete(Map.of("projectLocator", "id:" + projectId));
+    }
+
+    public TokenResponse createToken(CreateUserRequest user, TokenRequest token) {
+        LOGGER.info("[USR] User {} creates token {}", user.getUsername(), token.getName());
+        return new ValidatedCrudRequester<TokenResponse>(
+                authenticatedSpec(user), Endpoint.USER_TOKENS, ResponseSpecs.okJson())
+                .post(Map.of("userLocator", "username:" + user.getUsername()), token);
+    }
+
+    public void deleteToken(CreateUserRequest user, String tokenName) {
+        LOGGER.info("[USR] User {} deletes token {}", user.getUsername(), tokenName);
+        new CrudRequester(authenticatedSpec(user), Endpoint.USER_TOKEN_DELETE, ResponseSpecs.noContent())
+                .delete(Map.of(
+                        "userLocator", "username:" + user.getUsername(),
+                        "tokenName", tokenName));
+    }
+
+    public void checkAuthorized(RequestSpecification spec) {
+        LOGGER.info("[USR] Checking request is authorized (200)");
+        new CrudRequester(spec, Endpoint.PROJECTS, ResponseSpecs.okJson()).get(Map.of());
     }
 }

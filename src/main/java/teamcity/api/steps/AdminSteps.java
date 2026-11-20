@@ -4,9 +4,7 @@ import io.restassured.specification.RequestSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import teamcity.api.generators.RandomModelGenerator;
-import teamcity.api.models.CreateUserRequest;
-import teamcity.api.models.Role;
-import teamcity.api.models.UserResponse;
+import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -131,5 +129,11 @@ public class AdminSteps {
                         "userLocator", usernameLocator(user.getUsername()),
                         "roleId", role.name(),
                         "scope", scope));
+    }
+
+    public RolesResponse getRoles() {
+        LOGGER.info("[USR] Getting list of roles");
+        return new ValidatedCrudRequester<RolesResponse>(adminSpecification, Endpoint.ROLES, ResponseSpecs.okJson())
+                .get(Map.of());
     }
 }
