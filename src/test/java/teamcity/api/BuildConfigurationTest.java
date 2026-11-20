@@ -58,7 +58,6 @@ public class BuildConfigurationTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BT-08 Системный админ может добавить Maven шаг в билд-конфигурацию")
     void shouldAddMavenStepToBuildConfiguration() {
-
         String EXPECTED_PROPERTY_VALUE = "clean test";
 
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
@@ -77,7 +76,8 @@ public class BuildConfigurationTest extends BaseApiTest {
         BuildStepResponse created = buildTypeSteps.createBuildStep(
                 BuildStepType.MAVEN,
                 createdBuildConfiguration.getId(),
-                List.of(new Property("goals", "clean test")));
+                List.of(new Property("goals", "clean test"))
+        );
 
         softly.assertThat(created.getId()).as("Generated step id").isNotBlank();
         softly.assertThat(created.getType()).isEqualTo(BuildStepType.MAVEN);

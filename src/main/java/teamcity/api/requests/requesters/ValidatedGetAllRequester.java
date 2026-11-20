@@ -13,9 +13,8 @@ public class ValidatedGetAllRequester<T extends BaseModel> implements GetAllEndp
     private final Endpoint endpoint;
     private final GetAllRequester requester;
 
-    public ValidatedGetAllRequester(RequestSpecification requestSpecification,
-                                    Endpoint endpoint,
-                                    ResponseSpecification responseSpecification) {
+    public ValidatedGetAllRequester(
+            RequestSpecification requestSpecification, Endpoint endpoint, ResponseSpecification responseSpecification) {
         this.endpoint = endpoint;
         this.requester = new GetAllRequester(requestSpecification, endpoint, responseSpecification);
     }

@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.UUID;
 
 public class AgentPoolSteps {
-
     private static final Logger LOGGER = LoggerFactory.getLogger(AgentPoolSteps.class);
     public static final int DEFAULT_POOL_ID = 0;
 
@@ -23,13 +22,13 @@ public class AgentPoolSteps {
 
     public AgentPoolResponse create(String name) {
         LOGGER.info("[AGT-06] Creating agent pool: {}", name);
-
         AgentPoolResponse pool = new ValidatedCrudRequester<AgentPoolResponse>(
                 adminSpecification, Endpoint.AGENT_POOLS, ResponseSpecs.okJson())
                 .post(new AgentPoolRequest(name));
 
         // пул удалит системный админ после теста
-        TestDataStorage.registerDeletion("agent pool " + pool.getId(), Endpoint.AGENT_POOL, pool(pool.getId()));
+        TestDataStorage.registerDeletion(
+                "agent pool " + pool.getId(), Endpoint.AGENT_POOL, pool(pool.getId()));
         return pool;
     }
 
@@ -89,4 +88,3 @@ public class AgentPoolSteps {
         return Map.of("poolLocator", "id:" + poolId);
     }
 }
-

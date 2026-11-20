@@ -37,6 +37,26 @@ public enum Endpoint {
             BaseModel.class,
             ProjectResponse.class),
 
+    VCS_ROOTS(
+            "/vcs-roots",
+            CreateVcsRootRequest.class,
+            VcsRootResponse.class),
+
+    VCS_ROOT(
+            "/vcs-roots/{vcsRootLocator}",
+            BaseModel.class,
+            VcsRootResponse.class),
+
+    BUILD_TYPE_VCS_ROOT_ENTRY(
+            "/buildTypes/{btLocator}/vcs-root-entries",
+            VcsRootEntry.class,
+            VcsRootEntry.class),
+
+    BUILD_TYPE_VCS_ROOT_ENTRIES(
+            "/buildTypes/{btLocator}/vcs-root-entries",
+            BaseModel.class,
+            VcsRootEntriesResponse.class),
+
     BUILD_TYPES(
             "/buildTypes",
             CreateBuildTypeRequest.class,
@@ -69,6 +89,11 @@ public enum Endpoint {
             AgentRequirementRequest.class,
             AgentRequirementResponse.class),
 
+    AGENTS(
+            "/agents",
+            BaseModel.class,
+            AgentListResponse.class),
+
     AGENT(
             "/agents/{agentLocator}",
             BaseModel.class,
@@ -79,25 +104,15 @@ public enum Endpoint {
             AgentStatus.class,
             AgentStatus.class),
 
-    AGENTS(
-            "/agents",
-            BaseModel.class,
-            AgentListResponse.class),
-
     AGENT_ENABLED_INFO(
             "/agents/{agentLocator}/enabledInfo",
             AgentStatus.class,
             AgentStatus.class),
 
-    SERVER(
-            "/server",
+    AGENT_COMPATIBLE_BUILD_TYPES(
+            "/agents/{agentLocator}/compatibleBuildTypes",
             BaseModel.class,
-            ServerResponse.class),
-
-    HEALTH(
-            "/health",
-            BaseModel.class,
-            BaseModel.class),
+            CompatibleBuildTypesResponse.class),
 
     AGENT_POOLS(
             "/agentPools",
@@ -121,6 +136,16 @@ public enum Endpoint {
 
     AGENT_POOL_PROJECT(
             "/agentPools/{poolLocator}/projects/{projectLocator}",
+            BaseModel.class,
+            BaseModel.class),
+
+    SERVER(
+            "/server",
+            BaseModel.class,
+            ServerResponse.class),
+
+    HEALTH(
+            "/health",
             BaseModel.class,
             BaseModel.class),
 

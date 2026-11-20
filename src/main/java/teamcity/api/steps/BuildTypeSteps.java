@@ -32,7 +32,8 @@ public class BuildTypeSteps {
         TestDataStorage.registerDeletion(
                 "build type " + createdBuildType.getId(),
                 Endpoint.BUILD_TYPE,
-                Map.of("btLocator", "id:" + createdBuildType.getId()));
+                Map.of("btLocator", "id:" + createdBuildType.getId())
+        );
 
         return createdBuildType;
     }

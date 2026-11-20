@@ -33,6 +33,14 @@ public final class Config {
         return required("agent.build.name");
     }
 
+    public static String testGitRepositoryUrl() {
+        return required("teamcity.test.git.url");
+    }
+
+    public static String testGitBranch() {
+        return required("teamcity.test.git.branch");
+    }
+
     private static Properties loadProperties() {
         Properties properties = new Properties();
 
