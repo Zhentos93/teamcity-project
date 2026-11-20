@@ -23,7 +23,6 @@ public class BuildConfigurationTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BT-01 Системный админ может создать Build Configuration")
     public void adminCanCreateBuildConfigurationTest() {
-        // TODO - Лере подумать
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         BuildTypeSteps buildTypeSteps = new BuildTypeSteps(RequestSpecs.systemAdminSpec());
 
@@ -62,7 +61,6 @@ public class BuildConfigurationTest extends BaseApiTest {
 
         String EXPECTED_PROPERTY_VALUE = "clean test";
 
-        // 0 - Лере подумать
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         BuildTypeSteps buildTypeSteps = new BuildTypeSteps(RequestSpecs.systemAdminSpec());
 
@@ -76,12 +74,11 @@ public class BuildConfigurationTest extends BaseApiTest {
                 buildTypeSteps.createBuildConfiguration(createdProject.getId(), buildTypeRequest);
 
         // 3 - админ создает билд степ с типом Maven
-        BuildStepResponse created = buildTypeSteps.createBuildStepByType(
+        BuildStepResponse created = buildTypeSteps.createBuildStep(
                 BuildStepType.MAVEN,
                 createdBuildConfiguration.getId(),
                 List.of(new Property("goals", "clean test")));
 
-        // TODO Лере - обновить
         softly.assertThat(created.getId()).as("Generated step id").isNotBlank();
         softly.assertThat(created.getType()).isEqualTo(BuildStepType.MAVEN);
         softly.assertThat(created.getProperties().getProperty())

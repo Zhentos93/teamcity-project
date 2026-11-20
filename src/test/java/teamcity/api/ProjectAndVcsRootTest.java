@@ -23,13 +23,6 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
         projectSteps = new ProjectSteps(new UserSteps().authenticatedSpec(projectAdmin));
     }
 
-    @AfterEach
-    void deleteTestProjects() {
-        if (projectSteps != null) {
-            projectSteps.deleteCreatedProjects();
-        }
-    }
-
     @Test
     @Story("PRJ-01")
     @Severity(SeverityLevel.BLOCKER)

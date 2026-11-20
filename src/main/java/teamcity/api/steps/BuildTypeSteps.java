@@ -4,8 +4,10 @@ import io.restassured.specification.RequestSpecification;
 import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
+import teamcity.api.requests.requesters.ValidatedGetAllRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.storage.TestDataStorage;
 
 import java.util.List;
 import java.util.Map;
@@ -18,12 +20,20 @@ public class BuildTypeSteps {
         this.userSpecification = userSpecification;
     }
 
-    // создание Build Configuration системным администратором
+    // создание Build Configuration
     public BuildTypeResponse createBuildConfiguration(String projectId, CreateBuildTypeRequest buildType) {
 
         BuildTypeResponse createdBuildType = new ValidatedCrudRequester<BuildTypeResponse>(
                 userSpecification, Endpoint.PROJECT_BUILD_TYPES, ResponseSpecs.okJson())
                 .post(Map.of("projectLocator", projectId), buildType);
+
+        // билд конфигурацию удалит системный админ после теста
+        // (если её проект удалится раньше, будет 404 — это нормально)
+        TestDataStorage.registerDeletion(
+                "build type " + createdBuildType.getId(),
+                Endpoint.BUILD_TYPE,
+                Map.of("btLocator", "id:" + createdBuildType.getId()));
+
         return createdBuildType;
     }
 
@@ -41,7 +51,7 @@ public class BuildTypeSteps {
     }
 
     // базовый: тип и проперти приходят снаружи
-    public BuildStepResponse createBuildStep(String buildTypeId, BuildStepType type, List<Property> properties) {
+    public BuildStepResponse createBuildStep(BuildStepType type, String buildTypeId, List<Property> properties) {
         CreateBuildStepRequest step = CreateBuildStepRequest.builder()
                 .type(type)
                 .properties(PropertiesDto.builder()
@@ -54,31 +64,25 @@ public class BuildTypeSteps {
                 .post(Map.of("buildTypeLocator", buildTypeId), step);
     }
 
-    // создать билд степ типа
-    public BuildStepResponse createBuildStepByType(BuildStepType type, String buildTypeId, List<Property> list) {
-        return createBuildStep(buildTypeId, type, list);
-    }
 
     public BuildStepResponse createSuccessfulCommandLineStep(String buildTypeId) {
-        return createBuildStep(buildTypeId, BuildStepType.COMMAND_LINE, List.of(
+        return createBuildStep(BuildStepType.COMMAND_LINE, buildTypeId, List.of(
                 new Property("use.custom.script", "true"),
                 new Property("script.content", "echo hello")));
     }
 
     // падающий шаг: сборка с ним завершится FAILURE - изменить заранее заданный список проперти
     public BuildStepResponse createFailedBuildStep(String buildTypeId) {
-        return createBuildStep(buildTypeId, BuildStepType.COMMAND_LINE, List.of(
+        return createBuildStep(BuildStepType.COMMAND_LINE, buildTypeId, List.of(
                 new Property("use.custom.script", "true"),
                 new Property("script.content", "exit 1")));
     }
 
-    // получить BuildSteps - Лере изменить !
-    // нужно использовать GetAllEndpointInterface
+    // получить все шаги билд-конфигурации
     public BuildStepsResponse getSteps(String buildTypeId) {
-        return new CrudRequester(userSpecification, Endpoint.BUILD_TYPE_STEPS, ResponseSpecs.okJson())
-                .get(Map.of("buildTypeLocator", buildTypeId))
-                .extract()
-                .as(BuildStepsResponse.class);
+        return new ValidatedGetAllRequester<BuildStepsResponse>(
+                userSpecification, Endpoint.BUILD_TYPE_STEPS_LIST, ResponseSpecs.okJson())
+                .getAll(Map.of("buildTypeLocator", buildTypeId));
     }
 
     // добавление agent requirement к build configuration

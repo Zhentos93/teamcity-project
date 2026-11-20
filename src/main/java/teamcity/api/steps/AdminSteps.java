@@ -12,9 +12,8 @@ import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.storage.TestDataStorage;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 public class AdminSteps {
@@ -23,38 +22,20 @@ public class AdminSteps {
 
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
 
-    private final List<CreateUserRequest> createdUsers = new ArrayList<>();
-
     public CreateUserRequest createProjectAdministrator() {
         return createUserWithRole(Role.PROJECT_ADMIN, ROOT_SCOPE);
     }
 
     public CreateUserRequest createUserWithRole(Role role, String scope) {
         CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
-        boolean userCreated = false;
 
-        try {
-            LOGGER.info("[SETUP] Creating temporary user: {}", user.getUsername());
-            createUser(user); // ← изменено: создаём через createUser, чтобы попасть в createdUsers
-            userCreated = true;
+        // ручной откат не нужен: createUser() уже записал пользователя в TestDataStorage,
+        // поэтому он удалится после теста, даже если assignRole упадёт
+        createUser(user);
+        assignRole(user, role, scope);
 
-            LOGGER.info("[SETUP] User created: {}", user.getUsername());
-            assignRole(user, role, scope);
-
-            LOGGER.info("[SETUP] User {} is ready with role {} in {}", user.getUsername(), role, scope);
-
-            return user;
-        } catch (RuntimeException setupFailure) {
-            LOGGER.error("[SETUP] Failed to prepare user {} with role {}", user.getUsername(), role, setupFailure);
-            if (userCreated) {
-                try {
-                    deleteUser(user);
-                } catch (RuntimeException cleanupFailure) {
-                    setupFailure.addSuppressed(cleanupFailure);
-                }
-            }
-            throw setupFailure;
-        }
+        LOGGER.info("[SETUP] User {} is ready with role {} in {}", user.getUsername(), role, scope);
+        return user;
     }
 
     public void assignRole(CreateUserRequest user, Role role, String scope) {
@@ -71,7 +52,11 @@ public class AdminSteps {
         UserResponse response = new ValidatedCrudRequester<UserResponse>(
                 adminSpecification, Endpoint.USERS, ResponseSpecs.okJson())
                 .post(user);
-        createdUsers.add(user);
+        // пользователя удалит системный админ после теста
+        TestDataStorage.registerDeletion(
+                "user " + user.getUsername(),
+                Endpoint.USER,
+                Map.of("userLocator", usernameLocator(user.getUsername())));
         return response;
     }
 
@@ -92,7 +77,6 @@ public class AdminSteps {
                 .delete(Map.of("userLocator", usernameLocator(user.getUsername())));
 
         LOGGER.info("[CLEANUP] Temporary user deleted: {}", user.getUsername());
-        createdUsers.remove(user);
     }
 
     public String updateUserField(String username, String field, String value) {
@@ -111,14 +95,6 @@ public class AdminSteps {
 
     private String usernameLocator(String username) {
         return "username:" + username;
-    }
-
-    public void deleteCreatedUsers() {
-        new ArrayList<>(createdUsers).forEach(this::deleteUser);
-    }
-
-    public void excludeFromCleanup(CreateUserRequest user) {
-        createdUsers.remove(user);
     }
 
     public String createUserAndExpectBadRequest(CreateUserRequest user) {
