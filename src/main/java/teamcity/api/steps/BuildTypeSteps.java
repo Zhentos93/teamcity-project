@@ -2,7 +2,6 @@ package teamcity.api.steps;
 
 import io.restassured.specification.RequestSpecification;
 import teamcity.api.models.*;
-import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.requesters.ValidatedGetAllRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -11,6 +10,7 @@ import teamcity.api.storage.TestDataStorage;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class BuildTypeSteps {
 
@@ -44,11 +44,6 @@ public class BuildTypeSteps {
                 userSpecification, Endpoint.BUILD_TYPE, ResponseSpecs.okJson())
                 .get(Map.of("btLocator", buildTypeId));
         return foundBuildTypeByBuildTypeId;
-    }
-
-    public void deleteBuildConfiguration(String buildTypeId) {
-        new CrudRequester(userSpecification, Endpoint.BUILD_TYPE, ResponseSpecs.noContent())
-                .delete(Map.of("btLocator", "id:" + buildTypeId));
     }
 
     // базовый: тип и проперти приходят снаружи
@@ -91,5 +86,23 @@ public class BuildTypeSteps {
         return new ValidatedCrudRequester<AgentRequirementResponse>(
                 userSpecification, Endpoint.AGENT_REQUIREMENTS, ResponseSpecs.okJson())
                 .post(Map.of("btLocator", buildTypeId), requirement);
+    }
+
+    public AgentRequirementResponse addAgentRequirementForAgentName(String buildTypeId, String agentName) {
+        AgentRequirementRequest requirement = AgentRequirementRequest.builder()
+                .type("equals")
+                .properties(PropertiesDto.builder()
+                        .property(List.of(
+                                new Property("property-name", "teamcity.agent.name"),
+                                new Property("property-value", agentName)))
+                        .build())
+                .build();
+
+        return addAgentRequirement(buildTypeId, requirement);
+    }
+
+    public AgentRequirementResponse addAgentRequirementWithUnavailableName(String buildTypeId) {
+        String agentName = UUID.randomUUID().toString();
+        return addAgentRequirementForAgentName(buildTypeId, agentName);
     }
 }

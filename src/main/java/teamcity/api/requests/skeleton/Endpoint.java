@@ -154,6 +154,16 @@ public enum Endpoint {
             BuildQueueRequest.class,
             BuildResponse.class),
 
+    BUILD_QUEUE_ITEMS(
+            "/buildQueue",
+            BaseModel.class,
+            BuildsResponse.class),
+
+    QUEUED_BUILD(
+            "/buildQueue/{queuedBuildLocator}",
+            BuildCancelRequest.class,
+            BuildResponse.class),
+
     BUILD(
             "/builds/{buildLocator}",
             BaseModel.class,

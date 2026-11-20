@@ -43,6 +43,10 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
         return extract(crudRequester.get(pathParameters, queryParameters));
     }
 
+    public T getWithPathAndQueryResponse(Map<String, ?> pathParameters, Map<String, ?> queryParameters) {
+        return extract(crudRequester.getWithPathAndQuery(pathParameters, queryParameters));
+    }
+
     @Override
     public T put(BaseModel model) {
         return extract(crudRequester.put(model));
