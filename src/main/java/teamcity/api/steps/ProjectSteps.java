@@ -9,15 +9,13 @@ import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.storage.TestDataStorage;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 public class ProjectSteps {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProjectSteps.class);
     private final RequestSpecification userSpecification;
-    private final List<String> createdProjects = new ArrayList<>();
 
     public ProjectSteps(RequestSpecification userSpecification) {
         this.userSpecification = userSpecification;
@@ -29,7 +27,11 @@ public class ProjectSteps {
                 userSpecification, Endpoint.PROJECTS, ResponseSpecs.okJson())
                 .post(project);
 
-        createdProjects.add(createdProject.getId());
+        // проект удалит системный админ после теста (вместе с его билд конфигурациями)
+        TestDataStorage.registerDeletion(
+                "project " + createdProject.getId(),
+                Endpoint.PROJECT,
+                projectLocator(createdProject.getId()));
 
         LOGGER.info("[PRJ] Project created: name='{}', id='{}'", createdProject.getName(), createdProject.getId());
 
@@ -45,9 +47,7 @@ public class ProjectSteps {
     public void delete(String projectId) {
         LOGGER.info("[PRJ] Deleting project: {}", projectId);
         new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.noContent())
-                .delete(Map.of("projectLocator", "id:" + projectId));
-
-        createdProjects.remove(projectId);
+                .delete(projectLocator(projectId));
 
         LOGGER.info("[CLEANUP] Project deleted: {}", projectId);
     }
@@ -56,10 +56,6 @@ public class ProjectSteps {
         LOGGER.info("[PRJ] Checking project is not found: {}", projectId);
         new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.notFound())
                 .get(projectLocator(projectId));
-    }
-
-    public void deleteCreatedProjects() {
-        new ArrayList<>(createdProjects).forEach(this::delete);
     }
 
     private static Map<String, String> projectLocator(String projectId) {

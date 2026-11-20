@@ -3,6 +3,8 @@ package teamcity.api.specs;
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.http.ContentType;
 import io.restassured.specification.ResponseSpecification;
+import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.is;
 import org.hamcrest.Matchers;
 
 public final class ResponseSpecs {
@@ -25,6 +27,13 @@ public final class ResponseSpecs {
     public static ResponseSpecification notFound() {
         return new ResponseSpecBuilder()
                 .expectStatusCode(404)
+                .build();
+    }
+
+    /** Для очистки: удалено (200/204) или уже не существует (404). */
+    public static ResponseSpecification deletedOrNotFound() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(anyOf(is(200), is(204), is(404)))
                 .build();
     }
 

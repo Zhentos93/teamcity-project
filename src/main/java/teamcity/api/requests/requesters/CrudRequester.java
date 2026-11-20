@@ -66,6 +66,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .spec(responseSpecification);
     }
 
+    @Override
     public ValidatableResponse delete(Map<String, ?> pathParameters) {
         return request(pathParameters, null)
                 .delete(endpoint.getUrl())
