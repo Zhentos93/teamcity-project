@@ -63,10 +63,4 @@ public final class ResponseSpecs {
                 .expectStatusCode(401)
                 .build();
     }
-
-    public static ResponseSpecification noContentOrNotFound() {
-        return new ResponseSpecBuilder()
-                .expectStatusCode(Matchers.anyOf(Matchers.is(204), Matchers.is(404)))
-                .build();
-    }
 }
