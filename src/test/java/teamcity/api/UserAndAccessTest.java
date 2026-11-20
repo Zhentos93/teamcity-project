@@ -176,17 +176,13 @@ public class UserAndAccessTest extends BaseApiTest {
     void adminCanAssignRoleOnProject() {
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-        try {
-            String scope = "p:" + project.getId();
-            CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
-            adminSteps.createUser(request);
+        String scope = "p:" + project.getId();
+        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+        adminSteps.createUser(request);
 
-            adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
+        adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
 
-            adminSteps.checkUserHasRole(request, Role.PROJECT_VIEWER, scope);
-        } finally {
-            projectSteps.delete(project.getId());
-        }
+        adminSteps.checkUserHasRole(request, Role.PROJECT_VIEWER, scope);
     }
 
     @Test
@@ -197,18 +193,14 @@ public class UserAndAccessTest extends BaseApiTest {
     void adminCanRemoveRoleFromUser() {
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-        try {
-            String scope = "p:" + project.getId();
-            CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
-            adminSteps.createUser(request);
-            adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
+        String scope = "p:" + project.getId();
+        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+        adminSteps.createUser(request);
+        adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
 
-            adminSteps.deleteRole(request, Role.PROJECT_VIEWER, scope);
+        adminSteps.deleteRole(request, Role.PROJECT_VIEWER, scope);
 
-            adminSteps.checkUserHasNoRole(request, Role.PROJECT_VIEWER, scope);
-        } finally {
-            projectSteps.delete(project.getId());
-        }
+        adminSteps.checkUserHasNoRole(request, Role.PROJECT_VIEWER, scope);
     }
 
     static Stream<Arguments> rolePermissions() {
@@ -254,26 +246,20 @@ public class UserAndAccessTest extends BaseApiTest {
     void roleHasExpectedPermissions(String caseName, Role role, ProjectAction action,
                                     ResponseSpecification expected) {
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
-
         ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-        try {
-            String buildTypeId = new BuildTypeSteps(RequestSpecs.systemAdminSpec())
-                    .createBuildConfiguration(project.getId(),
-                            RandomModelGenerator.generate(CreateBuildTypeRequest.class))
-                    .getId();
 
-            CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+        String buildTypeId = new BuildTypeSteps(RequestSpecs.systemAdminSpec())
+                .createBuildConfiguration(project.getId(),
+                        RandomModelGenerator.generate(CreateBuildTypeRequest.class))
+                .getId();
 
-            adminSteps.createUser(user);
+        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+        adminSteps.createUser(user);
+        adminSteps.assignRole(user, role, "p:" + project.getId());
 
-            adminSteps.assignRole(user, role, "p:" + project.getId());
-
-            userSteps.performProjectAction(
-                    RequestSpecs.basicAuth(user.getUsername(), user.getPassword()),
-                    action, project.getId(), buildTypeId, expected);
-        } finally {
-            userSteps.deleteProjectIfExists(project.getId());
-        }
+        userSteps.performProjectAction(
+                RequestSpecs.basicAuth(user.getUsername(), user.getPassword()),
+                action, project.getId(), buildTypeId, expected);
     }
 
     @Test
@@ -284,22 +270,16 @@ public class UserAndAccessTest extends BaseApiTest {
     void userWithRoleInProjectACannotAccessProjectB() {
         ProjectSteps adminProjectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         ProjectResponse projectA = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-        try {
-            ProjectResponse projectB = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-            try {
-                CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
-                adminSteps.createUser(user);
-                adminSteps.assignRole(user, Role.PROJECT_VIEWER, "p:" + projectA.getId());
-                ProjectSteps userProjectSteps = new ProjectSteps(
-                        RequestSpecs.basicAuth(user.getUsername(), user.getPassword()));
-                userProjectSteps.getById(projectA.getId());
-                userProjectSteps.checkProjectForbidden(projectB.getId());
-            } finally {
-                adminProjectSteps.delete(projectB.getId());
-            }
-        } finally {
-            adminProjectSteps.delete(projectA.getId());
-        }
+        ProjectResponse projectB = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
+
+        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+        adminSteps.createUser(user);
+        adminSteps.assignRole(user, Role.PROJECT_VIEWER, "p:" + projectA.getId());
+
+        ProjectSteps userProjectSteps = new ProjectSteps(
+                RequestSpecs.basicAuth(user.getUsername(), user.getPassword()));
+        userProjectSteps.getById(projectA.getId());
+        userProjectSteps.checkProjectForbidden(projectB.getId());
     }
 
     @Test
