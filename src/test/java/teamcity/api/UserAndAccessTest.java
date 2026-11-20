@@ -17,11 +17,11 @@ import teamcity.api.steps.BuildTypeSteps;
 import teamcity.api.steps.ProjectSteps;
 import teamcity.api.steps.UserSteps;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @Epic("TeamCity On-Premises")
 @Feature("Users and access")
