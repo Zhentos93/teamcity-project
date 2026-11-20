@@ -51,12 +51,6 @@ public class UserSteps {
         }
     }
 
-    public void deleteProjectIfExists(String projectId) {
-        LOGGER.info("[CLEANUP] Deleting project {} if it still exists", projectId);
-        new CrudRequester(RequestSpecs.systemAdminSpec(), Endpoint.PROJECT, ResponseSpecs.noContentOrNotFound())
-                .delete(Map.of("projectLocator", "id:" + projectId));
-    }
-
     public TokenResponse createToken(CreateUserRequest user, TokenRequest token) {
         LOGGER.info("[USR] User {} creates token {}", user.getUsername(), token.getName());
         return new ValidatedCrudRequester<TokenResponse>(
