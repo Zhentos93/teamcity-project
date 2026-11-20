@@ -9,6 +9,7 @@ import teamcity.api.specs.ResponseSpecs;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class BuildTypeSteps {
 
@@ -86,5 +87,20 @@ public class BuildTypeSteps {
         return new ValidatedCrudRequester<AgentRequirementResponse>(
                 userSpecification, Endpoint.AGENT_REQUIREMENTS, ResponseSpecs.okJson())
                 .post(Map.of("btLocator", buildTypeId), requirement);
+    }
+
+    public AgentRequirementResponse addAgentRequirementWithUnavailableName(String buildTypeId) {
+        String unavailableAgentName = UUID.randomUUID().toString();
+
+        AgentRequirementRequest requirement = AgentRequirementRequest.builder()
+                .type("equals")
+                .properties(PropertiesDto.builder()
+                        .property(List.of(
+                                new Property("property-name", "teamcity.agent.name"),
+                                new Property("property-value", unavailableAgentName)))
+                        .build())
+                .build();
+
+        return addAgentRequirement(buildTypeId, requirement);
     }
 }

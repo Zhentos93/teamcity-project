@@ -88,7 +88,6 @@ public class BuildsAndQueueTest extends BaseApiTest {
         //Шаг 2: подготовка запроса от имени системного администратора
         RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
-        BuildSteps buildSteps = new BuildSteps(adminSpec);
 
         // Шаг 3: Сборка отправляется в очередь
         BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
@@ -98,6 +97,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
         }
 
         // Шаг 4: Ожидание состояния finished (GET-прооверка достигнутого состояния реализована внутри)
+        BuildSteps buildSteps = new BuildSteps(adminSpec);
         BuildResponse finishedBuild = buildSteps.waitForFinishedState(queuedBuild.getId(), Duration.ofMinutes(2));
 
         softly.assertThat(finishedBuild.getState()).as("сборка завершилась")
@@ -120,7 +120,6 @@ public class BuildsAndQueueTest extends BaseApiTest {
         //Шаг 2: подготовка запроса от имени системного администратора
         RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
-        BuildSteps buildSteps = new BuildSteps(adminSpec);
 
         // Шаг 3: Сборка отправляется в очередь
         BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
@@ -130,6 +129,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
         }
 
         // Шаг 4: Ожидание состояния finished (GET-прооверка достигнутого состояния реализована внутри)
+        BuildSteps buildSteps = new BuildSteps(adminSpec);
         BuildResponse finishedBuild = buildSteps.waitForFinishedState(queuedBuild.getId(), Duration.ofMinutes(2));
 
         softly.assertThat(finishedBuild.getState()).as("сборка завершилась")
@@ -151,20 +151,13 @@ public class BuildsAndQueueTest extends BaseApiTest {
 
         // Шаг 2: Добавить agentRequirement
         RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        String unavailableAgentName = UUID.randomUUID().toString();
-        AgentRequirementRequest agentRequirement = AgentRequirementRequest.builder()
-                .type("equals")
-                .properties(PropertiesDto.builder()
-                        .property(List.of(
-                                new Property("property-name", "teamcity.agent.name"),
-                                new Property("property-value", unavailableAgentName)))
-                        .build())
-                .build();
-        new BuildTypeSteps(adminSpec).addAgentRequirement(fixture.buildTypeId(), agentRequirement);
+        BuildTypeSteps buildTypeSteps = new BuildTypeSteps(adminSpec);
+        buildTypeSteps.addAgentRequirementWithUnavailableName(fixture.buildTypeId());
 
         // Шаг 3: Сборка отправляется в очередь
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
         BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
+
         if (queuedBuild.getId() == null) {
             throw new AssertionError("TeamCity did not return the queued build ID");
         }
@@ -192,16 +185,8 @@ public class BuildsAndQueueTest extends BaseApiTest {
 
         // Шаг 2: Добавить agentRequirement
         RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        String unavailableAgentName = UUID.randomUUID().toString();
-        AgentRequirementRequest agentRequirement = AgentRequirementRequest.builder()
-                .type("equals")
-                .properties(PropertiesDto.builder()
-                        .property(List.of(
-                                new Property("property-name", "teamcity.agent.name"),
-                                new Property("property-value", unavailableAgentName)))
-                        .build())
-                .build();
-        new BuildTypeSteps(adminSpec).addAgentRequirement(fixture.buildTypeId(), agentRequirement);
+        BuildTypeSteps buildTypeSteps = new BuildTypeSteps(adminSpec);
+        buildTypeSteps.addAgentRequirementWithUnavailableName(fixture.buildTypeId());
 
         // Шаг 3: Сборка отправляется в очередь
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
@@ -212,10 +197,9 @@ public class BuildsAndQueueTest extends BaseApiTest {
 
         // Шаг 4: Отменить билд в очереди
         BuildCancelRequest cancelRequest = RandomModelGenerator.generate(BuildCancelRequest.class);
-        BuildResponse cancellationResponse = buildQueueSteps.cancelQueuedBuild(
-                queuedBuild.getId(), cancelRequest);
+        BuildResponse cancellationResponse = buildQueueSteps.cancelQueuedBuild(queuedBuild.getId(), cancelRequest);
 
-        // Шаг 5: Проверить ответ на отмену
+        // Шаг 5: ассерты
         softly.assertThat(cancellationResponse.getId()).as("TeamCity вернул ту же сборку, которую отменили")
                 .isEqualTo(queuedBuild.getId());
 
