@@ -27,7 +27,8 @@ public class AgentPoolSteps {
                 .post(new AgentPoolRequest(name));
 
         // пул удалит системный админ после теста
-        TestDataStorage.registerDeletion("agent pool " + pool.getId(), Endpoint.AGENT_POOL, pool(pool.getId()));
+        TestDataStorage.registerDeletion(
+                "agent pool " + pool.getId(), Endpoint.AGENT_POOL, pool(pool.getId()));
         return pool;
     }
 

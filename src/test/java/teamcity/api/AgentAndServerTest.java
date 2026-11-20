@@ -271,11 +271,9 @@ public class AgentAndServerTest extends BaseApiTest {
 
         agentSteps.setAuthorized(AGENT_NAME, true);
 
-        agentSteps.checkChangeAuthorizationForbidden(
-                userSteps.authenticatedSpec(viewer), AGENT_NAME, false);
+        agentSteps.checkChangeAuthorizationForbidden(userSteps.authenticatedSpec(viewer), AGENT_NAME, false);
 
-        softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
-                .as("авторизация агента не изменилась").isTrue();
+        softly.assertThat(agentSteps.isAuthorized(AGENT_NAME)).as("авторизация агента не изменилась").isTrue();
         // пользователь удалится после теста через TestDataStorage
     }
 

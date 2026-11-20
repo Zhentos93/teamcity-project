@@ -13,9 +13,8 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 
 public class GetAllRequester extends HttpRequest implements GetAllEndpointInterface {
-    public GetAllRequester(RequestSpecification requestSpecification,
-                           Endpoint endpoint,
-                           ResponseSpecification responseSpecification) {
+    public GetAllRequester(
+            RequestSpecification requestSpecification, Endpoint endpoint, ResponseSpecification responseSpecification) {
         super(requestSpecification, endpoint, responseSpecification);
     }
 

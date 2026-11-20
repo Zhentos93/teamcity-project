@@ -37,6 +37,26 @@ public enum Endpoint {
             BaseModel.class,
             ProjectResponse.class),
 
+    VCS_ROOTS(
+            "/vcs-roots",
+            CreateVcsRootRequest.class,
+            VcsRootResponse.class),
+
+    VCS_ROOT(
+            "/vcs-roots/{vcsRootLocator}",
+            BaseModel.class,
+            VcsRootResponse.class),
+
+    BUILD_TYPE_VCS_ROOT_ENTRY(
+            "/buildTypes/{btLocator}/vcs-root-entries",
+            VcsRootEntry.class,
+            VcsRootEntry.class),
+
+    BUILD_TYPE_VCS_ROOT_ENTRIES(
+            "/buildTypes/{btLocator}/vcs-root-entries",
+            BaseModel.class,
+            VcsRootEntriesResponse.class),
+
     BUILD_TYPES(
             "/buildTypes",
             CreateBuildTypeRequest.class,
