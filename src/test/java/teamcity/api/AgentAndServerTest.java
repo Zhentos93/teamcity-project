@@ -139,6 +139,7 @@ public class AgentAndServerTest extends BaseApiTest {
         agentSteps.setAuthorized(AGENT_NAME, false); // песочница не должна подхватить сборку
         BuildScenarioSteps.BuildFixture fixture =
                 buildScenarioSteps.createBuildWithSuccessfulStep();
+        new BuildTypeSteps(adminSpec).addAgentRequirementForAgentName(fixture.buildTypeId(), buildAgent);
 
         boolean initiallyEnabled = agentSteps.isEnabled(buildAgent);
         Assertions.assertTrue(initiallyEnabled, "Build-агент должен быть включён до теста");
@@ -168,7 +169,7 @@ public class AgentAndServerTest extends BaseApiTest {
             agentSteps.setEnabled(buildAgent, initiallyEnabled);
         }
 
-        BuildResponse finished = buildSteps.waitForFinish(buildId, buildFinishTimeout);
+        BuildResponse finished = buildSteps.waitForFinishedState(buildId, buildFinishTimeout);
         softly.assertThat(finished.getStatus())
                 .as("результат сборки %s после включения build-агента", buildId)
                 .isEqualTo("SUCCESS");

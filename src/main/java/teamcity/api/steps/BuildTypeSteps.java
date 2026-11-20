@@ -88,18 +88,21 @@ public class BuildTypeSteps {
                 .post(Map.of("btLocator", buildTypeId), requirement);
     }
 
-    public AgentRequirementResponse addAgentRequirementWithUnavailableName(String buildTypeId) {
-        String unavailableAgentName = UUID.randomUUID().toString();
-
+    public AgentRequirementResponse addAgentRequirementForAgentName(String buildTypeId, String agentName) {
         AgentRequirementRequest requirement = AgentRequirementRequest.builder()
                 .type("equals")
                 .properties(PropertiesDto.builder()
                         .property(List.of(
                                 new Property("property-name", "teamcity.agent.name"),
-                                new Property("property-value", unavailableAgentName)))
+                                new Property("property-value", agentName)))
                         .build())
                 .build();
 
         return addAgentRequirement(buildTypeId, requirement);
+    }
+
+    public AgentRequirementResponse addAgentRequirementWithUnavailableName(String buildTypeId) {
+        String agentName = UUID.randomUUID().toString();
+        return addAgentRequirementForAgentName(buildTypeId, agentName);
     }
 }
