@@ -69,6 +69,11 @@ public enum Endpoint {
             AgentRequirementRequest.class,
             AgentRequirementResponse.class),
 
+    AGENTS(
+            "/agents",
+            BaseModel.class,
+            AgentListResponse.class),
+
     AGENT(
             "/agents/{agentLocator}",
             BaseModel.class,
@@ -79,25 +84,15 @@ public enum Endpoint {
             AgentStatus.class,
             AgentStatus.class),
 
-    AGENTS(
-            "/agents",
-            BaseModel.class,
-            AgentListResponse.class),
-
     AGENT_ENABLED_INFO(
             "/agents/{agentLocator}/enabledInfo",
             AgentStatus.class,
             AgentStatus.class),
 
-    SERVER(
-            "/server",
+    AGENT_COMPATIBLE_BUILD_TYPES(
+            "/agents/{agentLocator}/compatibleBuildTypes",
             BaseModel.class,
-            ServerResponse.class),
-
-    HEALTH(
-            "/health",
-            BaseModel.class,
-            BaseModel.class),
+            CompatibleBuildTypesResponse.class),
 
     AGENT_POOLS(
             "/agentPools",
@@ -121,6 +116,16 @@ public enum Endpoint {
 
     AGENT_POOL_PROJECT(
             "/agentPools/{poolLocator}/projects/{projectLocator}",
+            BaseModel.class,
+            BaseModel.class),
+
+    SERVER(
+            "/server",
+            BaseModel.class,
+            ServerResponse.class),
+
+    HEALTH(
+            "/health",
             BaseModel.class,
             BaseModel.class),
 

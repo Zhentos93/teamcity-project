@@ -27,16 +27,20 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
     }
 
     @Override
-    public T get(Map<String, ?> pathParameters) {
-        return extract(crudRequester.get(pathParameters));
-    }
-
     public T post(Map<String, ?> pathParameters, BaseModel model) {
         return extract(crudRequester.post(pathParameters, model));
     }
 
-    public T getWithQueryResponse(Map<String, ?> queryParameters) {
-        return extract(crudRequester.getWithQuery(queryParameters));
+    @Override
+    public T get(Map<String, ?> pathParameters) {
+        return extract(crudRequester.get(pathParameters));
+    }
+
+    @Override
+    public T get(
+            Map<String, ?> pathParameters,
+            Map<String, ?> queryParameters) {
+        return extract(crudRequester.get(pathParameters, queryParameters));
     }
 
     @Override

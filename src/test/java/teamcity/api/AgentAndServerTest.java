@@ -1,6 +1,7 @@
 package teamcity.api;
 
 import io.qameta.allure.*;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.slf4j.Logger;
@@ -11,6 +12,7 @@ import teamcity.api.models.*;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.*;
 
+import java.time.Duration;
 import java.util.List;
 
 @Epic("TeamCity On-Premises")
@@ -27,46 +29,60 @@ public class AgentAndServerTest extends BaseApiTest {
     private final UserSteps userSteps = new UserSteps();
     private final ProjectSteps adminProjectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
 
-    private boolean initiallyAuthorized;
-    private boolean initiallyEnabled;
+    private record AgentState(boolean authorized, boolean enabled) {
+    }
+
+    private AgentState initialAgentState;
 
     @BeforeEach
     void rememberAgentState() {
-        initiallyAuthorized = agentSteps.isAuthorized(AGENT_NAME);
-        initiallyEnabled = agentSteps.isEnabled(AGENT_NAME);
+        initialAgentState = null;
+        initialAgentState = new AgentState(
+                agentSteps.isAuthorized(AGENT_NAME),
+                agentSteps.isEnabled(AGENT_NAME));
     }
 
     @AfterEach
     void restoreAgentState() {
-        LOGGER.info("[CLEANUP] Restoring agent: authorized={}, enabled={}", initiallyAuthorized, initiallyEnabled);
+        if (initialAgentState == null) {
+            return;
+        }
+
+        LOGGER.info("[CLEANUP] Restoring agent: authorized={}, enabled={}",
+                initialAgentState.authorized(), initialAgentState.enabled());
 
         // enabled меняем только у авторизованного агента, поэтому порядок именно такой
         agentSteps.setAuthorized(AGENT_NAME, true);
-        agentSteps.setEnabled(AGENT_NAME, initiallyEnabled);
-        agentSteps.setAuthorized(AGENT_NAME, initiallyAuthorized);
+        try {
+            agentSteps.setEnabled(AGENT_NAME, initialAgentState.enabled());
+        } finally {
+            agentSteps.setAuthorized(AGENT_NAME, initialAgentState.authorized());
+        }
     }
 
     @Test
     @Tag("P0")
     @Story("AGT-01")
     @Severity(SeverityLevel.BLOCKER)
-    @DisplayName("AGT-01 (часть 1) Есть агент, готовый выполнять билды")
+    @DisplayName("AGT-01 Есть агент, готовый выполнить тестовую конфигурацию")
     void shouldFindReadyAgent() {
         AgentResponse readyAgent = agentSteps.getReadyAgent();
+        BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
 
         List<AgentResponse> readyAgents = agentSteps.findReadyAgents();
 
         softly.assertThat(readyAgents).as("список готовых агентов").isNotEmpty();
-        softly.assertThat(readyAgents).as("готовый агент из getReadyAgent() в списке")
+        softly.assertThat(readyAgents).as("build-агент в списке готовых")
                 .extracting(AgentResponse::getName).contains(readyAgent.getName());
-
         readyAgents.forEach(agent -> {
             softly.assertThat(agent.getConnected()).as("connected").isTrue();
             softly.assertThat(agent.getAuthorized()).as("authorized").isTrue();
             softly.assertThat(agent.getEnabled()).as("enabled").isTrue();
         });
-
-        // TODO: вторая часть AGT-01 (compatibleBuildTypes) после BT-08 (QA 2)
+        softly.assertThat(agentSteps.waitForCompatibleBuildType(
+                        AgentSteps.BUILD_AGENT_NAME, fixture.buildTypeId(), 20))
+                .as("тестовая конфигурация в списке совместимых для build-агента")
+                .isTrue();
     }
 
     @Test
@@ -89,8 +105,6 @@ public class AgentAndServerTest extends BaseApiTest {
         softly.assertThat(agent.getName()).isEqualTo(AGENT_NAME);
         softly.assertThat(agent.getAuthorized()).as("authorized в JSON агента").isTrue();
         softly.assertThat(agentSteps.isAuthorized(AGENT_NAME)).as("GET .../authorizedInfo").isTrue();
-
-        LOGGER.info("[AGT-02] Response assertions passed");
     }
 
     @Test
@@ -103,10 +117,61 @@ public class AgentAndServerTest extends BaseApiTest {
 
         agentSteps.setAuthorized(AGENT_NAME, false);
 
-        softly.assertThat(agentSteps.getAgent(AGENT_NAME).getAuthorized())
-                .as("authorized в JSON агента").isFalse();
-        softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
-                .as("GET .../authorizedInfo").isFalse();
+        softly.assertThat(agentSteps.getAgent(AGENT_NAME).getAuthorized()).as("authorized в JSON агента").isFalse();
+        softly.assertThat(agentSteps.isAuthorized(AGENT_NAME)).as("GET .../authorizedInfo").isFalse();
+    }
+
+    @Test
+    @Tag("P1")
+    @Story("AGT-04")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("AGT-04 Выключенный агент не берёт билды, сборка остаётся в очереди")
+    void disabledAgentDoesNotTakeBuilds() throws InterruptedException {
+        Duration queueObservation = Duration.ofSeconds(15);
+        Duration queuePollInterval = Duration.ofSeconds(1);
+        Duration buildFinishTimeout = Duration.ofMinutes(2);
+
+        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
+        BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
+        BuildSteps buildSteps = new BuildSteps(adminSpec);
+        String buildAgent = AgentSteps.BUILD_AGENT_NAME;
+
+        agentSteps.setAuthorized(AGENT_NAME, false); // песочница не должна подхватить сборку
+        BuildScenarioSteps.BuildFixture fixture =
+                buildScenarioSteps.createBuildWithSuccessfulStep();
+
+        boolean initiallyEnabled = agentSteps.isEnabled(buildAgent);
+        Assertions.assertTrue(initiallyEnabled, "Build-агент должен быть включён до теста");
+        Assertions.assertTrue(
+                agentSteps.waitForCompatibleBuildType(buildAgent, fixture.buildTypeId(), 20),
+                "Тестовая конфигурация должна быть совместима с build-агентом");
+
+        int buildId;
+        try {
+            agentSteps.setEnabled(buildAgent, false);
+            Assertions.assertFalse(agentSteps.isEnabled(buildAgent), "Build-агент должен быть выключен");
+
+            buildId = buildQueueSteps.queueBuild(fixture.buildTypeId()).getId();
+
+            long deadline = System.nanoTime() + queueObservation.toNanos();
+            String state = buildSteps.getBuild(buildId).getState();
+
+            while ("queued".equals(state) && System.nanoTime() < deadline) {
+                Thread.sleep(queuePollInterval.toMillis());
+                state = buildSteps.getBuild(buildId).getState();
+            }
+
+            softly.assertThat(state)
+                    .as("состояние сборки %s при выключенном build-агенте", buildId)
+                    .isEqualTo("queued");
+        } finally {
+            agentSteps.setEnabled(buildAgent, initiallyEnabled);
+        }
+
+        BuildResponse finished = buildSteps.waitForFinish(buildId, buildFinishTimeout);
+        softly.assertThat(finished.getStatus())
+                .as("результат сборки %s после включения build-агента", buildId)
+                .isEqualTo("SUCCESS");
     }
 
     @Test
@@ -131,12 +196,16 @@ public class AgentAndServerTest extends BaseApiTest {
     @DisplayName("AGT-06 Создание и удаление пула агентов")
     void shouldCreateAndDeleteAgentPool() {
         AgentPoolResponse pool = poolSteps.createWithRandomName();
+        Integer poolId = pool.getId();
+        Assertions.assertNotNull(poolId, "В ответе на создание пула должен быть ID");
 
-        softly.assertThat(pool.getId()).as("id пула").isNotNull();
-        softly.assertThat(poolSteps.get(pool.getId()).getName()).as("имя пула").isEqualTo(pool.getName());
+        AgentPoolResponse savedPool = poolSteps.get(poolId);
+        softly.assertThat(savedPool.getName())
+                .as("имя созданного пула")
+                .isEqualTo(pool.getName());
 
-        poolSteps.delete(pool.getId());
-        poolSteps.checkNotFound(pool.getId());
+        poolSteps.delete(poolId);
+        poolSteps.checkNotFound(poolId);
     }
 
     @Test
@@ -146,7 +215,9 @@ public class AgentAndServerTest extends BaseApiTest {
     @DisplayName("AGT-07 Перенос агента в пул")
     void shouldMoveAgentToPool() {
         agentSteps.setAuthorized(AGENT_NAME, true);
-        int agentId = agentSteps.getAgent(AGENT_NAME).getId();
+        AgentResponse originalAgent = agentSteps.getAgent(AGENT_NAME);
+        int agentId = originalAgent.getId();
+        int originalPoolId = originalAgent.getPool().getId();
 
         AgentPoolResponse pool = poolSteps.createWithRandomName();
 
@@ -156,7 +227,7 @@ public class AgentAndServerTest extends BaseApiTest {
             AgentResponse agent = agentSteps.getAgent(AGENT_NAME);
             softly.assertThat(agent.getPool().getId()).as("агент в новом пуле").isEqualTo(pool.getId());
         } finally {
-            poolSteps.addAgent(AgentPoolSteps.DEFAULT_POOL_ID, agentId);
+            poolSteps.addAgent(originalPoolId, agentId);
         }
     }
 
@@ -236,9 +307,6 @@ public class AgentAndServerTest extends BaseApiTest {
         if (projects == null || projects.getProject() == null) {
             return List.of();
         }
-
-        return projects.getProject().stream()
-                .map(ProjectResponse::getId)
-                .toList();
+        return projects.getProject().stream().map(ProjectResponse::getId).toList();
     }
 }
