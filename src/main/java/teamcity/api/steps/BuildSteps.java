@@ -19,6 +19,7 @@ public class BuildSteps {
         this.userSpecification = userSpecification;
     }
 
+    // Получает билд по его ID
     public BuildResponse getBuild(int buildId) {
         return new ValidatedCrudRequester<BuildResponse>(
                 userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
@@ -33,6 +34,7 @@ public class BuildSteps {
                         Map.of("fields", "id,buildTypeId,state,status,canceledInfo(text)"));
     }
 
+    // Опросом GET-запросов ждёт, пока билд перейдёт в состояние finished
     public BuildResponse waitForFinishedState(int buildId, Duration timeout) {
         long deadline = System.nanoTime() + timeout.toNanos();
         BuildResponse build = getBuild(buildId);

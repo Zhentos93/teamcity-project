@@ -11,6 +11,7 @@ public class BuildScenarioSteps {
     private final ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
     private final BuildTypeSteps buildTypeSteps = new BuildTypeSteps(RequestSpecs.systemAdminSpec());
 
+    //Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
     public BuildFixture createBuildWithSuccessfulStep() {
         return createBuild(true);
     }
@@ -19,11 +20,11 @@ public class BuildScenarioSteps {
         return createBuild(false);
     }
 
+    //создание проекта+ конфиг + шаг (успешный/нет)
     // проект и билд конфигурация сами попадают в TestDataStorage (через ProjectSteps / BuildTypeSteps)
     private BuildFixture createBuild(boolean successful) {
         ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-        BuildTypeResponse buildType = buildTypeSteps.createBuildConfiguration(
-                project.getId(),
+        BuildTypeResponse buildType = buildTypeSteps.createBuildConfiguration(project.getId(),
                 RandomModelGenerator.generate(CreateBuildTypeRequest.class));
 
         if (successful) {
@@ -35,6 +36,7 @@ public class BuildScenarioSteps {
         return new BuildFixture(project.getId(), buildType.getId());
     }
 
+    //fixture — объект с ID проекта и конфигурацией.
     public record BuildFixture(String projectId, String buildTypeId) {
     }
 }

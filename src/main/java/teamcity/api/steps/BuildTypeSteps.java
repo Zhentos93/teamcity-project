@@ -2,7 +2,6 @@ package teamcity.api.steps;
 
 import io.restassured.specification.RequestSpecification;
 import teamcity.api.models.*;
-import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.requesters.ValidatedGetAllRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -44,11 +43,6 @@ public class BuildTypeSteps {
                 userSpecification, Endpoint.BUILD_TYPE, ResponseSpecs.okJson())
                 .get(Map.of("btLocator", buildTypeId));
         return foundBuildTypeByBuildTypeId;
-    }
-
-    public void deleteBuildConfiguration(String buildTypeId) {
-        new CrudRequester(userSpecification, Endpoint.BUILD_TYPE, ResponseSpecs.noContent())
-                .delete(Map.of("btLocator", "id:" + buildTypeId));
     }
 
     // базовый: тип и проперти приходят снаружи
