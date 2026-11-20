@@ -1,5 +1,6 @@
 package teamcity.api.requests.requesters;
 
+import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import teamcity.api.models.BaseModel;
@@ -58,7 +59,7 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
     }
 
     @SuppressWarnings("unchecked")
-    private T extract(io.restassured.response.ValidatableResponse response) {
+    private T extract(ValidatableResponse response) {
         return response.extract().as((Class<T>) endpoint.getResponseModel());
     }
 }

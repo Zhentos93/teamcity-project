@@ -3,6 +3,9 @@ package teamcity.api.specs;
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.http.ContentType;
 import io.restassured.specification.ResponseSpecification;
+import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.is;
+import org.hamcrest.Matchers;
 
 public final class ResponseSpecs {
     private ResponseSpecs() {
@@ -27,6 +30,13 @@ public final class ResponseSpecs {
                 .build();
     }
 
+    /** Для очистки: удалено (200/204) или уже не существует (404). */
+    public static ResponseSpecification deletedOrNotFound() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(anyOf(is(200), is(204), is(404)))
+                .build();
+    }
+
     public static ResponseSpecification ok() {
         return new ResponseSpecBuilder()
                 .expectStatusCode(200)
@@ -48,6 +58,12 @@ public final class ResponseSpecs {
     public static ResponseSpecification unauthorized() {
         return new ResponseSpecBuilder()
                 .expectStatusCode(401)
+                .build();
+    }
+
+    public static ResponseSpecification noContentOrNotFound() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(Matchers.anyOf(Matchers.is(204), Matchers.is(404)))
                 .build();
     }
 }

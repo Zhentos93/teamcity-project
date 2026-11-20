@@ -58,6 +58,12 @@ public enum Endpoint {
             CreateBuildStepRequest.class,
             BuildStepResponse.class),
 
+    // для получения списка шагов
+    BUILD_TYPE_STEPS_LIST(
+            "/buildTypes/{buildTypeLocator}/steps",
+            BaseModel.class,
+            BuildStepsResponse.class),
+
     AGENT_REQUIREMENTS(
             "/buildTypes/{btLocator}/agent-requirements",
             AgentRequirementRequest.class,
@@ -131,7 +137,27 @@ public enum Endpoint {
     BUILD(
             "/builds/{buildLocator}",
             BaseModel.class,
-            BuildResponse.class);
+            BuildResponse.class),
+
+    PROJECT_PARAMETERS(
+            "/projects/{projectLocator}/parameters",
+            ProjectParameterRequest.class,
+            BaseModel.class),
+
+    USER_TOKENS(
+            "/users/{userLocator}/tokens",
+            TokenRequest.class,
+            TokenResponse.class),
+
+    USER_TOKEN_DELETE(
+            "/users/{userLocator}/tokens/{tokenName}",
+            BaseModel.class,
+            BaseModel.class),
+
+    ROLES(
+            "/roles",
+            BaseModel.class,
+            RolesResponse.class);
 
     private final String url;
     private final Class<? extends BaseModel> requestModel;

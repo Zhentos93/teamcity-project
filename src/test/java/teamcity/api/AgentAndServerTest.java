@@ -1,19 +1,8 @@
 package teamcity.api;
 
-import io.qameta.allure.Allure;
-import io.qameta.allure.Epic;
-import io.qameta.allure.Feature;
-import io.qameta.allure.Owner;
-import io.qameta.allure.Severity;
-import io.qameta.allure.SeverityLevel;
-import io.qameta.allure.Story;
+import io.qameta.allure.*;
 import io.restassured.specification.RequestSpecification;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,13 +10,7 @@ import teamcity.api.configs.Config;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.specs.RequestSpecs;
-import teamcity.api.steps.AgentSteps;
-import teamcity.api.steps.BuildQueueSteps;
-import teamcity.api.steps.BuildScenarioSteps;
-import teamcity.api.steps.BuildSteps;
-import teamcity.api.steps.ProjectSteps;
-import teamcity.api.steps.ServerSteps;
-import teamcity.api.steps.UserSteps;
+import teamcity.api.steps.*;
 
 import java.time.Duration;
 import java.util.List;
@@ -37,8 +20,8 @@ import java.util.List;
 @Owner("Khava")
 @ResourceLock("teamcity-agents")
 public class AgentAndServerTest extends BaseApiTest {
+
     private static final Logger LOGGER = LoggerFactory.getLogger(AgentAndServerTest.class);
-    // песочница для тестов, меняющих состояние агента; build-агент (agent.build.name) под билды
     private static final String AGENT_NAME = Config.agentName();
 
     private final AgentSteps agentSteps = new AgentSteps();
@@ -46,7 +29,8 @@ public class AgentAndServerTest extends BaseApiTest {
     private final UserSteps userSteps = new UserSteps();
     private final ProjectSteps adminProjectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
 
-    private record AgentState(boolean authorized, boolean enabled) {}
+    private record AgentState(boolean authorized, boolean enabled) {
+    }
 
     private AgentState initialAgentState;
 
@@ -236,6 +220,7 @@ public class AgentAndServerTest extends BaseApiTest {
         int originalPoolId = originalAgent.getPool().getId();
 
         AgentPoolResponse pool = poolSteps.createWithRandomName();
+
         try {
             poolSteps.addAgent(pool.getId(), agentId);
 
@@ -254,15 +239,15 @@ public class AgentAndServerTest extends BaseApiTest {
     void shouldAttachAndDetachProject() {
         AgentPoolResponse pool = poolSteps.createWithRandomName();
         ProjectResponse project = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-        try {
-            poolSteps.addProject(pool.getId(), project.getId());
-            softly.assertThat(projectIdsOf(pool.getId())).as("проект в пуле").contains(project.getId());
 
-            poolSteps.removeProject(pool.getId(), project.getId());
-            softly.assertThat(projectIdsOf(pool.getId())).as("проект отвязан").doesNotContain(project.getId());
-        } finally {
-            adminProjectSteps.delete(project.getId());
-        }
+        poolSteps.addProject(pool.getId(), project.getId());
+
+        softly.assertThat(projectIdsOf(pool.getId())).as("проект в пуле").contains(project.getId());
+
+        poolSteps.removeProject(pool.getId(), project.getId());
+
+        softly.assertThat(projectIdsOf(pool.getId())).as("проект отвязан").doesNotContain(project.getId());
+        // пул и проект удалятся после теста через TestDataStorage
     }
 
     @Test
@@ -283,6 +268,7 @@ public class AgentAndServerTest extends BaseApiTest {
     @DisplayName("AGT-10 Негативный: пользователь без прав администратора не может менять авторизацию агента")
     void nonAdminCannotChangeAgentAuthorization() {
         CreateUserRequest viewer = adminSteps.createUserWithRole(Role.PROJECT_VIEWER, "p:_Root");
+
         agentSteps.setAuthorized(AGENT_NAME, true);
 
         agentSteps.checkChangeAuthorizationForbidden(
@@ -290,6 +276,7 @@ public class AgentAndServerTest extends BaseApiTest {
 
         softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
                 .as("авторизация агента не изменилась").isTrue();
+        // пользователь удалится после теста через TestDataStorage
     }
 
     @Test
@@ -316,6 +303,7 @@ public class AgentAndServerTest extends BaseApiTest {
 
     private List<String> projectIdsOf(int poolId) {
         AgentPoolResponse.Projects projects = poolSteps.get(poolId).getProjects();
+
         if (projects == null || projects.getProject() == null) {
             return List.of();
         }
