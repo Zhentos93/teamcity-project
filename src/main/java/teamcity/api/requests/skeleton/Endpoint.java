@@ -131,7 +131,22 @@ public enum Endpoint {
     PROJECT_PARAMETERS(
             "/projects/{projectLocator}/parameters",
             ProjectParameterRequest.class,
-            BaseModel.class);
+            BaseModel.class),
+
+    USER_TOKENS(
+            "/users/{userLocator}/tokens",
+            TokenRequest.class,
+            TokenResponse.class),
+
+    USER_TOKEN_DELETE(
+            "/users/{userLocator}/tokens/{tokenName}",
+            BaseModel.class,
+            BaseModel.class),
+
+    ROLES(
+            "/roles",
+            BaseModel.class,
+            RolesResponse.class);
 
     private final String url;
     private final Class<? extends BaseModel> requestModel;

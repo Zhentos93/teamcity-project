@@ -1,6 +1,7 @@
 package teamcity.api;
 
 import io.qameta.allure.*;
+import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -16,6 +17,9 @@ import teamcity.api.steps.BuildTypeSteps;
 import teamcity.api.steps.ProjectSteps;
 import teamcity.api.steps.UserSteps;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
@@ -272,4 +276,86 @@ public class UserAndAccessTest extends BaseApiTest {
         }
     }
 
+    @Test
+    @Tag("P1")
+    @Story("USR-16")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("USR-16 Пользователь с ролью в проекте A не видит проект B")
+    void userWithRoleInProjectACannotAccessProjectB() {
+        ProjectSteps adminProjectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+        ProjectResponse projectA = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
+        try {
+            ProjectResponse projectB = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
+            try {
+                CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+                adminSteps.createUser(user);
+                adminSteps.assignRole(user, Role.PROJECT_VIEWER, "p:" + projectA.getId());
+                ProjectSteps userProjectSteps = new ProjectSteps(
+                        RequestSpecs.basicAuth(user.getUsername(), user.getPassword()));
+                userProjectSteps.getById(projectA.getId());
+                userProjectSteps.checkProjectForbidden(projectB.getId());
+            } finally {
+                adminProjectSteps.delete(projectB.getId());
+            }
+        } finally {
+            adminProjectSteps.delete(projectA.getId());
+        }
+    }
+
+    @Test
+    @Tag("P1")
+    @Story("USR-11")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("USR-11 Создание токена доступа для пользователя")
+    void adminCanCreateTokenForUser() {
+        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+        adminSteps.createUser(user);
+
+        TokenRequest tokenRequest = RandomModelGenerator.generate(TokenRequest.class);
+
+        TokenResponse token = userSteps.createToken(user, tokenRequest);
+
+        softly.assertThat(token.getName()).as("имя токена в ответе").isEqualTo(tokenRequest.getName());
+        softly.assertThat(token.getValue()).as("значение токена").isNotBlank();
+        softly.assertThat(token.getCreationTime()).as("время создания").isNotNull();
+    }
+
+    @Test
+    @Tag("P1")
+    @Story("USR-12")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("USR-12 Запрос с токеном работает, после удаления токена — 401")
+    void requestWithDeletedTokenIsRejected() {
+        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
+        adminSteps.createUser(user);
+
+        TokenRequest tokenRequest = RandomModelGenerator.generate(TokenRequest.class);
+        TokenResponse token = userSteps.createToken(user, tokenRequest);
+
+        RequestSpecification tokenSpec = RequestSpecs.tokenAuth(token.getValue());
+
+        userSteps.checkAuthorized(tokenSpec);
+
+        userSteps.deleteToken(user, tokenRequest.getName());
+
+        userSteps.checkUnauthorized(tokenSpec);
+    }
+
+    @Test
+    @Tag("P2")
+    @Story("USR-07")
+    @Severity(SeverityLevel.NORMAL)
+    @DisplayName("USR-07 Список ролей содержит проектные роли")
+    void rolesListContainsProjectRoles() {
+        RolesResponse roles = adminSteps.getRoles();
+
+        List<String> roleIds = roles.getRole().stream()
+                .map(RoleResponse::getId)
+                .toList();
+
+        assertThat(roleIds).as("id ролей").contains(
+                Role.PROJECT_ADMIN.name(),
+                Role.PROJECT_DEVELOPER.name(),
+                Role.PROJECT_VIEWER.name());
+    }
 }

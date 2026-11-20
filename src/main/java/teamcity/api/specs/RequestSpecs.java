@@ -50,4 +50,10 @@ public final class RequestSpecs {
         return defaultBuilder()
                 .build();
     }
+
+    public static RequestSpecification tokenAuth(String token) {
+        return defaultBuilder()
+                .addHeader(AUTHORIZATION, "Bearer " + token)
+                .build();
+    }
 }
