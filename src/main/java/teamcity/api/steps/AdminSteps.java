@@ -56,7 +56,8 @@ public class AdminSteps {
         TestDataStorage.registerDeletion(
                 "user " + user.getUsername(),
                 Endpoint.USER,
-                Map.of("userLocator", usernameLocator(user.getUsername())));
+                Map.of("userLocator", usernameLocator(user.getUsername()))
+        );
         return response;
     }
 

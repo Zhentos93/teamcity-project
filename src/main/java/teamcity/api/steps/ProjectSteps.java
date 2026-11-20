@@ -29,9 +29,7 @@ public class ProjectSteps {
 
         // проект удалит системный админ после теста (вместе с его билд конфигурациями)
         TestDataStorage.registerDeletion(
-                "project " + createdProject.getId(),
-                Endpoint.PROJECT,
-                projectLocator(createdProject.getId()));
+                "project " + createdProject.getId(), Endpoint.PROJECT, projectLocator(createdProject.getId()));
 
         LOGGER.info("[PRJ] Project created: name='{}', id='{}'", createdProject.getName(), createdProject.getId());
 

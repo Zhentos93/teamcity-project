@@ -3,3 +3,5 @@ admin.username=replace-me
 admin.password=replace-me
 agent.name=agent-1
 agent.build.name=replace-with-agent-name-from-your-TeamCity
+teamcity.test.git.url=https://github.com/Zhentos93/teamcity-project.git
+teamcity.test.git.branch=refs/heads/dev

@@ -7,30 +7,26 @@ import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * ЕДИНЫЙ реестр всего, что тест создал или изменил на сервере, и его очистка.
- *
+ * <p>
  * Как пользоваться:
- *   - steps-класс создал сущность  -> TestDataStorage.registerDeletion(...)
- *   - steps-класс что-то изменил   -> TestDataStorage.register("описание", () -> откат)
- *   - тест закончился              -> TestDataCleanupExtension вызывает TestDataStorage.clean()
- *
+ * - steps-класс создал сущность  -> TestDataStorage.registerDeletion(...)
+ * - steps-класс что-то изменил   -> TestDataStorage.register("описание", () -> откат)
+ * - тест закончился              -> TestDataCleanupExtension вызывает TestDataStorage.clean()
+ * <p>
  * Правила очистки:
- *   1. LIFO — откатываем в обратном порядке (билд конфигурация -> проект -> пользователь),
- *      поэтому зависимые сущности удаляются раньше тех, от которых они зависят.
- *   2. Удаляет ВСЕГДА системный админ — кто бы ни создавал (у пользователя может не быть прав,
- *      а сам пользователь к этому моменту может быть уже удалён).
- *   3. Идемпотентность — 404 тоже успех: тест мог удалить сущность сам,
- *      а удаление проекта каскадно удаляет его билд конфигурации.
- *   4. Пытаемся выполнить ВСЁ, даже если что-то упало; ошибки собираем и в конце
- *      сообщаем одним исключением — утечка данных не должна проходить незаметно.
- *
+ * 1. LIFO — откатываем в обратном порядке (билд конфигурация -> проект -> пользователь),
+ * поэтому зависимые сущности удаляются раньше тех, от которых они зависят.
+ * 2. Удаляет ВСЕГДА системный админ — кто бы ни создавал (у пользователя может не быть прав,
+ * а сам пользователь к этому моменту может быть уже удалён).
+ * 3. Идемпотентность — 404 тоже успех: тест мог удалить сущность сам,
+ * а удаление проекта каскадно удаляет его билд конфигурации.
+ * 4. Пытаемся выполнить ВСЁ, даже если что-то упало; ошибки собираем и в конце
+ * сообщаем одним исключением — утечка данных не должна проходить незаметно.
+ * <p>
  * ThreadLocal — у каждого потока своё хранилище, параллельные тесты не мешают друг другу
  * (JUnit выполняет тест, его @BeforeEach и @AfterEach в одном потоке).
  * Поэтому данные создаём в @BeforeEach или в самом тесте, но НЕ в @BeforeAll.
@@ -38,8 +34,7 @@ import java.util.Map;
 public final class TestDataStorage {
     private static final Logger LOGGER = LoggerFactory.getLogger(TestDataStorage.class);
 
-    private static final ThreadLocal<Deque<CleanupAction>> ACTIONS =
-            ThreadLocal.withInitial(ArrayDeque::new);
+    private static final ThreadLocal<Deque<CleanupAction>> ACTIONS = ThreadLocal.withInitial(ArrayDeque::new);
 
     private TestDataStorage() {
     }
@@ -66,7 +61,9 @@ public final class TestDataStorage {
         ACTIONS.get().push(new CleanupAction(description, cleanup));
     }
 
-    /** Выполнить все действия отката текущего теста в обратном порядке. */
+    /**
+     * Выполнить все действия отката текущего теста в обратном порядке.
+     */
     public static void clean() {
         Deque<CleanupAction> actions = ACTIONS.get();
         List<Throwable> failures = new ArrayList<>();
@@ -95,7 +92,9 @@ public final class TestDataStorage {
         }
     }
 
-    /** Одна «записка»: что откатываем (для лога) и как откатить. */
+    /**
+     * Одна «записка»: что откатываем (для лога) и как откатить.
+     */
     private record CleanupAction(String description, Runnable cleanup) {
     }
 }

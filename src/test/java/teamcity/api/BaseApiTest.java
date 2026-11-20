@@ -11,7 +11,7 @@ import teamcity.api.storage.TestDataCleanupExtension;
 
 /**
  * Базовый класс API-тестов.
- *
+ * <p>
  * Очисткой данных НЕ занимается: это делает TestDataCleanupExtension + TestDataStorage.
  * Поэтому при появлении новой сущности (VCS root, шаблон, группа ...) этот класс менять не нужно.
  */
