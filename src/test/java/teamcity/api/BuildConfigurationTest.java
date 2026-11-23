@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
+import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.BuildTypeSteps;
 import teamcity.api.steps.ProjectSteps;
@@ -36,21 +37,20 @@ public class BuildConfigurationTest extends BaseApiTest {
                 buildTypeSteps.createBuildConfiguration(createdProject.getId(), buildTypeRequest);
 
         // 3 - ответ POST соответствует запросу и проекту
+        BuildTypeResponse expected = BuildTypeResponse.builder()
+                .id(createdBuildConfiguration.getId())
+                .name(buildTypeRequest.getName())
+                .projectId(createdProject.getId())
+                .projectName(createdProject.getName())
+                .build();
         softly.assertThat(createdBuildConfiguration.getId()).as("id билд конфигурации").isNotBlank();
-        softly.assertThat(createdBuildConfiguration.getName()).as("name")
-                .isEqualTo(buildTypeRequest.getName());
-        softly.assertThat(createdBuildConfiguration.getProjectId()).as("projectId")
-                .isEqualTo(createdProject.getId());
-        softly.assertThat(createdBuildConfiguration.getProjectName()).as("projectName")
-                .isEqualTo(createdProject.getName());
+        ModelAssertions comparison = new ModelAssertions(softly);
+        comparison.assertThatModels("buildType.created", expected, createdBuildConfiguration);
 
         // 4 - контрольный GET: конфигурация реально сохранена
         BuildTypeResponse fromServer =
                 buildTypeSteps.getBuildConfigurationByBuildTypeId(createdBuildConfiguration.getId());
-        softly.assertThat(fromServer.getId()).as("id").isEqualTo(createdBuildConfiguration.getId());
-        softly.assertThat(fromServer.getName()).as("name").isEqualTo(buildTypeRequest.getName());
-        softly.assertThat(fromServer.getProjectId()).as("projectId").isEqualTo(createdProject.getId());
-        softly.assertThat(fromServer.getProjectName()).as("projectName").isEqualTo(createdProject.getName());
+        comparison.assertThatModels("buildType.saved", expected, fromServer);
     }
 
     @Test
@@ -80,7 +80,9 @@ public class BuildConfigurationTest extends BaseApiTest {
         );
 
         softly.assertThat(created.getId()).as("Generated step id").isNotBlank();
-        softly.assertThat(created.getType()).isEqualTo(BuildStepType.MAVEN);
+        CreateBuildStepRequest expected = CreateBuildStepRequest.builder().type(BuildStepType.MAVEN).build();
+        ModelAssertions comparison = new ModelAssertions(softly);
+        comparison.assertThatModels("buildStep.created", expected, created);
         softly.assertThat(created.getProperties().getProperty())
                 .filteredOn(p -> "goals".equals(p.getName()))
                 .extracting(Property::getValue)
@@ -89,7 +91,7 @@ public class BuildConfigurationTest extends BaseApiTest {
         // контроль через GET: шаг реально сохранён в конфигурации
         BuildStepsResponse steps = buildTypeSteps.getSteps(createdBuildConfiguration.getId());
 
-        softly.assertThat(steps.getCount()).isEqualTo(1);
+        comparison.assertThatModels("buildStep.saved", BuildStepsResponse.builder().count(1).build(), steps);
         softly.assertThat(steps.getStep()).extracting(BuildStepResponse::getId).contains(created.getId());
     }
 }
