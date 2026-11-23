@@ -18,6 +18,7 @@ import java.util.List;
 @Owner("Валерия")
 @Tag("P0")
 public class BuildConfigurationTest extends BaseApiTest {
+    private static final String MAVEN_GOALS = "clean test";
 
     @Test
     @Story("BT-01")
@@ -27,16 +28,13 @@ public class BuildConfigurationTest extends BaseApiTest {
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         BuildTypeSteps buildTypeSteps = new BuildTypeSteps(RequestSpecs.systemAdminSpec());
 
-        // 1 - админ создает проект
         CreateProjectRequest projectRequest = RandomModelGenerator.generate(CreateProjectRequest.class);
         ProjectResponse createdProject = projectSteps.create(projectRequest);
 
-        // 2 - админ создает билд конфигурацию
         CreateBuildTypeRequest buildTypeRequest = RandomModelGenerator.generate(CreateBuildTypeRequest.class);
         BuildTypeResponse createdBuildConfiguration =
                 buildTypeSteps.createBuildConfiguration(createdProject.getId(), buildTypeRequest);
 
-        // 3 - ответ POST соответствует запросу и проекту
         BuildTypeResponse expected = BuildTypeResponse.builder()
                 .id(createdBuildConfiguration.getId())
                 .name(buildTypeRequest.getName())
@@ -47,7 +45,6 @@ public class BuildConfigurationTest extends BaseApiTest {
         ModelAssertions comparison = new ModelAssertions(softly);
         comparison.assertThatModels("buildType.created", expected, createdBuildConfiguration);
 
-        // 4 - контрольный GET: конфигурация реально сохранена
         BuildTypeResponse fromServer =
                 buildTypeSteps.getBuildConfigurationByBuildTypeId(createdBuildConfiguration.getId());
         comparison.assertThatModels("buildType.saved", expected, fromServer);
@@ -58,25 +55,20 @@ public class BuildConfigurationTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BT-08 Системный админ может добавить Maven шаг в билд-конфигурацию")
     void shouldAddMavenStepToBuildConfiguration() {
-        String EXPECTED_PROPERTY_VALUE = "clean test";
-
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         BuildTypeSteps buildTypeSteps = new BuildTypeSteps(RequestSpecs.systemAdminSpec());
 
-        // 1 - админ создает проект
         CreateProjectRequest projectRequest = RandomModelGenerator.generate(CreateProjectRequest.class);
         ProjectResponse createdProject = projectSteps.create(projectRequest);
 
-        // 2 - админ создает билд конфигурацию
         CreateBuildTypeRequest buildTypeRequest = RandomModelGenerator.generate(CreateBuildTypeRequest.class);
         BuildTypeResponse createdBuildConfiguration =
                 buildTypeSteps.createBuildConfiguration(createdProject.getId(), buildTypeRequest);
 
-        // 3 - админ создает билд степ с типом Maven
         BuildStepResponse created = buildTypeSteps.createBuildStep(
                 BuildStepType.MAVEN,
                 createdBuildConfiguration.getId(),
-                List.of(new Property("goals", "clean test"))
+                List.of(StepProperty.GOALS.with(MAVEN_GOALS))
         );
 
         softly.assertThat(created.getId()).as("Generated step id").isNotBlank();
@@ -84,11 +76,10 @@ public class BuildConfigurationTest extends BaseApiTest {
         ModelAssertions comparison = new ModelAssertions(softly);
         comparison.assertThatModels("buildStep.created", expected, created);
         softly.assertThat(created.getProperties().getProperty())
-                .filteredOn(p -> "goals".equals(p.getName()))
+                .filteredOn(p -> StepProperty.GOALS.getKey().equals(p.getName()))
                 .extracting(Property::getValue)
-                .containsExactly(EXPECTED_PROPERTY_VALUE);
+                .containsExactly(MAVEN_GOALS);
 
-        // контроль через GET: шаг реально сохранён в конфигурации
         BuildStepsResponse steps = buildTypeSteps.getSteps(createdBuildConfiguration.getId());
 
         comparison.assertThatModels("buildStep.saved", BuildStepsResponse.builder().count(1).build(), steps);

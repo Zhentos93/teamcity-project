@@ -1,7 +1,8 @@
-package teamcity.api.storage;
+package teamcity.api.extensions;
 
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import teamcity.api.storage.TestDataStorage;
 
 /**
  * JUnit-расширение: после КАЖДОГО теста чистит TestDataStorage.
