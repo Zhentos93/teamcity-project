@@ -92,7 +92,7 @@ public class UserAndAccessTest extends BaseApiTest {
         CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
         adminSteps.createUser(request);
 
-        String updatedValue = adminSteps.updateUserField(request.getUsername(), "name", newName.getName());
+        String updatedValue = adminSteps.updateUserField(request.getUsername(), UserField.NAME, newName.getName());
 
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
@@ -110,9 +110,9 @@ public class UserAndAccessTest extends BaseApiTest {
 
         adminSteps.createUser(request);
 
-        String errorMessage = adminSteps.createUserAndExpectBadRequest(request);
+        ErrorResponse error = adminSteps.createUserAndExpectBadRequest(request);
 
-        softly.assertThat(errorMessage)
+        softly.assertThat(error.getErrors().get(0).getMessage())
                 .as("текст ошибки при дубликате username")
                 .isEqualTo("Cannot create user as user with the same username already exists");
     }
@@ -127,9 +127,9 @@ public class UserAndAccessTest extends BaseApiTest {
 
         request.setUsername("");
 
-        String errorMessage = adminSteps.createUserAndExpectBadRequest(request);
+        ErrorResponse error = adminSteps.createUserAndExpectBadRequest(request);
 
-        softly.assertThat(errorMessage)
+        softly.assertThat(error.getErrors().get(0).getMessage())
                 .as("текст ошибки при пустом username")
                 .isEqualTo("Username must not be empty when creating user.");
     }
@@ -178,8 +178,11 @@ public class UserAndAccessTest extends BaseApiTest {
     @DisplayName("USR-08 Назначение пользователю роли на проекте")
     void adminCanAssignRoleOnProject() {
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+
         ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-        String scope = "p:" + project.getId();
+
+        String scope = Locator.PROJECT.of(project.getId());
+
         CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
         adminSteps.createUser(request);
 
@@ -195,9 +198,13 @@ public class UserAndAccessTest extends BaseApiTest {
     @DisplayName("USR-09 Снятие роли с пользователя")
     void adminCanRemoveRoleFromUser() {
         ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+
         ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-        String scope = "p:" + project.getId();
+
+        String scope = Locator.PROJECT.of(project.getId());
+
         CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+
         adminSteps.createUser(request);
         adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
 
@@ -258,7 +265,8 @@ public class UserAndAccessTest extends BaseApiTest {
 
         CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
         adminSteps.createUser(user);
-        adminSteps.assignRole(user, role, "p:" + project.getId());
+
+        adminSteps.assignRole(user, role, Locator.PROJECT.of(project.getId()));
 
         userSteps.performProjectAction(
                 RequestSpecs.basicAuth(user.getUsername(), user.getPassword()),
@@ -277,7 +285,8 @@ public class UserAndAccessTest extends BaseApiTest {
 
         CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
         adminSteps.createUser(user);
-        adminSteps.assignRole(user, Role.PROJECT_VIEWER, "p:" + projectA.getId());
+
+        adminSteps.assignRole(user, Role.PROJECT_VIEWER, Locator.PROJECT.of(projectA.getId()));
 
         ProjectSteps userProjectSteps = new ProjectSteps(
                 RequestSpecs.basicAuth(user.getUsername(), user.getPassword()));

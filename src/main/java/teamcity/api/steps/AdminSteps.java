@@ -4,10 +4,7 @@ import io.restassured.specification.RequestSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import teamcity.api.generators.RandomModelGenerator;
-import teamcity.api.models.CreateUserRequest;
-import teamcity.api.models.Role;
-import teamcity.api.models.RolesResponse;
-import teamcity.api.models.UserResponse;
+import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -81,10 +78,10 @@ public class AdminSteps {
         LOGGER.info("[CLEANUP] Temporary user deleted: {}", user.getUsername());
     }
 
-    public String updateUserField(String username, String field, String value) {
-        LOGGER.info("[USR] Updating user {}: {} = '{}'", username, field, value);
+    public String updateUserField(String username, UserField field, String value) {
+        LOGGER.info("[USR] Updating user {}: {} = '{}'", username, field.getValue(), value);
         return new CrudRequester(adminSpecification, Endpoint.USER_FIELD, ResponseSpecs.ok())
-                .putText(Map.of("userLocator", usernameLocator(username), "field", field), value)
+                .putText(Map.of("userLocator", usernameLocator(username), "field", field.getValue()), value)
                 .extract()
                 .asString();
     }
@@ -99,13 +96,12 @@ public class AdminSteps {
         return "username:" + username;
     }
 
-    public String createUserAndExpectBadRequest(CreateUserRequest user) {
+    public ErrorResponse createUserAndExpectBadRequest(CreateUserRequest user) {
         LOGGER.info("[USR] Creating user, expecting 400: {}", user.getUsername());
         return new CrudRequester(adminSpecification, Endpoint.USERS, ResponseSpecs.badRequest())
                 .post(user)
                 .extract()
-                .jsonPath()
-                .getString("errors[0].message");
+                .as(ErrorResponse.class);
     }
 
     public void checkUserHasRole(CreateUserRequest user, Role role, String scope) {

@@ -9,6 +9,7 @@ import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.requests.skeleton.PathParam;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
 
@@ -21,7 +22,6 @@ public class UserSteps {
         if (user == null) {
             throw new IllegalArgumentException("User must be created first");
         }
-
         LOGGER.info("[AUTH] Configuring Basic Auth for user: {}", user.getUsername());
         return RequestSpecs.basicAuth(user.getUsername(), user.getPassword());
     }
@@ -35,14 +35,13 @@ public class UserSteps {
                                      String projectId, String buildTypeId,
                                      ResponseSpecification expected) {
         LOGGER.info("[USR] Performing action {} in project {}", action, projectId);
-        Map<String, String> project = Map.of("projectLocator", "id:" + projectId);
-
+        Map<String, String> project = Map.of(PathParam.PROJECT_LOCATOR.getValue(), Locator.ID.of(projectId));
         switch (action) {
             case CREATE_BUILD_CONFIG -> new CrudRequester(spec, Endpoint.PROJECT_BUILD_TYPES, expected)
                     .post(project, RandomModelGenerator.generate(CreateBuildTypeRequest.class));
             case RUN_BUILD -> new CrudRequester(spec, Endpoint.BUILD_QUEUE, expected)
                     .post(BuildQueueRequest.builder()
-                            .buildType(BuildType.builder().locator("id:" + buildTypeId).build())
+                            .buildType(BuildType.builder().locator(Locator.ID.of(buildTypeId)).build())
                             .build());
             case UPDATE_SETTINGS -> new CrudRequester(spec, Endpoint.PROJECT_PARAMETERS, expected)
                     .post(project, RandomModelGenerator.generate(ProjectParameterRequest.class));
@@ -55,15 +54,15 @@ public class UserSteps {
         LOGGER.info("[USR] User {} creates token {}", user.getUsername(), token.getName());
         return new ValidatedCrudRequester<TokenResponse>(
                 authenticatedSpec(user), Endpoint.USER_TOKENS, ResponseSpecs.okJson())
-                .post(Map.of("userLocator", "username:" + user.getUsername()), token);
+                .post(Map.of(PathParam.USER_LOCATOR.getValue(), Locator.USERNAME.of(user.getUsername())), token);
     }
 
     public void deleteToken(CreateUserRequest user, String tokenName) {
         LOGGER.info("[USR] User {} deletes token {}", user.getUsername(), tokenName);
         new CrudRequester(authenticatedSpec(user), Endpoint.USER_TOKEN_DELETE, ResponseSpecs.noContent())
                 .delete(Map.of(
-                        "userLocator", "username:" + user.getUsername(),
-                        "tokenName", tokenName));
+                        PathParam.USER_LOCATOR.getValue(), Locator.USERNAME.of(user.getUsername()),
+                        PathParam.TOKEN_NAME.getValue(), tokenName));
     }
 
     public void checkAuthorized(RequestSpecification spec) {
