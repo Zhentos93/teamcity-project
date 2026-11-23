@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import teamcity.api.configs.Config;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
+import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.steps.BuildTypeSteps;
 import teamcity.api.steps.ProjectSteps;
 import teamcity.api.steps.UserSteps;
@@ -51,8 +52,9 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
         ProjectResponse createdProject = projectSteps.create(request);
 
         softly.assertThat(createdProject.getId()).as("Generated TeamCity project id").isNotBlank();
-        softly.assertThat(createdProject.getName()).isEqualTo(request.getName());
-        softly.assertThat(parentIdOf(createdProject)).isEqualTo("_Root");
+        ModelAssertions comparison = new ModelAssertions(softly);
+        comparison.assertThatModels("project.created", request, createdProject);
+        comparison.assertThatModels("project.parent", new ProjectRef("_Root"), createdProject);
     }
 
     @Test
@@ -65,11 +67,9 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
 
         ProjectResponse foundProject = projectSteps.getById(createdProject.getId());
 
-        softly.assertThat(foundProject.getId()).as("id").isEqualTo(createdProject.getId());
-        softly.assertThat(foundProject.getName()).as("name").isEqualTo(createdProject.getName());
-        softly.assertThat(foundProject.getHref()).as("href").isNotBlank().isEqualTo(createdProject.getHref());
-        softly.assertThat(parentIdOf(foundProject)).as("parentProject.id").isNotBlank()
-                .isEqualTo(parentIdOf(createdProject));
+        new ModelAssertions(softly).assertThatModels("project.saved", createdProject, foundProject);
+        softly.assertThat(foundProject.getHref()).as("href").isNotBlank();
+        softly.assertThat(parentIdOf(foundProject)).as("parentProject.id").isNotBlank();
     }
 
     @Test
@@ -97,18 +97,24 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
         VcsRootResponse created = vcsRootSteps.createGitRoot(project.getId(), ROOT_NAME, repositoryUrl, branch);
 
         assertThat(created.getId()).as("ID созданного VCS root").isNotBlank();
-        softly.assertThat(created.getName()).as("имя VCS root").isEqualTo(ROOT_NAME);
-        softly.assertThat(created.getVcsName()).as("тип VCS").isEqualTo("jetbrains.git");
+        VcsRootResponse expectedCreated = new VcsRootResponse();
+        expectedCreated.setName(ROOT_NAME);
+        expectedCreated.setVcsName("jetbrains.git");
+
+        ModelAssertions comparison = new ModelAssertions(softly);
+        comparison.assertThatModels("vcsRoot.created", expectedCreated, created);
         softly.assertThat(created.getHref()).as("ссылка на VCS root").isNotBlank();
 
         VcsRootResponse saved = vcsRootSteps.getById(created.getId());
-        String savedProjectId = Optional.ofNullable(saved.getProject()).map(ProjectRef::getId).orElse(null);
+        VcsRootResponse expectedSaved = new VcsRootResponse();
+        expectedSaved.setId(created.getId());
+        expectedSaved.setProject(new ProjectRef(project.getId()));
+        comparison.assertThatModels("vcsRoot.saved", expectedSaved, saved);
+
         List<Property> savedProperties = Optional.ofNullable(saved.getProperties())
                 .map(PropertiesDto::getProperty)
                 .orElseGet(List::of);
 
-        softly.assertThat(saved.getId()).as("ID VCS root из GET").isEqualTo(created.getId());
-        softly.assertThat(savedProjectId).as("ID проекта-владельца").isEqualTo(project.getId());
         softly.assertThat(savedProperties).as("сохранённые настройки Git")
                 .extracting(Property::getName, Property::getValue)
                 .contains(tuple("url", repositoryUrl), tuple("branch", branch));
@@ -131,7 +137,7 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
         VcsRootEntry attached = vcsRootSteps.attachToBuildType(buildType.getId(), root.getId());
 
         softly.assertThat(attached.getId()).as("ID связи из POST").isNotBlank();
-        softly.assertThat(attached.vcsRootId()).as("ID VCS root из POST").isEqualTo(root.getId());
+        new ModelAssertions(softly).assertThatModels("vcsRoot.attached", root, attached);
 
         List<VcsRootEntry> entries = Optional.ofNullable(
                 vcsRootSteps.getBuildTypeVcsRoots(buildType.getId()).getEntries()).orElseGet(List::of);

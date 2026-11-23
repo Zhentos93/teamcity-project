@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
+import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.steps.BuildTypeSteps;
@@ -43,8 +44,9 @@ public class UserAndAccessTest extends BaseApiTest {
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
         softly.assertThat(created.getId()).as("id созданного пользователя").isNotNull();
-        softly.assertThat(created.getUsername()).as("username в ответе").isEqualTo(request.getUsername());
-        softly.assertThat(fromServer.getId()).as("пользователь найден по username").isEqualTo(created.getId());
+        ModelAssertions comparison = new ModelAssertions(softly);
+        comparison.assertThatModels("user.created", request, created);
+        comparison.assertThatModels("user.identity", created, fromServer);
 
     }
 
@@ -60,8 +62,9 @@ public class UserAndAccessTest extends BaseApiTest {
 
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
-        softly.assertThat(fromServer.getUsername()).as("username из GET").isEqualTo(request.getUsername());
-        softly.assertThat(fromServer.getId()).as("id из GET совпадает с созданным").isEqualTo(created.getId());
+        ModelAssertions comparison = new ModelAssertions(softly);
+        comparison.assertThatModels("user.created", request, fromServer);
+        comparison.assertThatModels("user.identity", created, fromServer);
     }
 
     @Test
@@ -84,17 +87,17 @@ public class UserAndAccessTest extends BaseApiTest {
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-02b Изменение имени пользователя")
     void adminCanUpdateUserName() {
-        String newName = RandomModelGenerator.generate(UpdateUserNameRequest.class).getName();
+        UpdateUserNameRequest newName = RandomModelGenerator.generate(UpdateUserNameRequest.class);
 
         CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
         adminSteps.createUser(request);
 
-        String updatedValue = adminSteps.updateUserField(request.getUsername(), "name", newName);
+        String updatedValue = adminSteps.updateUserField(request.getUsername(), "name", newName.getName());
 
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
-        softly.assertThat(updatedValue).as("ответ PUT").isEqualTo(newName);
-        softly.assertThat(fromServer.getName()).as("name после изменения").isEqualTo(newName);
+        softly.assertThat(updatedValue).as("ответ PUT").isEqualTo(newName.getName());
+        new ModelAssertions(softly).assertThatModels("user.name", newName, fromServer);
     }
 
     @Test
@@ -278,7 +281,8 @@ public class UserAndAccessTest extends BaseApiTest {
 
         ProjectSteps userProjectSteps = new ProjectSteps(
                 RequestSpecs.basicAuth(user.getUsername(), user.getPassword()));
-        userProjectSteps.getById(projectA.getId());
+        ProjectResponse accessibleProject = userProjectSteps.getById(projectA.getId());
+        new ModelAssertions(softly).assertThatModels("project.accessible", projectA, accessibleProject);
         userProjectSteps.checkProjectForbidden(projectB.getId());
     }
 
@@ -295,7 +299,7 @@ public class UserAndAccessTest extends BaseApiTest {
 
         TokenResponse token = userSteps.createToken(user, tokenRequest);
 
-        softly.assertThat(token.getName()).as("имя токена в ответе").isEqualTo(tokenRequest.getName());
+        new ModelAssertions(softly).assertThatModels("token.created", tokenRequest, token);
         softly.assertThat(token.getValue()).as("значение токена").isNotBlank();
         softly.assertThat(token.getCreationTime()).as("время создания").isNotNull();
     }

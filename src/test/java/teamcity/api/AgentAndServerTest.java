@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import teamcity.api.configs.Config;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
+import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.*;
 
@@ -74,11 +75,12 @@ public class AgentAndServerTest extends BaseApiTest {
         softly.assertThat(readyAgents).as("список готовых агентов").isNotEmpty();
         softly.assertThat(readyAgents).as("build-агент в списке готовых")
                 .extracting(AgentResponse::getName).contains(readyAgent.getName());
-        readyAgents.forEach(agent -> {
-            softly.assertThat(agent.getConnected()).as("connected").isTrue();
-            softly.assertThat(agent.getAuthorized()).as("authorized").isTrue();
-            softly.assertThat(agent.getEnabled()).as("enabled").isTrue();
-        });
+        AgentResponse expectedReadyAgent = new AgentResponse();
+        expectedReadyAgent.setConnected(true);
+        expectedReadyAgent.setAuthorized(true);
+        expectedReadyAgent.setEnabled(true);
+        ModelAssertions comparison = new ModelAssertions(softly);
+        readyAgents.forEach(agent -> comparison.assertThatModels("agent.ready", expectedReadyAgent, agent));
         softly.assertThat(agentSteps.waitForCompatibleBuildType(
                         AgentSteps.BUILD_AGENT_NAME, fixture.buildTypeId(), 20))
                 .as("тестовая конфигурация в списке совместимых для build-агента")
@@ -102,8 +104,10 @@ public class AgentAndServerTest extends BaseApiTest {
 
         AgentResponse agent = agentSteps.getAgent(AGENT_NAME);
 
-        softly.assertThat(agent.getName()).isEqualTo(AGENT_NAME);
-        softly.assertThat(agent.getAuthorized()).as("authorized в JSON агента").isTrue();
+        AgentResponse expected = new AgentResponse();
+        expected.setName(AGENT_NAME);
+        expected.setAuthorized(true);
+        new ModelAssertions(softly).assertThatModels("agent.authorized", expected, agent);
         softly.assertThat(agentSteps.isAuthorized(AGENT_NAME)).as("GET .../authorizedInfo").isTrue();
     }
 
@@ -117,7 +121,8 @@ public class AgentAndServerTest extends BaseApiTest {
 
         agentSteps.setAuthorized(AGENT_NAME, false);
 
-        softly.assertThat(agentSteps.getAgent(AGENT_NAME).getAuthorized()).as("authorized в JSON агента").isFalse();
+        new ModelAssertions(softly).assertThatModels(
+                "agent.authorization", new AgentStatus(false), agentSteps.getAgent(AGENT_NAME));
         softly.assertThat(agentSteps.isAuthorized(AGENT_NAME)).as("GET .../authorizedInfo").isFalse();
     }
 
@@ -147,6 +152,7 @@ public class AgentAndServerTest extends BaseApiTest {
                 agentSteps.waitForCompatibleBuildType(buildAgent, fixture.buildTypeId(), 20),
                 "Тестовая конфигурация должна быть совместима с build-агентом");
 
+        ModelAssertions comparison = new ModelAssertions(softly);
         int buildId;
         try {
             agentSteps.setEnabled(buildAgent, false);
@@ -155,24 +161,25 @@ public class AgentAndServerTest extends BaseApiTest {
             buildId = buildQueueSteps.queueBuild(fixture.buildTypeId()).getId();
 
             long deadline = System.nanoTime() + queueObservation.toNanos();
-            String state = buildSteps.getBuild(buildId).getState();
+            BuildResponse observedBuild = buildSteps.getBuild(buildId);
 
-            while ("queued".equals(state) && System.nanoTime() < deadline) {
+            while (BuildState.QUEUED.getValue().equals(observedBuild.getState()) && System.nanoTime() < deadline) {
                 Thread.sleep(queuePollInterval.toMillis());
-                state = buildSteps.getBuild(buildId).getState();
+                observedBuild = buildSteps.getBuild(buildId);
             }
 
-            softly.assertThat(state)
-                    .as("состояние сборки %s при выключенном build-агенте", buildId)
-                    .isEqualTo("queued");
+            BuildResponse expectedQueued = BuildResponse.builder().state(BuildState.QUEUED.getValue()).build();
+            comparison.assertThatModels("build.state", expectedQueued, observedBuild);
         } finally {
             agentSteps.setEnabled(buildAgent, initiallyEnabled);
         }
 
         BuildResponse finished = buildSteps.waitForFinishedState(buildId, buildFinishTimeout);
-        softly.assertThat(finished.getStatus())
-                .as("результат сборки %s после включения build-агента", buildId)
-                .isEqualTo("SUCCESS");
+        BuildResponse expectedFinished = BuildResponse.builder()
+                .state(BuildState.FINISHED.getValue())
+                .status(BuildStatus.SUCCESS.getValue())
+                .build();
+        comparison.assertThatModels("build.finished", expectedFinished, finished);
     }
 
     @Test
@@ -186,7 +193,8 @@ public class AgentAndServerTest extends BaseApiTest {
 
         agentSteps.setEnabled(AGENT_NAME, true);
 
-        softly.assertThat(agentSteps.getAgent(AGENT_NAME).getEnabled()).as("enabled в JSON агента").isTrue();
+        new ModelAssertions(softly).assertThatModels(
+                "agent.enabled", new AgentStatus(true), agentSteps.getAgent(AGENT_NAME));
         softly.assertThat(agentSteps.isEnabled(AGENT_NAME)).as("GET .../enabledInfo").isTrue();
     }
 
@@ -201,9 +209,7 @@ public class AgentAndServerTest extends BaseApiTest {
         Assertions.assertNotNull(poolId, "В ответе на создание пула должен быть ID");
 
         AgentPoolResponse savedPool = poolSteps.get(poolId);
-        softly.assertThat(savedPool.getName())
-                .as("имя созданного пула")
-                .isEqualTo(pool.getName());
+        new ModelAssertions(softly).assertThatModels("pool.saved", pool, savedPool);
 
         poolSteps.delete(poolId);
         poolSteps.checkNotFound(poolId);
@@ -226,7 +232,7 @@ public class AgentAndServerTest extends BaseApiTest {
             poolSteps.addAgent(pool.getId(), agentId);
 
             AgentResponse agent = agentSteps.getAgent(AGENT_NAME);
-            softly.assertThat(agent.getPool().getId()).as("агент в новом пуле").isEqualTo(pool.getId());
+            new ModelAssertions(softly).assertThatModels("agent.pool", pool, agent);
         } finally {
             poolSteps.addAgent(originalPoolId, agentId);
         }

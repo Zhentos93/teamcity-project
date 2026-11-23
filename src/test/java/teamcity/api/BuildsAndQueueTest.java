@@ -6,6 +6,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
+import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.*;
 
@@ -49,10 +50,12 @@ public class BuildsAndQueueTest extends BaseApiTest {
         // Шаг 4: Проверяется ответ от TeamCity
         softly.assertThat(queuedBuild.getId()).as("TeamCity вернул ID поставленной в очередь сборки")
                 .isNotNull();
-        softly.assertThat(queuedBuild.getBuildTypeId()).as("сборка создана для нужной конфигурации")
-                .isEqualTo(fixture.buildTypeId());
-        softly.assertThat(queuedBuild.getState()).as("состояние сборки сразу после постановки в очередь")
-                .isEqualTo(BuildState.QUEUED.getValue());
+        BuildResponse expectedQueued = BuildResponse.builder()
+                .buildTypeId(fixture.buildTypeId())
+                .state(BuildState.QUEUED.getValue())
+                .build();
+        ModelAssertions comparison = new ModelAssertions(softly);
+        comparison.assertThatModels("build.queued", expectedQueued, queuedBuild);
 
         if (queuedBuild.getId() == null) {
             throw new AssertionError("TeamCity did not return the queued build ID");
@@ -61,10 +64,11 @@ public class BuildsAndQueueTest extends BaseApiTest {
         // Шаг 5: GET подтверждение, что сборка сохранена
         BuildResponse storedBuild = new BuildSteps(adminSpec).getBuild(queuedBuild.getId());
 
-        softly.assertThat(storedBuild.getId()).as("GET вернул поставленную в очередь сборку")
-                .isEqualTo(queuedBuild.getId());
-        softly.assertThat(storedBuild.getBuildTypeId()).as("сохранённая сборка привязана к нужной конфигурации")
-                .isEqualTo(fixture.buildTypeId());
+        BuildResponse expectedSaved = BuildResponse.builder()
+                .id(queuedBuild.getId())
+                .buildTypeId(fixture.buildTypeId())
+                .build();
+        comparison.assertThatModels("build.saved", expectedSaved, storedBuild);
     }
 
     @Test
@@ -95,10 +99,11 @@ public class BuildsAndQueueTest extends BaseApiTest {
         BuildSteps buildSteps = new BuildSteps(adminSpec);
         BuildResponse finishedBuild = buildSteps.waitForFinishedState(queuedBuild.getId(), Duration.ofMinutes(2));
 
-        softly.assertThat(finishedBuild.getState()).as("сборка завершилась")
-                .isEqualTo(BuildState.FINISHED.getValue());
-        softly.assertThat(finishedBuild.getStatus()).as("статус завершившейся сборки")
-                .isEqualTo(BuildStatus.SUCCESS.getValue());
+        BuildResponse expectedFinished = BuildResponse.builder()
+                .state(BuildState.FINISHED.getValue())
+                .status(BuildStatus.SUCCESS.getValue())
+                .build();
+        new ModelAssertions(softly).assertThatModels("build.finished", expectedFinished, finishedBuild);
     }
 
     @Test
@@ -128,10 +133,11 @@ public class BuildsAndQueueTest extends BaseApiTest {
         BuildSteps buildSteps = new BuildSteps(adminSpec);
         BuildResponse finishedBuild = buildSteps.waitForFinishedState(queuedBuild.getId(), Duration.ofMinutes(2));
 
-        softly.assertThat(finishedBuild.getState()).as("сборка завершилась")
-                .isEqualTo(BuildState.FINISHED.getValue());
-        softly.assertThat(finishedBuild.getStatus()).as("статус завершившейся сборки")
-                .isEqualTo(BuildStatus.FAILURE.getValue());
+        BuildResponse expectedFinished = BuildResponse.builder()
+                .state(BuildState.FINISHED.getValue())
+                .status(BuildStatus.FAILURE.getValue())
+                .build();
+        new ModelAssertions(softly).assertThatModels("build.finished", expectedFinished, finishedBuild);
         softly.assertThat(finishedBuild.getStatusText()).as("причина ошибки сборки указана в ответе")
                 .matches("(?is).*(exit|fail|error).*");
     }
@@ -162,12 +168,12 @@ public class BuildsAndQueueTest extends BaseApiTest {
         BuildResponse responseFromBuild = buildQueueSteps.getQueuedBuild(queuedBuild.getId());
 
         // Шаг 5: ассерты
-        softly.assertThat(responseFromBuild.getId()).as("GET вернул ту же сборку, которая была поставлена в очередь")
-                .isEqualTo(queuedBuild.getId());
-        softly.assertThat(responseFromBuild.getBuildTypeId()).as("сборка принадлежит нужной конфигурации")
-                .isEqualTo(fixture.buildTypeId());
-        softly.assertThat(responseFromBuild.getState()).as("сборка всё ещё находится в очереди")
-                .isEqualTo(BuildState.QUEUED.getValue());
+        BuildResponse expected = BuildResponse.builder()
+                .id(queuedBuild.getId())
+                .buildTypeId(fixture.buildTypeId())
+                .state(BuildState.QUEUED.getValue())
+                .build();
+        new ModelAssertions(softly).assertThatModels("build.queueEntry", expected, responseFromBuild);
     }
 
     @Test
@@ -196,20 +202,18 @@ public class BuildsAndQueueTest extends BaseApiTest {
         BuildResponse cancellationResponse = buildQueueSteps.cancelQueuedBuild(queuedBuild.getId(), cancelRequest);
 
         // Шаг 5: ассерты
-        softly.assertThat(cancellationResponse.getId()).as("TeamCity вернул ту же сборку, которую отменили")
-                .isEqualTo(queuedBuild.getId());
+        ModelAssertions comparison = new ModelAssertions(softly);
+        comparison.assertThatModels("build.identity", queuedBuild, cancellationResponse);
 
         // Шаг 6: GET-проверка сохранённого состояния и удаления из очереди
         BuildResponse canceledBuild = new BuildSteps(adminSpec).getBuildWithCancellationInfo(queuedBuild.getId());
 
-        softly.assertThat(canceledBuild.getState()).as("отменённая сборка завершена")
-                .isEqualTo(BuildState.FINISHED.getValue());
-        softly.assertThat(canceledBuild.getStatus()).as("статус отменённой сборки")
-                .isEqualTo(BuildStatus.UNKNOWN.getValue());
-        softly.assertThat(canceledBuild.getCanceledInfo()).as("у отменённой сборки есть canceledInfo")
-                .isNotNull();
-        softly.assertThat(canceledBuild.getCanceledInfo().getText()).as("canceledInfo содержит переданный комментарий")
-                .isEqualTo(cancelRequest.getComment());
+        BuildResponse expectedCanceled = BuildResponse.builder()
+                .state(BuildState.FINISHED.getValue())
+                .status(BuildStatus.UNKNOWN.getValue())
+                .build();
+        comparison.assertThatModels("build.finished", expectedCanceled, canceledBuild);
+        comparison.assertThatModels("build.cancelComment", cancelRequest, canceledBuild);
 
         BuildsResponse queuedBuilds = buildQueueSteps.getQueuedBuilds();
         List<BuildResponse> buildsInQueue = queuedBuilds.getBuild() == null ? List.of() : queuedBuilds.getBuild();
