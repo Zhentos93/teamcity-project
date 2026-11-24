@@ -4,12 +4,13 @@ import io.qameta.allure.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import teamcity.api.annotations.WithBuildType;
+import teamcity.api.annotations.WithProject;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.BuildTypeSteps;
-import teamcity.api.steps.ProjectSteps;
 
 import java.util.List;
 
@@ -21,15 +22,12 @@ public class BuildConfigurationTest extends BaseApiTest {
     private static final String MAVEN_GOALS = "clean test";
 
     @Test
+    @WithProject
     @Story("BT-01")
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BT-01 Системный админ может создать Build Configuration")
-    public void adminCanCreateBuildConfigurationTest() {
-        ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+    public void adminCanCreateBuildConfigurationTest(ProjectResponse createdProject) {
         BuildTypeSteps buildTypeSteps = new BuildTypeSteps(RequestSpecs.systemAdminSpec());
-
-        CreateProjectRequest projectRequest = RandomModelGenerator.generate(CreateProjectRequest.class);
-        ProjectResponse createdProject = projectSteps.create(projectRequest);
 
         CreateBuildTypeRequest buildTypeRequest = RandomModelGenerator.generate(CreateBuildTypeRequest.class);
         BuildTypeResponse createdBuildConfiguration =
@@ -51,19 +49,13 @@ public class BuildConfigurationTest extends BaseApiTest {
     }
 
     @Test
+    @WithProject
+    @WithBuildType
     @Story("BT-08")
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BT-08 Системный админ может добавить Maven шаг в билд-конфигурацию")
-    void shouldAddMavenStepToBuildConfiguration() {
-        ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+    void shouldAddMavenStepToBuildConfiguration(BuildTypeResponse createdBuildConfiguration) {
         BuildTypeSteps buildTypeSteps = new BuildTypeSteps(RequestSpecs.systemAdminSpec());
-
-        CreateProjectRequest projectRequest = RandomModelGenerator.generate(CreateProjectRequest.class);
-        ProjectResponse createdProject = projectSteps.create(projectRequest);
-
-        CreateBuildTypeRequest buildTypeRequest = RandomModelGenerator.generate(CreateBuildTypeRequest.class);
-        BuildTypeResponse createdBuildConfiguration =
-                buildTypeSteps.createBuildConfiguration(createdProject.getId(), buildTypeRequest);
 
         BuildStepResponse created = buildTypeSteps.createBuildStep(
                 BuildStepType.MAVEN,
