@@ -4,10 +4,12 @@ import io.restassured.specification.RequestSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import teamcity.api.models.CreateProjectRequest;
+import teamcity.api.models.Locator;
 import teamcity.api.models.ProjectResponse;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.requests.skeleton.PathParam;
 import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.storage.TestDataStorage;
 
@@ -57,7 +59,7 @@ public class ProjectSteps {
     }
 
     private static Map<String, String> projectLocator(String projectId) {
-        return Map.of("projectLocator", "id:" + projectId);
+        return Map.of(PathParam.PROJECT_LOCATOR.getValue(), Locator.ID.of(projectId));
     }
 
     public void checkProjectForbidden(String projectId) {
