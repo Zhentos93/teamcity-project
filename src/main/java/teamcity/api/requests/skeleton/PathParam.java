@@ -3,6 +3,8 @@ package teamcity.api.requests.skeleton;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.Map;
+
 @Getter
 @AllArgsConstructor
 public enum PathParam {
@@ -16,4 +18,9 @@ public enum PathParam {
     BT_LOCATOR("btLocator");
 
     private final String value;
+
+    // PathParam.PROJECT_LOCATOR.of(Locator.ID.of("MyProject")) -> {projectLocator = "id:MyProject"}
+    public Map<String, String> of(String locator) {
+        return Map.of(value, locator);
+    }
 }

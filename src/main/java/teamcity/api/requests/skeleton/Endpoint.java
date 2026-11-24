@@ -74,13 +74,13 @@ public enum Endpoint {
 
     // для post
     BUILD_TYPE_STEPS(
-            "/buildTypes/{buildTypeLocator}/steps",
+            "/buildTypes/{btLocator}/steps",
             CreateBuildStepRequest.class,
             BuildStepResponse.class),
 
     // для получения списка шагов
     BUILD_TYPE_STEPS_LIST(
-            "/buildTypes/{buildTypeLocator}/steps",
+            "/buildTypes/{btLocator}/steps",
             BaseModel.class,
             BuildStepsResponse.class),
 
