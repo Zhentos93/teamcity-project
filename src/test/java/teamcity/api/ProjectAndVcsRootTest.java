@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.tuple;
 @Owner("Евгений")
 @Tag("P0")
 public class ProjectAndVcsRootTest extends BaseApiTest {
-
+    private static final String ROOT_PROJECT_ID = "_Root";
     private static final String ROOT_NAME = "QA1 Git root";
 
     private ProjectSteps projectSteps;
@@ -51,10 +51,15 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
         CreateProjectRequest request = RandomModelGenerator.generate(CreateProjectRequest.class);
         ProjectResponse createdProject = projectSteps.create(request);
 
-        softly.assertThat(createdProject.getId()).as("Generated TeamCity project id").isNotBlank();
+        String projectId = createdProject.getId();
+        assertThat(projectId).as("ID созданного проекта").isNotBlank();
+
         ModelAssertions comparison = new ModelAssertions(softly);
         comparison.assertThatModels("project.created", request, createdProject);
-        comparison.assertThatModels("project.parent", new ProjectRef("_Root"), createdProject);
+        comparison.assertThatModels("project.parent", new ProjectRef(ROOT_PROJECT_ID), createdProject);
+
+        ProjectResponse savedProject = projectSteps.getById(projectId);
+        comparison.assertThatModels("project.saved", createdProject, savedProject);
     }
 
     @Test
@@ -99,7 +104,7 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
         assertThat(created.getId()).as("ID созданного VCS root").isNotBlank();
         VcsRootResponse expectedCreated = new VcsRootResponse();
         expectedCreated.setName(ROOT_NAME);
-        expectedCreated.setVcsName("jetbrains.git");
+        expectedCreated.setVcsName(VcsRootSteps.GIT_VCS_NAME);
 
         ModelAssertions comparison = new ModelAssertions(softly);
         comparison.assertThatModels("vcsRoot.created", expectedCreated, created);
@@ -117,7 +122,10 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
 
         softly.assertThat(savedProperties).as("сохранённые настройки Git")
                 .extracting(Property::getName, Property::getValue)
-                .contains(tuple("url", repositoryUrl), tuple("branch", branch));
+                .contains(
+                        tuple(GitVcsPropertyName.URL.getValue(), repositoryUrl),
+                        tuple(GitVcsPropertyName.BRANCH.getValue(), branch)
+                );
     }
 
     @Test

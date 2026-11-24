@@ -6,13 +6,14 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum PathParam {
-
     USER_LOCATOR("userLocator"),
     ROLE_ID("roleId"),
     SCOPE("scope"),
     FIELD("field"),
     TOKEN_NAME("tokenName"),
-    PROJECT_LOCATOR("projectLocator");
+    PROJECT_LOCATOR("projectLocator"),
+    VCS_ROOT_LOCATOR("vcsRootLocator"),
+    BT_LOCATOR("btLocator");
 
     private final String value;
 }

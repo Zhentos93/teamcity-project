@@ -8,6 +8,7 @@ import teamcity.api.models.*;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.requesters.ValidatedGetAllRequester;
 import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.requests.skeleton.PathParam;
 import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.storage.TestDataStorage;
 
@@ -15,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 public class VcsRootSteps {
+    public static final String GIT_VCS_NAME = "jetbrains.git";
+    private static final String ANONYMOUS_GIT_AUTH = "ANONYMOUS";
     private static final Logger LOGGER = LoggerFactory.getLogger(VcsRootSteps.class);
 
     private final RequestSpecification userSpecification;
@@ -30,13 +33,13 @@ public class VcsRootSteps {
         CreateVcsRootRequest request = CreateVcsRootRequest.builder()
                 .id(rootId)
                 .name(name)
-                .vcsName("jetbrains.git")
+                .vcsName(GIT_VCS_NAME)
                 .project(new ProjectRef(projectId))
                 .properties(PropertiesDto.builder()
                         .property(List.of(
-                                new Property("url", repositoryUrl),
-                                new Property("branch", branch),
-                                new Property("authMethod", "ANONYMOUS")))
+                                new Property(GitVcsPropertyName.URL.getValue(), repositoryUrl),
+                                new Property(GitVcsPropertyName.BRANCH.getValue(), branch),
+                                new Property(GitVcsPropertyName.AUTH_METHOD.getValue(), ANONYMOUS_GIT_AUTH)))
                         .build())
                 .build();
 
@@ -44,8 +47,9 @@ public class VcsRootSteps {
                 withFields("id,name,vcsName,href"), Endpoint.VCS_ROOTS, ResponseSpecs.okJson())
                 .post(request);
 
-        TestDataStorage.registerDeletion(
-                "VCS root " + rootId, Endpoint.VCS_ROOT, Map.of("vcsRootLocator", "id:" + rootId));
+        TestDataStorage.registerDeletion("VCS root " + rootId, Endpoint.VCS_ROOT, Map.of(
+                PathParam.VCS_ROOT_LOCATOR.getValue(), Locator.ID.of(rootId))
+        );
 
         LOGGER.info("[VCS] Git VCS root created: name='{}', id='{}'", root.getName(), root.getId());
         return root;
@@ -55,7 +59,7 @@ public class VcsRootSteps {
         LOGGER.info("[VCS] Getting VCS root by id: {}", rootId);
         return new ValidatedCrudRequester<VcsRootResponse>(
                 withFields("id,project(id),properties(property(name,value))"), Endpoint.VCS_ROOT, ResponseSpecs.okJson())
-                .get(Map.of("vcsRootLocator", "id:" + rootId));
+                .get(Map.of(PathParam.VCS_ROOT_LOCATOR.getValue(), Locator.ID.of(rootId)));
     }
 
     public VcsRootEntry attachToBuildType(String buildTypeId, String rootId) {
@@ -64,7 +68,7 @@ public class VcsRootSteps {
 
         VcsRootEntry entry = new ValidatedCrudRequester<VcsRootEntry>(
                 withFields("id,vcs-root(id)"), Endpoint.BUILD_TYPE_VCS_ROOT_ENTRY, ResponseSpecs.okJson())
-                .post(Map.of("btLocator", "id:" + buildTypeId), request);
+                .post(Map.of(PathParam.BT_LOCATOR.getValue(), Locator.ID.of(buildTypeId)), request);
 
         LOGGER.info("[VCS] VCS root attachment created: entryId='{}', buildTypeId='{}'", entry.getId(), buildTypeId);
         return entry;
@@ -74,7 +78,7 @@ public class VcsRootSteps {
         LOGGER.info("[VCS] Getting VCS roots for build configuration: {}", buildTypeId);
         return new ValidatedGetAllRequester<VcsRootEntriesResponse>(
                 withFields("vcs-root-entry(vcs-root(id))"), Endpoint.BUILD_TYPE_VCS_ROOT_ENTRIES, ResponseSpecs.okJson())
-                .getAll(Map.of("btLocator", "id:" + buildTypeId));
+                .getAll(Map.of(PathParam.BT_LOCATOR.getValue(), Locator.ID.of(buildTypeId)));
     }
 
     private RequestSpecification withFields(String fields) {
