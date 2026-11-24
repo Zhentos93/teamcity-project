@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import teamcity.api.annotations.WithBuildType;
+import teamcity.api.annotations.WithProject;
+import teamcity.api.annotations.WithUser;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
@@ -47,7 +50,6 @@ public class UserAndAccessTest extends BaseApiTest {
         ModelAssertions comparison = new ModelAssertions(softly);
         comparison.assertThatModels("user.created", request, created);
         comparison.assertThatModels("user.identity", created, fromServer);
-
     }
 
     @Test
@@ -68,29 +70,25 @@ public class UserAndAccessTest extends BaseApiTest {
     }
 
     @Test
+    @WithUser
     @Tag("P1")
     @Story("USR-02c")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-02c Удаление пользователя, после удаления GET возвращает 404")
-    void adminCanDeleteUser() {
-        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
+    void adminCanDeleteUser(CreateUserRequest user) {
+        adminSteps.deleteUser(user);
 
-        adminSteps.createUser(request);
-        adminSteps.deleteUser(request);
-
-        adminSteps.checkUserNotFound(request.getUsername());
+        adminSteps.checkUserNotFound(user.getUsername());
     }
 
     @Test
+    @WithUser
     @Tag("P1")
     @Story("USR-02b")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-02b Изменение имени пользователя")
-    void adminCanUpdateUserName() {
+    void adminCanUpdateUserName(CreateUserRequest request) {
         UpdateUserNameRequest newName = RandomModelGenerator.generate(UpdateUserNameRequest.class);
-
-        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
-        adminSteps.createUser(request);
 
         String updatedValue = adminSteps.updateUserField(request.getUsername(), UserField.NAME, newName.getName());
 
@@ -101,16 +99,13 @@ public class UserAndAccessTest extends BaseApiTest {
     }
 
     @Test
+    @WithUser
     @Tag("P1")
     @Story("USR-03")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-03 Негативный: дубликат username")
-    void adminCannotCreateUserWithTheSameName() {
-        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
-
-        adminSteps.createUser(request);
-
-        ErrorResponse error = adminSteps.createUserAndExpectBadRequest(request);
+    void adminCannotCreateUserWithTheSameName(CreateUserRequest user) {
+        ErrorResponse error = adminSteps.createUserAndExpectBadRequest(user);
 
         softly.assertThat(error.getErrors().get(0).getMessage())
                 .as("текст ошибки при дубликате username")
@@ -146,7 +141,8 @@ public class UserAndAccessTest extends BaseApiTest {
 
     static Stream<Arguments> wrongPasswords() {
         return Stream.of(
-                Arguments.of("чужой пароль", (UnaryOperator<String>) password -> "wrongPassword"),
+                Arguments.of("чужой пароль", (UnaryOperator<String>) password ->
+                        RandomModelGenerator.generate(CreateUserRequest.class).getPassword()),
                 Arguments.of("пустой пароль", (UnaryOperator<String>) password -> ""),
                 Arguments.of("пробел вместо пароля", (UnaryOperator<String>) password -> " "),
                 Arguments.of("правильный пароль в верхнем регистре", (UnaryOperator<String>)
@@ -156,35 +152,27 @@ public class UserAndAccessTest extends BaseApiTest {
     }
 
     @ParameterizedTest(name = "{0}")
+    @WithUser
     @MethodSource("wrongPasswords")
     @Tag("P0")
     @Story("USR-14")
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("USR-14 Негативный: неверный пароль")
-    void requestWithWrongPasswordIsRejected(String caseName, UnaryOperator<String> makeWrongPassword) {
-        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
-
-        adminSteps.createUser(user);
-
+    void requestWithWrongPasswordIsRejected(String caseName, UnaryOperator<String> makeWrongPassword, CreateUserRequest user) {
         String wrongPassword = makeWrongPassword.apply(user.getPassword());
 
         userSteps.checkUnauthorized(RequestSpecs.basicAuth(user.getUsername(), wrongPassword));
     }
 
     @Test
+    @WithUser
+    @WithProject
     @Tag("P0")
     @Story("USR-08")
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("USR-08 Назначение пользователю роли на проекте")
-    void adminCanAssignRoleOnProject() {
-        ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
-
-        ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-
+    void adminCanAssignRoleOnProject(ProjectResponse project, CreateUserRequest request) {
         String scope = Locator.PROJECT.of(project.getId());
-
-        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
-        adminSteps.createUser(request);
 
         adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
 
@@ -192,20 +180,15 @@ public class UserAndAccessTest extends BaseApiTest {
     }
 
     @Test
+    @WithProject
+    @WithUser
     @Tag("P1")
     @Story("USR-09")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-09 Снятие роли с пользователя")
-    void adminCanRemoveRoleFromUser() {
-        ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
-
-        ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-
+    void adminCanRemoveRoleFromUser(ProjectResponse project, CreateUserRequest request) {
         String scope = Locator.PROJECT.of(project.getId());
 
-        CreateUserRequest request = RandomModelGenerator.generate(CreateUserRequest.class);
-
-        adminSteps.createUser(request);
         adminSteps.assignRole(request, Role.PROJECT_VIEWER, scope);
 
         adminSteps.deleteRole(request, Role.PROJECT_VIEWER, scope);
@@ -249,45 +232,36 @@ public class UserAndAccessTest extends BaseApiTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("rolePermissions")
+    @WithProject
+    @WithBuildType
+    @WithUser
     @Tag("P0")
     @Story("USR-15")
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("USR-15 Матрица прав: роль × действие")
     void roleHasExpectedPermissions(String caseName, Role role, ProjectAction action,
-                                    ResponseSpecification expected) {
-        ProjectSteps projectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
-        ProjectResponse project = projectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-
-        String buildTypeId = new BuildTypeSteps(RequestSpecs.systemAdminSpec())
-                .createBuildConfiguration(project.getId(),
-                        RandomModelGenerator.generate(CreateBuildTypeRequest.class))
-                .getId();
-
-        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
-        adminSteps.createUser(user);
-
+                                    ResponseSpecification expected,
+                                    ProjectResponse project, BuildTypeResponse buildType,
+                                    CreateUserRequest user) {
         adminSteps.assignRole(user, role, Locator.PROJECT.of(project.getId()));
 
-        // Конфигурация не должна запускаться агентом до очистки теста!
-        new BuildTypeSteps(RequestSpecs.systemAdminSpec()).addAgentRequirementWithUnavailableName(buildTypeId);
+        new BuildTypeSteps(RequestSpecs.systemAdminSpec()).addAgentRequirementWithUnavailableName(buildType.getId());
 
         userSteps.performProjectAction(
                 RequestSpecs.basicAuth(user.getUsername(), user.getPassword()),
-                action, project.getId(), buildTypeId, expected);
+                action, project.getId(), buildType.getId(), expected);
     }
 
     @Test
+    @WithUser
     @Tag("P1")
     @Story("USR-16")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-16 Пользователь с ролью в проекте A не видит проект B")
-    void userWithRoleInProjectACannotAccessProjectB() {
+    void userWithRoleInProjectACannotAccessProjectB(CreateUserRequest user) {
         ProjectSteps adminProjectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         ProjectResponse projectA = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
         ProjectResponse projectB = adminProjectSteps.create(RandomModelGenerator.generate(CreateProjectRequest.class));
-
-        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
-        adminSteps.createUser(user);
 
         adminSteps.assignRole(user, Role.PROJECT_VIEWER, Locator.PROJECT.of(projectA.getId()));
 
@@ -299,14 +273,12 @@ public class UserAndAccessTest extends BaseApiTest {
     }
 
     @Test
+    @WithUser
     @Tag("P1")
     @Story("USR-11")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-11 Создание токена доступа для пользователя")
-    void adminCanCreateTokenForUser() {
-        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
-        adminSteps.createUser(user);
-
+    void userCanCreateOwnToken(CreateUserRequest user) {
         TokenRequest tokenRequest = RandomModelGenerator.generate(TokenRequest.class);
 
         TokenResponse token = userSteps.createToken(user, tokenRequest);
@@ -317,14 +289,12 @@ public class UserAndAccessTest extends BaseApiTest {
     }
 
     @Test
+    @WithUser
     @Tag("P1")
     @Story("USR-12")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("USR-12 Запрос с токеном работает, после удаления токена — 401")
-    void requestWithDeletedTokenIsRejected() {
-        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
-        adminSteps.createUser(user);
-
+    void requestWithDeletedTokenIsRejected(CreateUserRequest user) {
         TokenRequest tokenRequest = RandomModelGenerator.generate(TokenRequest.class);
         TokenResponse token = userSteps.createToken(user, tokenRequest);
 
