@@ -1,6 +1,7 @@
 package teamcity.api.steps;
 
 import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
 import teamcity.api.models.BuildCancelRequest;
 import teamcity.api.models.BuildQueueRequest;
 import teamcity.api.models.BuildResponse;
@@ -28,11 +29,20 @@ public class BuildQueueSteps {
                 userSpecification, Endpoint.BUILD_QUEUE, ResponseSpecs.okJson())
                 .post(buildQueueRequest(buildTypeId));
 
-        if (queuedBuild.getId() != null) {
-            int buildId = queuedBuild.getId();
-            TestDataStorage.register("queued build " + buildId, () -> cancelIfStillQueued(buildId));
-        }
+        registerQueuedBuildCleanup(queuedBuild);
         return queuedBuild;
+    }
+
+    /** Queues a build using the supplied response specification; used by permission tests. */
+    public void queueBuild(String buildTypeId, ResponseSpecification responseSpecification) {
+        var response = new CrudRequester(userSpecification, Endpoint.BUILD_QUEUE, responseSpecification)
+                .post(buildQueueRequest(buildTypeId));
+
+        int statusCode = response.extract().statusCode();
+
+        if (statusCode >= 200 && statusCode < 300) {
+            registerQueuedBuildCleanup(response.extract().as(BuildResponse.class));
+        }
     }
 
     public void queueBuildExpectingNotFound(String buildTypeId) {
@@ -75,6 +85,13 @@ public class BuildQueueSteps {
                                     .comment("Test cleanup: remove queued build")
                                     .readdIntoQueue(false)
                                     .build());
+        }
+    }
+
+    private void registerQueuedBuildCleanup(BuildResponse queuedBuild) {
+        if (queuedBuild.getId() != null) {
+            int buildId = queuedBuild.getId();
+            TestDataStorage.register("queued build " + buildId, () -> cancelIfStillQueued(buildId));
         }
     }
 

@@ -40,10 +40,7 @@ public class UserSteps {
         switch (action) {
             case CREATE_BUILD_CONFIG -> new CrudRequester(spec, Endpoint.PROJECT_BUILD_TYPES, expected)
                     .post(project, RandomModelGenerator.generate(CreateBuildTypeRequest.class));
-            case RUN_BUILD -> new CrudRequester(spec, Endpoint.BUILD_QUEUE, expected)
-                    .post(BuildQueueRequest.builder()
-                            .buildType(BuildType.builder().locator("id:" + buildTypeId).build())
-                            .build());
+            case RUN_BUILD -> new BuildQueueSteps(spec).queueBuild(buildTypeId, expected);
             case UPDATE_SETTINGS -> new CrudRequester(spec, Endpoint.PROJECT_PARAMETERS, expected)
                     .post(project, RandomModelGenerator.generate(ProjectParameterRequest.class));
             case DELETE_PROJECT -> new CrudRequester(spec, Endpoint.PROJECT, expected)
