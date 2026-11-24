@@ -17,6 +17,7 @@ import java.util.Map;
 
 public class VcsRootSteps {
     public static final String GIT_VCS_NAME = "jetbrains.git";
+    private static final String ANONYMOUS_GIT_AUTH = "ANONYMOUS";
     private static final Logger LOGGER = LoggerFactory.getLogger(VcsRootSteps.class);
 
     private final RequestSpecification userSpecification;
@@ -38,7 +39,7 @@ public class VcsRootSteps {
                         .property(List.of(
                                 new Property(GitVcsPropertyName.URL.getValue(), repositoryUrl),
                                 new Property(GitVcsPropertyName.BRANCH.getValue(), branch),
-                                new Property(GitVcsPropertyName.AUTH_METHOD.getValue(), "ANONYMOUS")))
+                                new Property(GitVcsPropertyName.AUTH_METHOD.getValue(), ANONYMOUS_GIT_AUTH)))
                         .build())
                 .build();
 
@@ -67,7 +68,7 @@ public class VcsRootSteps {
 
         VcsRootEntry entry = new ValidatedCrudRequester<VcsRootEntry>(
                 withFields("id,vcs-root(id)"), Endpoint.BUILD_TYPE_VCS_ROOT_ENTRY, ResponseSpecs.okJson())
-                .post(Map.of(PathParam.BUILD_TYPE_LOCATOR.getValue(), Locator.ID.of(buildTypeId)), request);
+                .post(Map.of(PathParam.BT_LOCATOR.getValue(), Locator.ID.of(buildTypeId)), request);
 
         LOGGER.info("[VCS] VCS root attachment created: entryId='{}', buildTypeId='{}'", entry.getId(), buildTypeId);
         return entry;
@@ -77,7 +78,7 @@ public class VcsRootSteps {
         LOGGER.info("[VCS] Getting VCS roots for build configuration: {}", buildTypeId);
         return new ValidatedGetAllRequester<VcsRootEntriesResponse>(
                 withFields("vcs-root-entry(vcs-root(id))"), Endpoint.BUILD_TYPE_VCS_ROOT_ENTRIES, ResponseSpecs.okJson())
-                .getAll(Map.of(PathParam.BUILD_TYPE_LOCATOR.getValue(), Locator.ID.of(buildTypeId)));
+                .getAll(Map.of(PathParam.BT_LOCATOR.getValue(), Locator.ID.of(buildTypeId)));
     }
 
     private RequestSpecification withFields(String fields) {

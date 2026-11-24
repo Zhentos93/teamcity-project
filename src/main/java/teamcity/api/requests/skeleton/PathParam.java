@@ -13,7 +13,7 @@ public enum PathParam {
     TOKEN_NAME("tokenName"),
     PROJECT_LOCATOR("projectLocator"),
     VCS_ROOT_LOCATOR("vcsRootLocator"),
-    BUILD_TYPE_LOCATOR("btLocator");
+    BT_LOCATOR("btLocator");
 
     private final String value;
 }
