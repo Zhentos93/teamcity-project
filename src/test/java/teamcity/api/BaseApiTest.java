@@ -7,7 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import teamcity.api.steps.AdminSteps;
 import teamcity.api.steps.AgentPoolSteps;
 import teamcity.api.steps.BuildScenarioSteps;
-import teamcity.api.storage.TestDataCleanupExtension;
+import teamcity.api.extensions.TestDataCleanupExtension;
 
 /**
  * Базовый класс API-тестов.
