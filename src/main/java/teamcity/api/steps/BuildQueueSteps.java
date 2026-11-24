@@ -1,12 +1,14 @@
 package teamcity.api.steps;
 
 import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
 import teamcity.api.models.BuildCancelRequest;
 import teamcity.api.models.BuildQueueRequest;
 import teamcity.api.models.BuildResponse;
 import teamcity.api.models.BuildState;
 import teamcity.api.models.BuildType;
 import teamcity.api.models.BuildsResponse;
+import teamcity.api.models.Locator;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -28,11 +30,20 @@ public class BuildQueueSteps {
                 userSpecification, Endpoint.BUILD_QUEUE, ResponseSpecs.okJson())
                 .post(buildQueueRequest(buildTypeId));
 
-        if (queuedBuild.getId() != null) {
-            int buildId = queuedBuild.getId();
-            TestDataStorage.register("queued build " + buildId, () -> cancelIfStillQueued(buildId));
-        }
+        registerQueuedBuildCleanup(queuedBuild);
         return queuedBuild;
+    }
+
+    /** Queues a build using the supplied response specification; used by permission tests. */
+    public void queueBuild(String buildTypeId, ResponseSpecification responseSpecification) {
+        var response = new CrudRequester(userSpecification, Endpoint.BUILD_QUEUE, responseSpecification)
+                .post(buildQueueRequest(buildTypeId));
+
+        int statusCode = response.extract().statusCode();
+
+        if (statusCode >= 200 && statusCode < 300) {
+            registerQueuedBuildCleanup(response.extract().as(BuildResponse.class));
+        }
     }
 
     public void queueBuildExpectingNotFound(String buildTypeId) {
@@ -78,9 +89,16 @@ public class BuildQueueSteps {
         }
     }
 
+    private void registerQueuedBuildCleanup(BuildResponse queuedBuild) {
+        if (queuedBuild.getId() != null) {
+            int buildId = queuedBuild.getId();
+            TestDataStorage.register("queued build " + buildId, () -> cancelIfStillQueued(buildId));
+        }
+    }
+
     private BuildQueueRequest buildQueueRequest(String buildTypeId) {
         return BuildQueueRequest.builder()
-                .buildType(BuildType.builder().locator("id:" + buildTypeId).build())
+                .buildType(BuildType.builder().locator(Locator.ID.of(buildTypeId)).build())
                 .build();
     }
 }

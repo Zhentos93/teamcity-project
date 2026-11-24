@@ -72,7 +72,6 @@ public class BuildsAndQueueTest extends BaseApiTest {
     }
 
     @Test
-    @Disabled("Временно отключён: TeamCity отменяет сборку как unknown build; разбираемся с агентом")
     @Tag("P0")
     @Tag(REQUIRES_READY_AGENT)
     @Story("BLD-02")

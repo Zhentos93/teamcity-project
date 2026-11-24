@@ -8,14 +8,14 @@ import java.util.Map;
 @Getter
 @AllArgsConstructor
 public enum PathParam {
-
     USER_LOCATOR("userLocator"),
     ROLE_ID("roleId"),
     SCOPE("scope"),
     FIELD("field"),
     TOKEN_NAME("tokenName"),
     PROJECT_LOCATOR("projectLocator"),
-    BUILD_TYPE_LOCATOR("btLocator");
+    VCS_ROOT_LOCATOR("vcsRootLocator"),
+    BT_LOCATOR("btLocator");
 
     private final String value;
 

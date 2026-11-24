@@ -268,6 +268,9 @@ public class UserAndAccessTest extends BaseApiTest {
 
         adminSteps.assignRole(user, role, Locator.PROJECT.of(project.getId()));
 
+        // Конфигурация не должна запускаться агентом до очистки теста!
+        new BuildTypeSteps(RequestSpecs.systemAdminSpec()).addAgentRequirementWithUnavailableName(buildTypeId);
+
         userSteps.performProjectAction(
                 RequestSpecs.basicAuth(user.getUsername(), user.getPassword()),
                 action, project.getId(), buildTypeId, expected);
