@@ -11,6 +11,7 @@ import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.storage.TestDataStorage;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -87,4 +88,15 @@ public class AgentPoolSteps {
     private Map<String, String> pool(int poolId) {
         return Map.of("poolLocator", "id:" + poolId);
     }
+
+    public List<String> getProjectIds(int poolId) {
+        AgentPoolResponse.Projects projects = get(poolId).getProjects();
+        if (projects == null || projects.getProject() == null) {
+            return List.of();
+        }
+        return projects.getProject().stream()
+                .map(ProjectResponse::getId)
+                .toList();
+    }
+
 }

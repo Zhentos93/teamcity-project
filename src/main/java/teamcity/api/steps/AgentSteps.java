@@ -19,7 +19,7 @@ import java.util.Map;
 
 public class AgentSteps {
     private static final Logger LOGGER = LoggerFactory.getLogger(AgentSteps.class);
-
+    private static final long POLL_INTERVAL_MILLIS = 2_000L;
     // Выделенный агент для тестов сборок; имя настраивается в config.properties.
     public static final String BUILD_AGENT_NAME = Config.buildAgentName();
     private static final int CONNECT_TIMEOUT_SECONDS = 90;
