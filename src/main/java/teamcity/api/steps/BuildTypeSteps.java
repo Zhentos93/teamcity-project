@@ -32,7 +32,7 @@ public class BuildTypeSteps {
         TestDataStorage.registerDeletion(
                 "build type " + createdBuildType.getId(),
                 Endpoint.BUILD_TYPE,
-                Map.of("btLocator", "id:" + createdBuildType.getId())
+                Map.of("btLocator", createdBuildType.getId())
         );
 
         return createdBuildType;
@@ -60,18 +60,20 @@ public class BuildTypeSteps {
                 .post(Map.of("buildTypeLocator", buildTypeId), step);
     }
 
-
     public BuildStepResponse createSuccessfulCommandLineStep(String buildTypeId) {
-        return createBuildStep(BuildStepType.COMMAND_LINE, buildTypeId, List.of(
-                new Property("use.custom.script", "true"),
-                new Property("script.content", "echo hello")));
+        return createCommandLineStep(buildTypeId, CommandLineScript.SUCCESS);
     }
 
-    // падающий шаг: сборка с ним завершится FAILURE - изменить заранее заданный список проперти
+    // падающий шаг: сборка с ним завершится FAILURE
     public BuildStepResponse createFailedBuildStep(String buildTypeId) {
+        return createCommandLineStep(buildTypeId, CommandLineScript.FAILURE);
+    }
+
+    // общая часть шагов Command Line: отличаются только скриптом
+    private BuildStepResponse createCommandLineStep(String buildTypeId, CommandLineScript script) {
         return createBuildStep(BuildStepType.COMMAND_LINE, buildTypeId, List.of(
-                new Property("use.custom.script", "true"),
-                new Property("script.content", "exit 1")));
+                StepProperty.USE_CUSTOM_SCRIPT.with(Boolean.TRUE.toString()),
+                StepProperty.SCRIPT_CONTENT.with(script.getContent())));
     }
 
     // получить все шаги билд-конфигурации
@@ -88,19 +90,21 @@ public class BuildTypeSteps {
                 .post(Map.of("btLocator", buildTypeId), requirement);
     }
 
+    // требование «имя агента равно agentName»
     public AgentRequirementResponse addAgentRequirementForAgentName(String buildTypeId, String agentName) {
         AgentRequirementRequest requirement = AgentRequirementRequest.builder()
-                .type("equals")
+                .type(AgentRequirementType.EQUALS.getValue())
                 .properties(PropertiesDto.builder()
                         .property(List.of(
-                                new Property("property-name", "teamcity.agent.name"),
-                                new Property("property-value", agentName)))
+                                RequirementProperty.PROPERTY_NAME.with(AgentParameter.AGENT_NAME.getKey()),
+                                RequirementProperty.PROPERTY_VALUE.with(agentName)))
                         .build())
                 .build();
 
         return addAgentRequirement(buildTypeId, requirement);
     }
 
+    // требование к агенту, которого не существует: ни один агент не подойдёт
     public AgentRequirementResponse addAgentRequirementWithUnavailableName(String buildTypeId) {
         String agentName = UUID.randomUUID().toString();
         return addAgentRequirementForAgentName(buildTypeId, agentName);

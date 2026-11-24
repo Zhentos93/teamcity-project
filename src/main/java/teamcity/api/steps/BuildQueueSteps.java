@@ -8,6 +8,7 @@ import teamcity.api.models.BuildResponse;
 import teamcity.api.models.BuildState;
 import teamcity.api.models.BuildType;
 import teamcity.api.models.BuildsResponse;
+import teamcity.api.models.Locator;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -97,7 +98,7 @@ public class BuildQueueSteps {
 
     private BuildQueueRequest buildQueueRequest(String buildTypeId) {
         return BuildQueueRequest.builder()
-                .buildType(BuildType.builder().locator("id:" + buildTypeId).build())
+                .buildType(BuildType.builder().locator(Locator.ID.of(buildTypeId)).build())
                 .build();
     }
 }
