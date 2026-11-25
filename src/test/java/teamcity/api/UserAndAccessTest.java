@@ -141,8 +141,7 @@ public class UserAndAccessTest extends BaseApiTest {
 
     static Stream<Arguments> wrongPasswords() {
         return Stream.of(
-                Arguments.of("чужой пароль", (UnaryOperator<String>) password ->
-                        RandomModelGenerator.generate(CreateUserRequest.class).getPassword()),
+                Arguments.of("пароль с лишним символом", (UnaryOperator<String>) password -> password + "x"),
                 Arguments.of("пустой пароль", (UnaryOperator<String>) password -> ""),
                 Arguments.of("пробел вместо пароля", (UnaryOperator<String>) password -> " "),
                 Arguments.of("правильный пароль в верхнем регистре", (UnaryOperator<String>)
