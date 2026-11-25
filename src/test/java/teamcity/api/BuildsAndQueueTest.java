@@ -37,12 +37,10 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @DisplayName("BLD-01 Администратор может поставить сборку в очередь")
     void shouldQueueBuild() {
         // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
-        // fixture — объект с ID проекта и конфигурацией.
         BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
 
         // Шаг 2: подготовка запроса от имени системного администратора
         RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        // Проверка только про очередь: агент не должен успеть запустить билд до очистки фикстуры.
         new BuildTypeSteps(adminSpec).addAgentRequirementWithUnavailableName(fixture.buildTypeId());
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
 
@@ -81,10 +79,10 @@ public class BuildsAndQueueTest extends BaseApiTest {
     void shouldFinishBuildSuccessfully() {
         // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
         BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
-        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        new BuildTypeSteps(adminSpec).addAgentRequirementForAgentName(fixture.buildTypeId(), AgentSteps.BUILD_AGENT_NAME);
 
         //Шаг 2: подготовка запроса от имени системного администратора
+        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
+        new BuildTypeSteps(adminSpec).addAgentRequirementForAgentName(fixture.buildTypeId(), AgentSteps.BUILD_AGENT_NAME);
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
 
         // Шаг 3: Сборка отправляется в очередь
@@ -113,10 +111,10 @@ public class BuildsAndQueueTest extends BaseApiTest {
     void shouldFinishBuildWithFailure() {
         // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
         BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithFailingStep();
-        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        new BuildTypeSteps(adminSpec).addAgentRequirementForAgentName(fixture.buildTypeId(), AgentSteps.BUILD_AGENT_NAME);
 
         //Шаг 2: подготовка запроса от имени системного администратора
+        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
+        new BuildTypeSteps(adminSpec).addAgentRequirementForAgentName(fixture.buildTypeId(), AgentSteps.BUILD_AGENT_NAME);
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
 
         // Шаг 3: Сборка отправляется в очередь
@@ -146,7 +144,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
         // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
         BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
 
-        // Шаг 2: Добавить agentRequirement
+        //Шаг 2: подготовка запроса от имени системного администратора + agentRequirement
         RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
         BuildTypeSteps buildTypeSteps = new BuildTypeSteps(adminSpec);
         buildTypeSteps.addAgentRequirementWithUnavailableName(fixture.buildTypeId());
@@ -178,7 +176,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
         // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
         BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
 
-        // Шаг 2: Добавить agentRequirement
+        //Шаг 2: подготовка запроса от имени системного администратора + agentRequirement
         RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
         BuildTypeSteps buildTypeSteps = new BuildTypeSteps(adminSpec);
         buildTypeSteps.addAgentRequirementWithUnavailableName(fixture.buildTypeId());
