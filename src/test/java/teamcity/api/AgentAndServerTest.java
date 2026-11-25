@@ -14,7 +14,7 @@ import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.*;
-import teamcity.api.storage.TestDataStorage;
+
 
 import java.time.Duration;
 import java.util.List;
@@ -29,7 +29,6 @@ public class AgentAndServerTest extends BaseApiTest {
     private static final int COMPATIBILITY_TIMEOUT_SECONDS = 20;
     private static final Duration QUEUE_OBSERVATION_WINDOW = Duration.ofSeconds(15);
     private static final Duration BUILD_FINISH_TIMEOUT = Duration.ofMinutes(2);
-    private static final String ROOT_PROJECT_ID = "_Root";
 
     private final AgentSteps agentSteps = new AgentSteps();
     private final ServerSteps serverSteps = new ServerSteps();
@@ -43,6 +42,7 @@ public class AgentAndServerTest extends BaseApiTest {
     @DisplayName("AGT-01 Есть агент, готовый выполнить тестовую конфигурацию")
     void shouldFindReadyAgent() {
         String buildAgentName = AgentSteps.BUILD_AGENT_NAME;
+        agentSteps.registerAgentStateRestore(buildAgentName);
         agentSteps.getReadyAgent();
 
         BuildScenarioSteps.BuildFixture fixture =
@@ -142,9 +142,7 @@ public class AgentAndServerTest extends BaseApiTest {
                         buildAgent, fixture.buildTypeId(), COMPATIBILITY_TIMEOUT_SECONDS),
                 "Тестовая конфигурация должна быть совместима с build-агентом");
 
-        TestDataStorage.register("Восстановить enabled агента " + buildAgent,
-                () -> agentSteps.setEnabled(buildAgent, initiallyEnabled));
-
+        agentSteps.registerEnabledRestore(buildAgent, initiallyEnabled);
         agentSteps.setEnabled(buildAgent, false);
         Assertions.assertFalse(
                 agentSteps.isEnabled(buildAgent), "Build-агент должен быть выключен");
@@ -218,9 +216,7 @@ public class AgentAndServerTest extends BaseApiTest {
         int originalPoolId = originalAgent.getPool().getId();
 
         AgentPoolResponse pool = poolSteps.createWithRandomName();
-        TestDataStorage.register("Вернуть агента " + agentId + " в пул " + originalPoolId,
-                () -> poolSteps.addAgent(originalPoolId, agentId));
-
+        poolSteps.registerAgentPoolRestore(agentId, originalPoolId);
         poolSteps.addAgent(pool.getId(), agentId);
 
         AgentResponse movedAgent = agentSteps.getAgent(AGENT_NAME);
@@ -270,7 +266,7 @@ public class AgentAndServerTest extends BaseApiTest {
     void nonAdminCannotChangeAgentAuthorization() {
         CreateUserRequest viewer = adminSteps.createUserWithRole(
                 Role.PROJECT_VIEWER,
-                Locator.PROJECT.of(ROOT_PROJECT_ID));
+                Locator.PROJECT.of(ProjectIds.ROOT_PROJECT_ID));
 
         agentSteps.setAuthorized(AGENT_NAME, true);
 

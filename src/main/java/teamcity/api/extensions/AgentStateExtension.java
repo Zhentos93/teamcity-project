@@ -10,20 +10,6 @@ public class AgentStateExtension implements BeforeEachCallback {
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        AgentSteps agentSteps = new AgentSteps();
-        String agentName = Config.agentName();
-
-        boolean initiallyAuthorized = agentSteps.isAuthorized(agentName);
-        boolean initiallyEnabled = agentSteps.isEnabled(agentName);
-
-        TestDataStorage.register(
-                "Восстановить авторизацию агента " + agentName,
-                () -> agentSteps.setAuthorized(agentName, initiallyAuthorized));
-
-        TestDataStorage.register("Восстановить enabled агента " + agentName, () -> {
-            // Для изменения enabled агент должен быть авторизован.
-            agentSteps.setAuthorized(agentName, true);
-            agentSteps.setEnabled(agentName, initiallyEnabled);
-        });
+        new AgentSteps().registerAgentStateRestore(Config.agentName());
     }
 }
