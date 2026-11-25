@@ -14,6 +14,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 @Epic("TeamCity On-Premises")
 @Feature("Builds and queue")
 @Owner("Мария")
@@ -57,9 +59,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
         ModelAssertions comparison = new ModelAssertions(softly);
         comparison.assertThatModels("build.queued", expectedQueued, queuedBuild);
 
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+        assertNotNull(queuedBuild.getId());
 
         // Шаг 5: GET подтверждение, что сборка сохранена
         BuildResponse storedBuild = new BuildSteps(adminSpec).getBuild(queuedBuild.getId());
@@ -90,9 +90,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
         // Шаг 3: Сборка отправляется в очередь
         BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
 
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+        assertNotNull(queuedBuild.getId());
 
         // Шаг 4: Ожидание состояния finished (GET-прооверка достигнутого состояния реализована внутри)
         BuildSteps buildSteps = new BuildSteps(adminSpec);
@@ -124,9 +122,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
         // Шаг 3: Сборка отправляется в очередь
         BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
 
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+        assertNotNull(queuedBuild.getId());
 
         // Шаг 4: Ожидание состояния finished (GET-прооверка достигнутого состояния реализована внутри)
         BuildSteps buildSteps = new BuildSteps(adminSpec);
@@ -159,9 +155,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
         BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
 
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+        assertNotNull(queuedBuild.getId());
 
         // Шаг 4: Получение билда из очереди
         BuildResponse responseFromBuild = buildQueueSteps.getQueuedBuild(queuedBuild.getId());
@@ -192,9 +186,8 @@ public class BuildsAndQueueTest extends BaseApiTest {
         // Шаг 3: Сборка отправляется в очередь
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
         BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+
+        assertNotNull(queuedBuild.getId());
 
         // Шаг 4: Отменить билд в очереди
         BuildCancelRequest cancelRequest = RandomModelGenerator.generate(BuildCancelRequest.class);

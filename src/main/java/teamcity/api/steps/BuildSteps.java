@@ -1,10 +1,14 @@
 package teamcity.api.steps;
 
 import io.restassured.specification.RequestSpecification;
+import teamcity.api.models.BuildFieldSet;
 import teamcity.api.models.BuildResponse;
 import teamcity.api.models.BuildState;
+import teamcity.api.models.Locator;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.requests.skeleton.PathParam;
+import teamcity.api.requests.skeleton.QueryParam;
 import teamcity.api.specs.ResponseSpecs;
 
 import java.time.Duration;
@@ -23,15 +27,15 @@ public class BuildSteps {
     public BuildResponse getBuild(int buildId) {
         return new ValidatedCrudRequester<BuildResponse>(
                 userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
-                .get(Map.of("buildLocator", "id:" + buildId));
+                .get(PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))));
     }
 
     public BuildResponse getBuildWithCancellationInfo(int buildId) {
         return new ValidatedCrudRequester<BuildResponse>(
                 userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
                 .getWithPathAndQueryResponse(
-                        Map.of("buildLocator", "id:" + buildId),
-                        Map.of("fields", "id,buildTypeId,state,status,canceledInfo(text)"));
+                        PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
+                        Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.CANCELLATION_INFO.getValue()));
     }
 
     // Опросом GET-запросов ждёт, пока билд перейдёт в состояние finished
