@@ -16,6 +16,7 @@ import java.util.Map;
 
 public class BuildSteps {
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(2);
+    private static final Duration QUEUE_POLL_INTERVAL = Duration.ofSeconds(1);
 
     private final RequestSpecification userSpecification;
 
@@ -60,5 +61,19 @@ public class BuildSteps {
         }
 
         return build;
+    }
+
+    public BuildResponse observeBuildInQueue(int buildId, Duration observation)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + observation.toNanos();
+        BuildResponse observedBuild = getBuild(buildId);
+
+        while (BuildState.QUEUED.getValue().equals(observedBuild.getState())
+                && System.nanoTime() - deadline < 0) {
+            Thread.sleep(QUEUE_POLL_INTERVAL.toMillis());
+            observedBuild = getBuild(buildId);
+        }
+
+        return observedBuild;
     }
 }

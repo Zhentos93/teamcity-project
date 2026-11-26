@@ -8,6 +8,7 @@ import java.util.Map;
 @Getter
 @AllArgsConstructor
 public enum PathParam {
+    AGENT_LOCATOR("agentLocator"),
     USER_LOCATOR("userLocator"),
     ROLE_ID("roleId"),
     SCOPE("scope"),
@@ -17,7 +18,8 @@ public enum PathParam {
     VCS_ROOT_LOCATOR("vcsRootLocator"),
     BT_LOCATOR("btLocator"),
     BUILD_LOCATOR("buildLocator"),
-    QUEUED_BUILD_LOCATOR("queuedBuildLocator");
+    QUEUED_BUILD_LOCATOR("queuedBuildLocator"),
+    POOL_LOCATOR("poolLocator");
 
     private final String value;
 
