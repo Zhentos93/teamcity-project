@@ -34,7 +34,7 @@ public class BuildSteps {
     public BuildResponse getBuildWithCancellationInfo(int buildId) {
         return new ValidatedCrudRequester<BuildResponse>(
                 userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
-                .getWithPathAndQueryResponse(
+                .get(
                         PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
                         Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.CANCELLATION_INFO.getValue()));
     }

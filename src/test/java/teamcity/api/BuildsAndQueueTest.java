@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 @Owner("Мария")
 public class BuildsAndQueueTest extends BaseApiTest {
     private static final String REQUIRES_READY_AGENT = "requires-ready-agent";
+    private static final String FAILURE_STATUS_TEXT_PATTERN = "(?is).*(exit|fail|error).*";
     private static final Duration BUILD_FINISH_TIMEOUT = Duration.ofMinutes(2);
     private final AgentSteps agentSteps = new AgentSteps();
 
@@ -149,7 +150,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
             softly.assertThat(finishedBuild.getStatus()).as("статус завершившейся сборки")
                     .isEqualTo(BuildStatus.FAILURE.getValue());
             softly.assertThat(finishedBuild.getStatusText()).as("причина ошибки сборки указана в ответе")
-                    .matches("(?is).*(exit|fail|error).*");
+                    .matches(FAILURE_STATUS_TEXT_PATTERN);
         });
     }
 

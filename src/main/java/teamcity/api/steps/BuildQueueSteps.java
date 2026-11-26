@@ -66,7 +66,7 @@ public class BuildQueueSteps {
     public BuildResponse getQueuedBuild(int buildId) {
         return new ValidatedCrudRequester<BuildResponse>(
                 userSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okJson())
-                .getWithPathAndQueryResponse(
+                .get(
                         PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
                         Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.QUEUED_BUILD.getValue()));
     }
