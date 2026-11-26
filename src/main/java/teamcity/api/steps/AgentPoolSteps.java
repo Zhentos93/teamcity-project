@@ -7,16 +7,17 @@ import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.requests.skeleton.PathParam;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.storage.TestDataStorage;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 public class AgentPoolSteps {
     private static final Logger LOGGER = LoggerFactory.getLogger(AgentPoolSteps.class);
-    public static final int DEFAULT_POOL_ID = 0;
 
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
 
@@ -69,6 +70,12 @@ public class AgentPoolSteps {
                 .post(pool(poolId), new AgentRef(agentId));
     }
 
+    public void registerAgentPoolRestore(int agentId, int originalPoolId) {
+        TestDataStorage.register(
+                "Вернуть агента " + agentId + " в пул " + originalPoolId,
+                () -> addAgent(originalPoolId, agentId));
+    }
+
     public void addProject(int poolId, String projectId) {
         LOGGER.info("[AGT-08] Attaching project {} to pool {}", projectId, poolId);
 
@@ -81,10 +88,23 @@ public class AgentPoolSteps {
         LOGGER.info("[AGT-08] Detaching project {} from pool {}", projectId, poolId);
 
         new CrudRequester(adminSpecification, Endpoint.AGENT_POOL_PROJECT, ResponseSpecs.noContent())
-                .delete(Map.of("poolLocator", "id:" + poolId, "projectLocator", "id:" + projectId));
+                .delete(Map.of(
+                        PathParam.POOL_LOCATOR.getValue(), Locator.ID.of(Integer.toString(poolId)),
+                        PathParam.PROJECT_LOCATOR.getValue(), Locator.ID.of(projectId)));
     }
 
     private Map<String, String> pool(int poolId) {
-        return Map.of("poolLocator", "id:" + poolId);
+        return PathParam.POOL_LOCATOR.of(Locator.ID.of(Integer.toString(poolId)));
     }
+
+    public List<String> getProjectIds(int poolId) {
+        AgentPoolResponse.Projects projects = get(poolId).getProjects();
+        if (projects == null || projects.getProject() == null) {
+            return List.of();
+        }
+        return projects.getProject().stream()
+                .map(ProjectResponse::getId)
+                .toList();
+    }
+
 }

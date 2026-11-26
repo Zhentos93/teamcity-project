@@ -26,7 +26,6 @@ import static org.assertj.core.api.Assertions.tuple;
 @Owner("Евгений")
 @Tag("P0")
 public class ProjectAndVcsRootTest extends BaseApiTest {
-    private static final String ROOT_PROJECT_ID = "_Root";
     private static final String ROOT_NAME = "QA1 Git root";
 
     private ProjectSteps projectSteps;
@@ -56,7 +55,7 @@ public class ProjectAndVcsRootTest extends BaseApiTest {
 
         ModelAssertions comparison = new ModelAssertions(softly);
         comparison.assertThatModels("project.created", request, createdProject);
-        comparison.assertThatModels("project.parent", new ProjectRef(ROOT_PROJECT_ID), createdProject);
+        comparison.assertThatModels("project.parent", new ProjectRef(ProjectIds.ROOT_PROJECT_ID), createdProject);
 
         ProjectResponse savedProject = projectSteps.getById(projectId);
         comparison.assertThatModels("project.saved", createdProject, savedProject);

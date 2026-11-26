@@ -8,6 +8,7 @@ import lombok.Getter;
 public enum Locator {
     USERNAME("username:"),
     ID("id:"),
+    NAME("name:"),
     PROJECT("p:");
 
     private final String value;
