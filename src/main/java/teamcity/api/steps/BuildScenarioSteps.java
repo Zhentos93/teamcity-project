@@ -34,6 +34,7 @@ public class BuildScenarioSteps {
         return new BuildFixture(project.getId(), buildType.getId());
     }
 
+    // fixture — объект с ID проекта и конфигурацией.
     public record BuildFixture(String projectId, String buildTypeId) {
     }
 }

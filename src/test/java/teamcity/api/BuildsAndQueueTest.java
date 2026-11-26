@@ -14,11 +14,15 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 @Epic("TeamCity On-Premises")
 @Feature("Builds and queue")
 @Owner("Мария")
 public class BuildsAndQueueTest extends BaseApiTest {
     private static final String REQUIRES_READY_AGENT = "requires-ready-agent";
+    private static final String FAILURE_STATUS_TEXT_PATTERN = "(?is).*(exit|fail|error).*";
+    private static final Duration BUILD_FINISH_TIMEOUT = Duration.ofMinutes(2);
     private final AgentSteps agentSteps = new AgentSteps();
 
     @BeforeEach
@@ -34,41 +38,38 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BLD-01 Администратор может поставить сборку в очередь")
     void shouldQueueBuild() {
-        // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
-        // fixture — объект с ID проекта и конфигурацией.
-        BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
+        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
+                () -> buildScenarioSteps.createBuildWithSuccessfulStep()
+        );
 
-        // Шаг 2: подготовка запроса от имени системного администратора
-        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        // Проверка только про очередь: агент не должен успеть запустить билд до очистки фикстуры.
-        new BuildTypeSteps(adminSpec).addAgentRequirementWithUnavailableName(fixture.buildTypeId());
+        RequestSpecification adminSpec = Allure.step("Подготовка запроса системного администратора и требования к агенту",
+                () -> {
+                    RequestSpecification spec = RequestSpecs.systemAdminSpec();
+                    new BuildTypeSteps(spec).addAgentRequirementWithUnavailableName(fixture.buildTypeId());
+                    return spec;
+                }
+        );
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
 
-        // Шаг 3: Сборка отправляется в очередь
-        BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
+        BuildResponse queuedBuild = Allure.step("Отправка сборки в очередь",
+                () -> buildQueueSteps.queueBuild(fixture.buildTypeId())
+        );
 
-        // Шаг 4: Проверяется ответ от TeamCity
-        softly.assertThat(queuedBuild.getId()).as("TeamCity вернул ID поставленной в очередь сборки")
-                .isNotNull();
-        BuildResponse expectedQueued = BuildResponse.builder()
-                .buildTypeId(fixture.buildTypeId())
-                .state(BuildState.QUEUED.getValue())
-                .build();
-        ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("build.queued", expectedQueued, queuedBuild);
+        Allure.step("Проверка ответа о постановке сборки в очередь", () -> {
+            softly.assertThat(queuedBuild.getBuildTypeId()).as("сборка создана для нужной конфигурации")
+                    .isEqualTo(fixture.buildTypeId());
+            softly.assertThat(queuedBuild.getState()).as("состояние сборки сразу после постановки в очередь")
+                    .isEqualTo(BuildState.QUEUED.getValue());
+            assertNotNull(queuedBuild.getId());
+        });
 
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
-
-        // Шаг 5: GET подтверждение, что сборка сохранена
-        BuildResponse storedBuild = new BuildSteps(adminSpec).getBuild(queuedBuild.getId());
-
-        BuildResponse expectedSaved = BuildResponse.builder()
-                .id(queuedBuild.getId())
-                .buildTypeId(fixture.buildTypeId())
-                .build();
-        comparison.assertThatModels("build.saved", expectedSaved, storedBuild);
+        Allure.step("Подтверждение через GET, что сборка сохранена", () -> {
+            BuildResponse storedBuild = new BuildSteps(adminSpec).getBuild(queuedBuild.getId());
+            softly.assertThat(storedBuild.getId()).as("GET вернул поставленную в очередь сборку")
+                    .isEqualTo(queuedBuild.getId());
+            softly.assertThat(storedBuild.getBuildTypeId()).as("сохранённая сборка привязана к нужной конфигурации")
+                    .isEqualTo(fixture.buildTypeId());
+        });
     }
 
     @Test
@@ -79,30 +80,36 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @DisplayName("BLD-02 Сборка успешно завершается")
     @ResourceLock("teamcity-agents")
     void shouldFinishBuildSuccessfully() {
-        // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
-        BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
-        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        new BuildTypeSteps(adminSpec).addAgentRequirementForAgentName(fixture.buildTypeId(), AgentSteps.BUILD_AGENT_NAME);
+        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки (проект, конфигурация и успешный шаг)",
+                () -> buildScenarioSteps.createBuildWithSuccessfulStep()
+        );
 
-        //Шаг 2: подготовка запроса от имени системного администратора
+        RequestSpecification adminSpec = Allure.step("Подготовка запроса администратора и требования к агенту",
+                () -> {
+                    RequestSpecification spec = RequestSpecs.systemAdminSpec();
+                    new BuildTypeSteps(spec).addAgentRequirementForAgentName(
+                            fixture.buildTypeId(), AgentSteps.BUILD_AGENT_NAME);
+                    return spec;
+                }
+        );
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
 
-        // Шаг 3: Сборка отправляется в очередь
-        BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
+        BuildResponse queuedBuild = Allure.step("Отправка сборки в очередь",
+                () -> buildQueueSteps.queueBuild(fixture.buildTypeId())
+        );
 
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+        Allure.step("Проверка, что сборка получила ID", () -> assertNotNull(queuedBuild.getId()));
 
-        // Шаг 4: Ожидание состояния finished (GET-прооверка достигнутого состояния реализована внутри)
-        BuildSteps buildSteps = new BuildSteps(adminSpec);
-        BuildResponse finishedBuild = buildSteps.waitForFinishedState(queuedBuild.getId(), Duration.ofMinutes(2));
+        BuildResponse finishedBuild = Allure.step("Ожидание завершения сборки",
+                () -> new BuildSteps(adminSpec).waitForFinishedState(queuedBuild.getId(), BUILD_FINISH_TIMEOUT)
+        );
 
-        BuildResponse expectedFinished = BuildResponse.builder()
-                .state(BuildState.FINISHED.getValue())
-                .status(BuildStatus.SUCCESS.getValue())
-                .build();
-        new ModelAssertions(softly).assertThatModels("build.finished", expectedFinished, finishedBuild);
+        Allure.step("Проверка успешного завершения сборки через get", () -> {
+            softly.assertThat(finishedBuild.getState()).as("сборка завершилась")
+                    .isEqualTo(BuildState.FINISHED.getValue());
+            softly.assertThat(finishedBuild.getStatus()).as("статус завершившейся сборки")
+                    .isEqualTo(BuildStatus.SUCCESS.getValue());
+        });
     }
 
     @Test
@@ -113,32 +120,38 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @DisplayName("BLD-03 Сборка с падающим шагом завершается с ошибкой")
     @ResourceLock("teamcity-agents")
     void shouldFinishBuildWithFailure() {
-        // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
-        BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithFailingStep();
-        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        new BuildTypeSteps(adminSpec).addAgentRequirementForAgentName(fixture.buildTypeId(), AgentSteps.BUILD_AGENT_NAME);
+        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки с падающим шагом",
+                () -> buildScenarioSteps.createBuildWithFailingStep()
+        );
 
-        //Шаг 2: подготовка запроса от имени системного администратора
+        RequestSpecification adminSpec = Allure.step("Подготовка запроса администратора и требования к агенту",
+                () -> {
+                    RequestSpecification spec = RequestSpecs.systemAdminSpec();
+                    new BuildTypeSteps(spec).addAgentRequirementForAgentName(
+                            fixture.buildTypeId(), AgentSteps.BUILD_AGENT_NAME);
+                    return spec;
+                }
+        );
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
 
-        // Шаг 3: Сборка отправляется в очередь
-        BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
+        BuildResponse queuedBuild = Allure.step("Отправка сборки в очередь",
+                () -> buildQueueSteps.queueBuild(fixture.buildTypeId())
+        );
 
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+        Allure.step("Проверка, что сборка получила ID", () -> assertNotNull(queuedBuild.getId()));
 
-        // Шаг 4: Ожидание состояния finished (GET-прооверка достигнутого состояния реализована внутри)
-        BuildSteps buildSteps = new BuildSteps(adminSpec);
-        BuildResponse finishedBuild = buildSteps.waitForFinishedState(queuedBuild.getId(), Duration.ofMinutes(2));
+        BuildResponse finishedBuild = Allure.step("Ожидание завершения сборки",
+                () -> new BuildSteps(adminSpec).waitForFinishedState(queuedBuild.getId(), BUILD_FINISH_TIMEOUT)
+        );
 
-        BuildResponse expectedFinished = BuildResponse.builder()
-                .state(BuildState.FINISHED.getValue())
-                .status(BuildStatus.FAILURE.getValue())
-                .build();
-        new ModelAssertions(softly).assertThatModels("build.finished", expectedFinished, finishedBuild);
-        softly.assertThat(finishedBuild.getStatusText()).as("причина ошибки сборки указана в ответе")
-                .matches("(?is).*(exit|fail|error).*");
+        Allure.step("Проверка завершения сборки с ошибкой через get", () -> {
+            softly.assertThat(finishedBuild.getState()).as("сборка завершилась")
+                    .isEqualTo(BuildState.FINISHED.getValue());
+            softly.assertThat(finishedBuild.getStatus()).as("статус завершившейся сборки")
+                    .isEqualTo(BuildStatus.FAILURE.getValue());
+            softly.assertThat(finishedBuild.getStatusText()).as("причина ошибки сборки указана в ответе")
+                    .matches(FAILURE_STATUS_TEXT_PATTERN);
+        });
     }
 
     @Test
@@ -147,32 +160,38 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BLD-04 Поставленную в очередь сборку можно получить по ID")
     void shouldGetQueuedBuildById() {
-        // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
-        BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
+        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
+                () -> buildScenarioSteps.createBuildWithSuccessfulStep()
+        );
 
-        // Шаг 2: Добавить agentRequirement
-        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        BuildTypeSteps buildTypeSteps = new BuildTypeSteps(adminSpec);
-        buildTypeSteps.addAgentRequirementWithUnavailableName(fixture.buildTypeId());
+        RequestSpecification adminSpec = Allure.step("Подготовка запроса администратора и требования к агенту",
+                () -> {
+                    RequestSpecification spec = RequestSpecs.systemAdminSpec();
+                    new BuildTypeSteps(spec).addAgentRequirementWithUnavailableName(fixture.buildTypeId());
+                    return spec;
+                }
+        );
 
-        // Шаг 3: Сборка отправляется в очередь
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
-        BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
 
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+        BuildResponse queuedBuild = Allure.step("Отправка сборки в очередь",
+                () -> buildQueueSteps.queueBuild(fixture.buildTypeId())
+        );
 
-        // Шаг 4: Получение билда из очереди
-        BuildResponse responseFromBuild = buildQueueSteps.getQueuedBuild(queuedBuild.getId());
+        Allure.step("Проверка, что сборка получила ID", () -> assertNotNull(queuedBuild.getId()));
 
-        // Шаг 5: ассерты
-        BuildResponse expected = BuildResponse.builder()
-                .id(queuedBuild.getId())
-                .buildTypeId(fixture.buildTypeId())
-                .state(BuildState.QUEUED.getValue())
-                .build();
-        new ModelAssertions(softly).assertThatModels("build.queueEntry", expected, responseFromBuild);
+        BuildResponse responseFromBuild = Allure.step("Получение сборки из очереди по ID",
+                () -> buildQueueSteps.getQueuedBuild(queuedBuild.getId())
+        );
+
+        Allure.step("Проверка полученной сборки", () -> {
+            softly.assertThat(responseFromBuild.getId()).as("GET вернул ту же сборку, которая была поставлена в очередь")
+                    .isEqualTo(queuedBuild.getId());
+            softly.assertThat(responseFromBuild.getBuildTypeId()).as("сборка принадлежит нужной конфигурации")
+                    .isEqualTo(fixture.buildTypeId());
+            softly.assertThat(responseFromBuild.getState()).as("сборка всё ещё находится в очереди")
+                    .isEqualTo(BuildState.QUEUED.getValue());
+        });
     }
 
     @Test
@@ -181,43 +200,52 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BLD-05 Поставленную в очередь сборку можно отменить")
     void shouldCancelQueuedBuild() {
-        // Шаг 1: Создание тестовой конфигурация сборки (проект + конф сборки + шаг)
-        BuildScenarioSteps.BuildFixture fixture = buildScenarioSteps.createBuildWithSuccessfulStep();
+        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
+                () -> buildScenarioSteps.createBuildWithSuccessfulStep()
+        );
 
-        // Шаг 2: Добавить agentRequirement
-        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        BuildTypeSteps buildTypeSteps = new BuildTypeSteps(adminSpec);
-        buildTypeSteps.addAgentRequirementWithUnavailableName(fixture.buildTypeId());
+        RequestSpecification adminSpec = Allure.step("Подготовка запроса администратора и требования к агенту",
+                () -> {
+                    RequestSpecification spec = RequestSpecs.systemAdminSpec();
+                    new BuildTypeSteps(spec).addAgentRequirementWithUnavailableName(fixture.buildTypeId());
+                    return spec;
+                }
+        );
 
-        // Шаг 3: Сборка отправляется в очередь
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
-        BuildResponse queuedBuild = buildQueueSteps.queueBuild(fixture.buildTypeId());
-        if (queuedBuild.getId() == null) {
-            throw new AssertionError("TeamCity did not return the queued build ID");
-        }
+        BuildResponse queuedBuild = Allure.step("Отправка сборки в очередь",
+                () -> buildQueueSteps.queueBuild(fixture.buildTypeId())
+        );
 
-        // Шаг 4: Отменить билд в очереди
+        Allure.step("Проверка, что сборка получила ID", () -> assertNotNull(queuedBuild.getId()));
+
         BuildCancelRequest cancelRequest = RandomModelGenerator.generate(BuildCancelRequest.class);
-        BuildResponse cancellationResponse = buildQueueSteps.cancelQueuedBuild(queuedBuild.getId(), cancelRequest);
 
-        // Шаг 5: ассерты
+        BuildResponse cancellationResponse = Allure.step("Отмена сборки в очереди",
+                () -> buildQueueSteps.cancelQueuedBuild(queuedBuild.getId(), cancelRequest)
+        );
+
         ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("build.identity", queuedBuild, cancellationResponse);
+        Allure.step("Проверка ответа об отмене", () ->
+                comparison.assertThatModels("build.identity", queuedBuild, cancellationResponse)
+        );
 
-        // Шаг 6: GET-проверка сохранённого состояния и удаления из очереди
-        BuildResponse canceledBuild = new BuildSteps(adminSpec).getBuildWithCancellationInfo(queuedBuild.getId());
+        BuildResponse canceledBuild = Allure.step("Получение сохранённой отменённой сборки через get",
+                () -> new BuildSteps(adminSpec).getBuildWithCancellationInfo(queuedBuild.getId())
+        );
 
-        BuildResponse expectedCanceled = BuildResponse.builder()
-                .state(BuildState.FINISHED.getValue())
-                .status(BuildStatus.UNKNOWN.getValue())
-                .build();
-        comparison.assertThatModels("build.finished", expectedCanceled, canceledBuild);
-        comparison.assertThatModels("build.cancelComment", cancelRequest, canceledBuild);
+        Allure.step("Проверка состояния отменённой сборки и удаления из очереди", () -> {
+            softly.assertThat(canceledBuild.getState()).as("отменённая сборка завершена")
+                    .isEqualTo(BuildState.FINISHED.getValue());
+            softly.assertThat(canceledBuild.getStatus()).as("статус отменённой сборки")
+                    .isEqualTo(BuildStatus.UNKNOWN.getValue());
+            comparison.assertThatModels("build.cancelComment", cancelRequest, canceledBuild);
 
-        BuildsResponse queuedBuilds = buildQueueSteps.getQueuedBuilds();
-        List<BuildResponse> buildsInQueue = queuedBuilds.getBuild() == null ? List.of() : queuedBuilds.getBuild();
-        softly.assertThat(buildsInQueue).as("отменённой сборки больше нет в очереди")
-                .noneMatch(build -> queuedBuild.getId().equals(build.getId()));
+            BuildsResponse queuedBuilds = buildQueueSteps.getQueuedBuilds();
+            List<BuildResponse> buildsInQueue = queuedBuilds.getBuild() == null ? List.of() : queuedBuilds.getBuild();
+            softly.assertThat(buildsInQueue).as("отменённой сборки больше нет в очереди")
+                    .noneMatch(build -> queuedBuild.getId().equals(build.getId()));
+        });
     }
 
     @Test
@@ -226,19 +254,20 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BLD-08 Нельзя поставить в очередь несуществующую конфигурацию")
     void shouldRejectQueueingBuildForMissingConfiguration() {
-        // Шаг 1: Генерация несуществующей конфигурации
-        String missingBuildTypeId = UUID.randomUUID().toString();
+        String missingBuildTypeId = Allure.step("Генерация ID несуществующей конфигурации",
+                () -> UUID.randomUUID().toString()
+        );
         BuildQueueSteps buildQueueSteps = new BuildQueueSteps(RequestSpecs.systemAdminSpec());
 
-        // Шаг 2: Попытка поставить в очередь возвращает 404
-        buildQueueSteps.queueBuildExpectingNotFound(missingBuildTypeId);
+        Allure.step("Попытка поставить в очередь несуществующую конфигурацию (ожидается 404)",
+                () -> buildQueueSteps.queueBuildExpectingNotFound(missingBuildTypeId)
+        );
 
-        // Шаг 3: Проверка через get
-        BuildsResponse queuedBuilds = buildQueueSteps.getQueuedBuilds();
-        List<BuildResponse> buildsInQueue = queuedBuilds.getBuild() == null ? List.of() : queuedBuilds.getBuild();
-
-        softly.assertThat(buildsInQueue).as("несуществующая конфигурация не появилась в очереди")
-                .noneMatch(build -> missingBuildTypeId.equals(build.getBuildTypeId()));
+        Allure.step("Проверка get, что несуществующая конфигурация не попала в очередь", () -> {
+            BuildsResponse queuedBuilds = buildQueueSteps.getQueuedBuilds();
+            List<BuildResponse> buildsInQueue = queuedBuilds.getBuild() == null ? List.of() : queuedBuilds.getBuild();
+            softly.assertThat(buildsInQueue).as("несуществующая конфигурация не появилась в очереди")
+                    .noneMatch(build -> missingBuildTypeId.equals(build.getBuildTypeId()));
+        });
     }
-
 }

@@ -17,6 +17,8 @@ public enum PathParam {
     PROJECT_LOCATOR("projectLocator"),
     VCS_ROOT_LOCATOR("vcsRootLocator"),
     BT_LOCATOR("btLocator"),
+    BUILD_LOCATOR("buildLocator"),
+    QUEUED_BUILD_LOCATOR("queuedBuildLocator"),
     POOL_LOCATOR("poolLocator");
 
     private final String value;
