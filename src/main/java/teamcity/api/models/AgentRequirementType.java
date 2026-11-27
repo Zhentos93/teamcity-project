@@ -1,6 +1,11 @@
 package teamcity.api.models;
 
-/** Тип требования к агенту. Остальные значения (exists, contains ...) добавляются по мере появления тестов. */
+import lombok.Getter;
+
+/**
+ * Тип требования к агенту. Остальные значения (exists, contains ...) добавляются по мере появления тестов.
+ */
+@Getter
 public enum AgentRequirementType {
     EQUALS("equals");
 
@@ -8,9 +13,5 @@ public enum AgentRequirementType {
 
     AgentRequirementType(String value) {
         this.value = value;
-    }
-
-    public String getValue() {
-        return value;
     }
 }

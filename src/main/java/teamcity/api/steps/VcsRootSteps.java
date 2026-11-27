@@ -9,15 +9,22 @@ import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.requesters.ValidatedGetAllRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.requests.skeleton.PathParam;
+import teamcity.api.requests.skeleton.QueryParam;
 import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.storage.TestDataStorage;
 
 import java.util.List;
-import java.util.Map;
+import java.util.UUID;
 
 public class VcsRootSteps {
     public static final String GIT_VCS_NAME = "jetbrains.git";
     private static final String ANONYMOUS_GIT_AUTH = "ANONYMOUS";
+    private static final String ROOT_ID_PREFIX = "_GitRoot_";
+    private static final String PRIMARY_ENTRY_ID = "PRIMARY";
+    private static final String CREATED_ROOT_FIELDS = "id,name,vcsName,href";
+    private static final String ROOT_DETAILS_FIELDS = "id,project(id),properties(property(name,value))";
+    private static final String ATTACHMENT_FIELDS = "id,vcs-root(id)";
+    private static final String ATTACHED_ROOTS_FIELDS = "vcs-root-entry(vcs-root(id))";
     private static final Logger LOGGER = LoggerFactory.getLogger(VcsRootSteps.class);
 
     private final RequestSpecification userSpecification;
@@ -27,7 +34,7 @@ public class VcsRootSteps {
     }
 
     public VcsRootResponse createGitRoot(String projectId, String name, String repositoryUrl, String branch) {
-        String rootId = projectId + "_GitRoot";
+        String rootId = projectId + ROOT_ID_PREFIX + UUID.randomUUID().toString().replace("-", "");
         LOGGER.info("[VCS] Creating Git VCS root: id='{}', projectId='{}', branch='{}'", rootId, projectId, branch);
 
         CreateVcsRootRequest request = CreateVcsRootRequest.builder()
@@ -44,12 +51,11 @@ public class VcsRootSteps {
                 .build();
 
         VcsRootResponse root = new ValidatedCrudRequester<VcsRootResponse>(
-                withFields("id,name,vcsName,href"), Endpoint.VCS_ROOTS, ResponseSpecs.okJson())
+                withFields(CREATED_ROOT_FIELDS), Endpoint.VCS_ROOTS, ResponseSpecs.okJson())
                 .post(request);
 
-        TestDataStorage.registerDeletion("VCS root " + rootId, Endpoint.VCS_ROOT, Map.of(
-                PathParam.VCS_ROOT_LOCATOR.getValue(), Locator.ID.of(rootId))
-        );
+        TestDataStorage.registerDeletion("VCS root " + rootId, Endpoint.VCS_ROOT,
+                PathParam.VCS_ROOT_LOCATOR.of(Locator.ID.of(rootId)));
 
         LOGGER.info("[VCS] Git VCS root created: name='{}', id='{}'", root.getName(), root.getId());
         return root;
@@ -58,17 +64,17 @@ public class VcsRootSteps {
     public VcsRootResponse getById(String rootId) {
         LOGGER.info("[VCS] Getting VCS root by id: {}", rootId);
         return new ValidatedCrudRequester<VcsRootResponse>(
-                withFields("id,project(id),properties(property(name,value))"), Endpoint.VCS_ROOT, ResponseSpecs.okJson())
-                .get(Map.of(PathParam.VCS_ROOT_LOCATOR.getValue(), Locator.ID.of(rootId)));
+                withFields(ROOT_DETAILS_FIELDS), Endpoint.VCS_ROOT, ResponseSpecs.okJson())
+                .get(PathParam.VCS_ROOT_LOCATOR.of(Locator.ID.of(rootId)));
     }
 
     public VcsRootEntry attachToBuildType(String buildTypeId, String rootId) {
         LOGGER.info("[VCS] Attaching VCS root '{}' to build configuration '{}'", rootId, buildTypeId);
-        VcsRootEntry request = new VcsRootEntry("PRIMARY", new VcsRootEntry.VcsRootRef(rootId));
+        VcsRootEntry request = new VcsRootEntry(PRIMARY_ENTRY_ID, new VcsRootEntry.VcsRootRef(rootId));
 
         VcsRootEntry entry = new ValidatedCrudRequester<VcsRootEntry>(
-                withFields("id,vcs-root(id)"), Endpoint.BUILD_TYPE_VCS_ROOT_ENTRY, ResponseSpecs.okJson())
-                .post(Map.of(PathParam.BT_LOCATOR.getValue(), Locator.ID.of(buildTypeId)), request);
+                withFields(ATTACHMENT_FIELDS), Endpoint.BUILD_TYPE_VCS_ROOT_ENTRY, ResponseSpecs.okJson())
+                .post(PathParam.BT_LOCATOR.of(Locator.ID.of(buildTypeId)), request);
 
         LOGGER.info("[VCS] VCS root attachment created: entryId='{}', buildTypeId='{}'", entry.getId(), buildTypeId);
         return entry;
@@ -77,14 +83,14 @@ public class VcsRootSteps {
     public VcsRootEntriesResponse getBuildTypeVcsRoots(String buildTypeId) {
         LOGGER.info("[VCS] Getting VCS roots for build configuration: {}", buildTypeId);
         return new ValidatedGetAllRequester<VcsRootEntriesResponse>(
-                withFields("vcs-root-entry(vcs-root(id))"), Endpoint.BUILD_TYPE_VCS_ROOT_ENTRIES, ResponseSpecs.okJson())
-                .getAll(Map.of(PathParam.BT_LOCATOR.getValue(), Locator.ID.of(buildTypeId)));
+                withFields(ATTACHED_ROOTS_FIELDS), Endpoint.BUILD_TYPE_VCS_ROOT_ENTRIES, ResponseSpecs.okJson())
+                .getAll(PathParam.BT_LOCATOR.of(Locator.ID.of(buildTypeId)));
     }
 
     private RequestSpecification withFields(String fields) {
         return new RequestSpecBuilder()
                 .addRequestSpecification(userSpecification)
-                .addQueryParam("fields", fields)
+                .addQueryParam(QueryParam.FIELDS.getValue(), fields)
                 .build();
     }
 }

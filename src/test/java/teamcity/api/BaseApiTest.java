@@ -4,10 +4,10 @@ import org.assertj.core.api.SoftAssertions;
 import org.assertj.core.api.junit.jupiter.InjectSoftAssertions;
 import org.assertj.core.api.junit.jupiter.SoftAssertionsExtension;
 import org.junit.jupiter.api.extension.ExtendWith;
+import teamcity.api.extensions.TestDataCleanupExtension;
 import teamcity.api.steps.AdminSteps;
 import teamcity.api.steps.AgentPoolSteps;
 import teamcity.api.steps.BuildScenarioSteps;
-import teamcity.api.extensions.TestDataCleanupExtension;
 
 /**
  * Базовый класс API-тестов.

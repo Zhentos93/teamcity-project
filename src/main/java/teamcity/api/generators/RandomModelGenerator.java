@@ -19,10 +19,6 @@ public final class RandomModelGenerator {
     private RandomModelGenerator() {
     }
 
-    public static long seed() {
-        return SEED;
-    }
-
     public static <T> T generate(Class<T> modelClass) {
         try {
             T instance = modelClass.getDeclaredConstructor().newInstance();

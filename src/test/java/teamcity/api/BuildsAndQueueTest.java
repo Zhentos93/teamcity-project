@@ -28,6 +28,7 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @BeforeEach
     void prepareAgentWhenRequired(TestInfo testInfo) {
         if (testInfo.getTags().contains(REQUIRES_READY_AGENT)) {
+            agentSteps.registerAgentStateRestore(AgentSteps.BUILD_AGENT_NAME);
             agentSteps.getReadyAgent();
         }
     }
@@ -38,12 +39,13 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BLD-01 Администратор может поставить сборку в очередь")
     void shouldQueueBuild() {
-        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
-                () -> buildScenarioSteps.createBuildWithSuccessfulStep()
+        BuildScenarioSteps.BuildFixture fixture = Allure.step(
+                "Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
+                buildScenarioSteps::createBuildWithSuccessfulStep
         );
 
-        RequestSpecification adminSpec = Allure.step("Подготовка запроса системного администратора и требования к агенту",
-                () -> {
+        RequestSpecification adminSpec = Allure.step(
+                "Подготовка запроса системного администратора и требования к агенту", () -> {
                     RequestSpecification spec = RequestSpecs.systemAdminSpec();
                     new BuildTypeSteps(spec).addAgentRequirementWithUnavailableName(fixture.buildTypeId());
                     return spec;
@@ -67,8 +69,8 @@ public class BuildsAndQueueTest extends BaseApiTest {
             BuildResponse storedBuild = new BuildSteps(adminSpec).getBuild(queuedBuild.getId());
             softly.assertThat(storedBuild.getId()).as("GET вернул поставленную в очередь сборку")
                     .isEqualTo(queuedBuild.getId());
-            softly.assertThat(storedBuild.getBuildTypeId()).as("сохранённая сборка привязана к нужной конфигурации")
-                    .isEqualTo(fixture.buildTypeId());
+            softly.assertThat(storedBuild.getBuildTypeId()).as(
+                    "сохранённая сборка привязана к нужной конфигурации").isEqualTo(fixture.buildTypeId());
         });
     }
 
@@ -80,8 +82,9 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @DisplayName("BLD-02 Сборка успешно завершается")
     @ResourceLock("teamcity-agents")
     void shouldFinishBuildSuccessfully() {
-        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки (проект, конфигурация и успешный шаг)",
-                () -> buildScenarioSteps.createBuildWithSuccessfulStep()
+        BuildScenarioSteps.BuildFixture fixture = Allure.step(
+                "Создание тестовой конфигурации сборки (проект, конфигурация и успешный шаг)",
+                buildScenarioSteps::createBuildWithSuccessfulStep
         );
 
         RequestSpecification adminSpec = Allure.step("Подготовка запроса администратора и требования к агенту",
@@ -120,8 +123,9 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @DisplayName("BLD-03 Сборка с падающим шагом завершается с ошибкой")
     @ResourceLock("teamcity-agents")
     void shouldFinishBuildWithFailure() {
-        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки с падающим шагом",
-                () -> buildScenarioSteps.createBuildWithFailingStep()
+        BuildScenarioSteps.BuildFixture fixture = Allure.step(
+                "Создание тестовой конфигурации сборки с падающим шагом",
+                buildScenarioSteps::createBuildWithFailingStep
         );
 
         RequestSpecification adminSpec = Allure.step("Подготовка запроса администратора и требования к агенту",
@@ -160,8 +164,9 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BLD-04 Поставленную в очередь сборку можно получить по ID")
     void shouldGetQueuedBuildById() {
-        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
-                () -> buildScenarioSteps.createBuildWithSuccessfulStep()
+        BuildScenarioSteps.BuildFixture fixture = Allure.step(
+                "Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
+                buildScenarioSteps::createBuildWithSuccessfulStep
         );
 
         RequestSpecification adminSpec = Allure.step("Подготовка запроса администратора и требования к агенту",
@@ -185,7 +190,8 @@ public class BuildsAndQueueTest extends BaseApiTest {
         );
 
         Allure.step("Проверка полученной сборки", () -> {
-            softly.assertThat(responseFromBuild.getId()).as("GET вернул ту же сборку, которая была поставлена в очередь")
+            softly.assertThat(responseFromBuild.getId()).as(
+                            "GET вернул ту же сборку, которая была поставлена в очередь")
                     .isEqualTo(queuedBuild.getId());
             softly.assertThat(responseFromBuild.getBuildTypeId()).as("сборка принадлежит нужной конфигурации")
                     .isEqualTo(fixture.buildTypeId());
@@ -200,8 +206,9 @@ public class BuildsAndQueueTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("BLD-05 Поставленную в очередь сборку можно отменить")
     void shouldCancelQueuedBuild() {
-        BuildScenarioSteps.BuildFixture fixture = Allure.step("Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
-                () -> buildScenarioSteps.createBuildWithSuccessfulStep()
+        BuildScenarioSteps.BuildFixture fixture = Allure.step(
+                "Создание тестовой конфигурации сборки (проект, конфигурация и шаг)",
+                buildScenarioSteps::createBuildWithSuccessfulStep
         );
 
         RequestSpecification adminSpec = Allure.step("Подготовка запроса администратора и требования к агенту",

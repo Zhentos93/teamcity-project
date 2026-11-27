@@ -1,21 +1,12 @@
 package teamcity.api.extensions;
 
 import io.restassured.specification.RequestSpecification;
-import org.junit.jupiter.api.extension.BeforeEachCallback;
-import org.junit.jupiter.api.extension.ExtensionConfigurationException;
-import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.*;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
-import org.junit.jupiter.api.extension.ParameterContext;
-import org.junit.jupiter.api.extension.ParameterResolver;
 import teamcity.api.annotations.WithBuildType;
 import teamcity.api.annotations.WithProject;
 import teamcity.api.generators.RandomModelGenerator;
-import teamcity.api.models.BuildTypeResponse;
-import teamcity.api.models.CreateBuildTypeRequest;
-import teamcity.api.models.CreateProjectRequest;
-import teamcity.api.models.CreateUserRequest;
-import teamcity.api.models.ProjectResponse;
-import teamcity.api.models.Role;
+import teamcity.api.models.*;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.AdminSteps;
 import teamcity.api.steps.BuildTypeSteps;
@@ -30,7 +21,7 @@ import teamcity.api.steps.ProjectSteps;
  */
 public class PreconditionsExtension implements BeforeEachCallback, ParameterResolver {
     private static final Namespace NAMESPACE = Namespace.create(PreconditionsExtension.class);
-    private static final String ROOT_SCOPE = "p:_Root";
+    private static final String ROOT_SCOPE = Locator.PROJECT.of(ProjectIds.ROOT_PROJECT_ID);
 
     @Override
     public void beforeEach(ExtensionContext context) {
@@ -38,7 +29,8 @@ public class PreconditionsExtension implements BeforeEachCallback, ParameterReso
         WithBuildType withBuildType = context.getRequiredTestMethod().getAnnotation(WithBuildType.class);
 
         if (withBuildType != null && withProject == null) {
-            throw new ExtensionConfigurationException("@WithBuildType требует @WithProject: нужен проект для билд конфигурации");
+            throw new ExtensionConfigurationException(
+                    "@WithBuildType требует @WithProject: нужен проект для билд конфигурации");
         }
 
         ProjectResponse project = null;
