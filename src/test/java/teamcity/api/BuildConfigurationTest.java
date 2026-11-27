@@ -33,19 +33,16 @@ public class BuildConfigurationTest extends BaseApiTest {
         BuildTypeResponse createdBuildConfiguration =
                 buildTypeSteps.createBuildConfiguration(createdProject.getId(), buildTypeRequest);
 
-        BuildTypeResponse expected = BuildTypeResponse.builder()
-                .id(createdBuildConfiguration.getId())
-                .name(buildTypeRequest.getName())
-                .projectId(createdProject.getId())
-                .projectName(createdProject.getName())
-                .build();
         softly.assertThat(createdBuildConfiguration.getId()).as("id билд конфигурации").isNotBlank();
         ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("buildType.created", expected, createdBuildConfiguration);
+        // ответ на создание: то, что отправили, и проект из предусловия
+        comparison.assertThatModels("buildType.created", buildTypeRequest, createdBuildConfiguration);
+        comparison.assertThatModels("buildType.project", createdProject, createdBuildConfiguration);
 
+        // сохранённое на сервере совпадает с ответом на создание
         BuildTypeResponse fromServer =
                 buildTypeSteps.getBuildConfigurationByBuildTypeId(createdBuildConfiguration.getId());
-        comparison.assertThatModels("buildType.saved", expected, fromServer);
+        comparison.assertThatModels("buildType.saved", createdBuildConfiguration, fromServer);
     }
 
     @Test
@@ -64,9 +61,7 @@ public class BuildConfigurationTest extends BaseApiTest {
         );
 
         softly.assertThat(created.getId()).as("Generated step id").isNotBlank();
-        CreateBuildStepRequest expected = CreateBuildStepRequest.builder().type(BuildStepType.MAVEN).build();
-        ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("buildStep.created", expected, created);
+        softly.assertThat(created.getType()).as("тип шага").isEqualTo(BuildStepType.MAVEN);
         softly.assertThat(created.getProperties().getProperty())
                 .filteredOn(p -> StepProperty.GOALS.getKey().equals(p.getName()))
                 .extracting(Property::getValue)
@@ -74,7 +69,13 @@ public class BuildConfigurationTest extends BaseApiTest {
 
         BuildStepsResponse steps = buildTypeSteps.getSteps(createdBuildConfiguration.getId());
 
-        comparison.assertThatModels("buildStep.saved", BuildStepsResponse.builder().count(1).build(), steps);
-        softly.assertThat(steps.getStep()).extracting(BuildStepResponse::getId).contains(created.getId());
+        softly.assertThat(steps.getCount()).as("количество шагов").isEqualTo(1);
+
+        // сохранённый на сервере шаг совпадает с ответом на создание
+        BuildStepResponse fromServer = steps.getStep().stream()
+                .filter(step -> created.getId().equals(step.getId()))
+                .findFirst()
+                .orElse(null);
+        new ModelAssertions(softly).assertThatModels("buildStep.saved", created, fromServer);
     }
 }
