@@ -6,7 +6,8 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum QueryParam {
-    FIELDS("fields");
+    FIELDS("fields"),
+    LOCATOR("locator");
 
     private final String value;
 }

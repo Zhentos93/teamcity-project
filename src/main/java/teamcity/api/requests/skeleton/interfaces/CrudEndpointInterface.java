@@ -11,9 +11,7 @@ public interface CrudEndpointInterface {
 
     Object get(Map<String, ?> pathParameters);
 
-    Object get(
-            Map<String, ?> pathParameters,
-            Map<String, ?> queryParameters);
+    Object get(Map<String, ?> pathParameters, Map<String, ?> queryParameters);
 
     Object put(BaseModel model);
 

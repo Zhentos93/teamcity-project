@@ -1,6 +1,11 @@
 package teamcity.api.models;
 
-/** Готовые скрипты для шага Command Line. */
+import lombok.Getter;
+
+/**
+ * Готовые скрипты для шага Command Line.
+ */
+@Getter
 public enum CommandLineScript {
     SUCCESS("echo hello"),
     FAILURE("exit 1");
@@ -9,9 +14,5 @@ public enum CommandLineScript {
 
     CommandLineScript(String content) {
         this.content = content;
-    }
-
-    public String getContent() {
-        return content;
     }
 }

@@ -2,14 +2,7 @@ package teamcity.api.steps;
 
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
-import teamcity.api.models.BuildCancelRequest;
-import teamcity.api.models.BuildFieldSet;
-import teamcity.api.models.BuildQueueRequest;
-import teamcity.api.models.BuildResponse;
-import teamcity.api.models.BuildState;
-import teamcity.api.models.BuildType;
-import teamcity.api.models.BuildsResponse;
-import teamcity.api.models.Locator;
+import teamcity.api.models.*;
 import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -40,7 +33,9 @@ public class BuildQueueSteps {
         return queuedBuild;
     }
 
-    /** Queues a build using the supplied response specification; used by permission tests. */
+    /**
+     * Queues a build using the supplied response specification; used by permission tests.
+     */
     public void queueBuild(String buildTypeId, ResponseSpecification responseSpecification) {
         var response = new CrudRequester(userSpecification, Endpoint.BUILD_QUEUE, responseSpecification)
                 .post(buildQueueRequest(buildTypeId));

@@ -1,6 +1,8 @@
 package teamcity.api.models;
 
-/** Ключи свойств внутри требования к агенту. */
+/**
+ * Ключи свойств внутри требования к агенту.
+ */
 public enum RequirementProperty {
     PROPERTY_NAME("property-name"),
     PROPERTY_VALUE("property-value");

@@ -36,5 +36,8 @@ coverage/
 
 # TeamCity local runtime data (never commit)
 /teamcity/
+/infra/data_dir/
+/infra/teamcity-server-logs/
+/infra/agents/
 
 /src/test/resources/config.properties

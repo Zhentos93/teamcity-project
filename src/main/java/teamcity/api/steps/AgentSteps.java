@@ -9,6 +9,7 @@ import teamcity.api.requests.requesters.CrudRequester;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.requests.skeleton.PathParam;
+import teamcity.api.requests.skeleton.QueryParam;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.storage.TestDataStorage;
@@ -26,8 +27,6 @@ public class AgentSteps {
     private static final long POLL_INTERVAL_MILLIS = 2_000L;
     private static final int CONNECT_TIMEOUT_SECONDS = 90;
 
-    private static final String LOCATOR_QUERY_PARAM = "locator";
-    private static final String FIELDS_QUERY_PARAM = "fields";
     private static final String READY_AGENT_FILTER = "connected:true,authorized:true,enabled:true";
     private static final String READY_AGENT_FIELDS = "agent(id,name,connected,authorized,enabled)";
     private static final String COMPATIBLE_BUILD_TYPE_FIELDS = "buildType(id)";
@@ -75,8 +74,8 @@ public class AgentSteps {
         AgentListResponse response = new ValidatedCrudRequester<AgentListResponse>(
                 adminSpecification, Endpoint.AGENTS, ResponseSpecs.okJson())
                 .get(Map.of(), Map.of(
-                        LOCATOR_QUERY_PARAM, READY_AGENT_FILTER,
-                        FIELDS_QUERY_PARAM, READY_AGENT_FIELDS));
+                        QueryParam.LOCATOR.getValue(), READY_AGENT_FILTER,
+                        QueryParam.FIELDS.getValue(), READY_AGENT_FIELDS));
 
         return response.getAgent() == null ? List.of() : response.getAgent();
     }
@@ -87,7 +86,7 @@ public class AgentSteps {
         CompatibleBuildTypesResponse response = new ValidatedCrudRequester<CompatibleBuildTypesResponse>(
                 adminSpecification, Endpoint.AGENT_COMPATIBLE_BUILD_TYPES, ResponseSpecs.okJson())
                 .get(agentParams(agentName),
-                        Map.of(FIELDS_QUERY_PARAM, COMPATIBLE_BUILD_TYPE_FIELDS));
+                        Map.of(QueryParam.FIELDS.getValue(), COMPATIBLE_BUILD_TYPE_FIELDS));
         if (response.getBuildType() == null) {
             return List.of();
         }
@@ -103,7 +102,7 @@ public class AgentSteps {
             if (getCompatibleBuildTypeIds(agentName).contains(buildTypeId)) {
                 return true;
             }
-            sleep(POLL_INTERVAL_MILLIS, "compatible build type");
+            sleep("compatible build type");
         }
         return false;
     }
@@ -113,7 +112,7 @@ public class AgentSteps {
         LOGGER.info("[AGT-01] Preparing build agent: {}", BUILD_AGENT_NAME);
         setAuthorized(BUILD_AGENT_NAME, true);
         setEnabled(BUILD_AGENT_NAME, true);
-        waitUntilConnected(BUILD_AGENT_NAME);
+        waitUntilConnected();
         return getAgent(BUILD_AGENT_NAME);
     }
 
@@ -124,21 +123,21 @@ public class AgentSteps {
                 .put(agentParams(agentName), new AgentStatus(authorized));
     }
 
-    private void waitUntilConnected(String agentName) {
+    private void waitUntilConnected() {
         long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(CONNECT_TIMEOUT_SECONDS);
         while (System.currentTimeMillis() < deadline) {
-            if (Boolean.TRUE.equals(getAgent(agentName).getConnected())) {
+            if (Boolean.TRUE.equals(getAgent(AgentSteps.BUILD_AGENT_NAME).getConnected())) {
                 return;
             }
-            sleep(POLL_INTERVAL_MILLIS, "agent " + agentName);
+            sleep("agent " + AgentSteps.BUILD_AGENT_NAME);
         }
-        throw new IllegalStateException("Agent " + agentName + " is not connected after "
+        throw new IllegalStateException("Agent " + AgentSteps.BUILD_AGENT_NAME + " is not connected after "
                 + CONNECT_TIMEOUT_SECONDS + " seconds");
     }
 
-    private void sleep(long millis, String waitingFor) {
+    private void sleep(String waitingFor) {
         try {
-            Thread.sleep(millis);
+            Thread.sleep(AgentSteps.POLL_INTERVAL_MILLIS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting for " + waitingFor, e);
@@ -170,5 +169,4 @@ public class AgentSteps {
             setEnabled(agentName, initiallyEnabled);
         });
     }
-
 }
