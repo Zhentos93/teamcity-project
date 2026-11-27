@@ -1,0 +1,32 @@
+# Copy .env.example to .env and set TEAMCITY_VERSION before starting the services.
+
+services:
+  teamcity:
+    image: jetbrains/teamcity-server:${TEAMCITY_VERSION}
+    ports:
+      - "8112:8111"
+    volumes:
+      - ./data_dir:/data/teamcity_server/datadir
+      - ./teamcity-server-logs:/opt/teamcity/logs
+
+  teamcity-agent-1:
+    image: jetbrains/teamcity-agent:${TEAMCITY_VERSION}-linux-sudo
+    user: "0"
+    privileged: true
+    volumes:
+      - ./agents/agent-1/conf:/data/teamcity_agent/conf
+    environment:
+      AGENT_NAME: agent-1
+      DOCKER_IN_DOCKER: start
+      SERVER_URL: http://teamcity:8111
+
+  teamcity-agent-2:
+    image: jetbrains/teamcity-agent:${TEAMCITY_VERSION}-linux-sudo
+    user: "0"
+    privileged: true
+    volumes:
+      - ./agents/agent-2/conf:/data/teamcity_agent/conf
+    environment:
+      AGENT_NAME: agent-2
+      DOCKER_IN_DOCKER: start
+      SERVER_URL: http://teamcity:8111
