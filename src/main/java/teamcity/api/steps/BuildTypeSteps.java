@@ -1,0 +1,112 @@
+package teamcity.api.steps;
+
+import io.restassured.specification.RequestSpecification;
+import teamcity.api.models.*;
+import teamcity.api.requests.requesters.ValidatedCrudRequester;
+import teamcity.api.requests.requesters.ValidatedGetAllRequester;
+import teamcity.api.requests.skeleton.Endpoint;
+import teamcity.api.requests.skeleton.PathParam;
+import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.storage.TestDataStorage;
+
+import java.util.List;
+import java.util.UUID;
+
+public class BuildTypeSteps {
+
+    private final RequestSpecification userSpecification;
+
+    public BuildTypeSteps(RequestSpecification userSpecification) {
+        this.userSpecification = userSpecification;
+    }
+
+    // создание Build Configuration
+    public BuildTypeResponse createBuildConfiguration(String projectId, CreateBuildTypeRequest buildType) {
+
+        BuildTypeResponse createdBuildType = new ValidatedCrudRequester<BuildTypeResponse>(
+                userSpecification, Endpoint.PROJECT_BUILD_TYPES, ResponseSpecs.okJson())
+                .post(PathParam.PROJECT_LOCATOR.of(Locator.ID.of(projectId)), buildType);
+
+        // билд конфигурацию удалит системный админ после теста
+        // (если её проект удалится раньше, будет 404 — это нормально)
+        TestDataStorage.registerDeletion(
+                "build type " + createdBuildType.getId(),
+                Endpoint.BUILD_TYPE,
+                PathParam.BT_LOCATOR.of(Locator.ID.of(createdBuildType.getId()))
+        );
+
+        return createdBuildType;
+    }
+
+    // запросить билд конфиг по id и убедиться, что ответ 200
+    public BuildTypeResponse getBuildConfigurationByBuildTypeId(String buildTypeId) {
+        BuildTypeResponse foundBuildTypeByBuildTypeId = new ValidatedCrudRequester<BuildTypeResponse>(
+                userSpecification, Endpoint.BUILD_TYPE, ResponseSpecs.okJson())
+                .get(PathParam.BT_LOCATOR.of(Locator.ID.of(buildTypeId)));
+        return foundBuildTypeByBuildTypeId;
+    }
+
+    // базовый: тип и проперти приходят снаружи
+    public BuildStepResponse createBuildStep(BuildStepType type, String buildTypeId, List<Property> properties) {
+        CreateBuildStepRequest step = CreateBuildStepRequest.builder()
+                .type(type)
+                .properties(PropertiesDto.builder()
+                        .property(properties)
+                        .build())
+                .build();
+
+        return new ValidatedCrudRequester<BuildStepResponse>(
+                userSpecification, Endpoint.BUILD_TYPE_STEPS, ResponseSpecs.okJson())
+                .post(PathParam.BT_LOCATOR.of(Locator.ID.of(buildTypeId)), step);
+    }
+
+    public BuildStepResponse createSuccessfulCommandLineStep(String buildTypeId) {
+        return createCommandLineStep(buildTypeId, CommandLineScript.SUCCESS);
+    }
+
+    // падающий шаг: сборка с ним завершится FAILURE
+    public BuildStepResponse createFailedBuildStep(String buildTypeId) {
+        return createCommandLineStep(buildTypeId, CommandLineScript.FAILURE);
+    }
+
+    // общая часть шагов Command Line: отличаются только скриптом
+    private BuildStepResponse createCommandLineStep(String buildTypeId, CommandLineScript script) {
+        return createBuildStep(BuildStepType.COMMAND_LINE, buildTypeId, List.of(
+                StepProperty.USE_CUSTOM_SCRIPT.with(Boolean.TRUE.toString()),
+                StepProperty.SCRIPT_CONTENT.with(script.getContent())));
+    }
+
+    // получить все шаги билд-конфигурации
+    public BuildStepsResponse getSteps(String buildTypeId) {
+        return new ValidatedGetAllRequester<BuildStepsResponse>(
+                userSpecification, Endpoint.BUILD_TYPE_STEPS_LIST, ResponseSpecs.okJson())
+                .getAll(PathParam.BT_LOCATOR.of(Locator.ID.of(buildTypeId)));
+    }
+
+    // добавление agent requirement к build configuration
+    public AgentRequirementResponse addAgentRequirement(String buildTypeId, AgentRequirementRequest requirement) {
+        return new ValidatedCrudRequester<AgentRequirementResponse>(
+                userSpecification, Endpoint.AGENT_REQUIREMENTS, ResponseSpecs.okJson())
+                .post(PathParam.BT_LOCATOR.of(Locator.ID.of(buildTypeId)), requirement);
+    }
+
+    // требование «имя агента равно agentName»
+    public AgentRequirementResponse addAgentRequirementForAgentName(String buildTypeId, String agentName) {
+        AgentRequirementRequest requirement = AgentRequirementRequest.builder()
+                .type(AgentRequirementType.EQUALS.getValue())
+                .properties(PropertiesDto.builder()
+                        .property(List.of(
+                                RequirementProperty.PROPERTY_NAME.with(AgentParameter.AGENT_NAME.getKey()),
+                                RequirementProperty.PROPERTY_VALUE.with(agentName)))
+                        .build())
+                .build();
+
+        return addAgentRequirement(buildTypeId, requirement);
+    }
+
+    // требование к агенту, которого не существует: ни один агент не подойдёт
+    public AgentRequirementResponse addAgentRequirementWithUnavailableName(String buildTypeId) {
+        String agentName = UUID.randomUUID().toString();
+        return addAgentRequirementForAgentName(buildTypeId, agentName);
+    }
+}
