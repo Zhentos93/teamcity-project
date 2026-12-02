@@ -9,20 +9,44 @@ import java.time.Duration;
 import static com.codeborne.selenide.Selenide.$;
 
 public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
-    private final SelenideElement runBuildButton = $("[data-test='run-build']");
+
+    private final SelenideElement pageTitle = $("[class*='BuildTypePageHeader-module__heading']");
+    private final SelenideElement runButton = $("[data-test='run-build']");
+    private final SelenideElement editSettingsLink = $("a[href*='/admin/editBuild.html']");
     private final SelenideElement pageContent = $("body");
+
+    @Override
+    public String url() {
+        return "/buildConfiguration/";
+    }
 
     public BuildConfigurationPage open(String buildTypeId) {
         return Selenide.open(url() + buildTypeId, BuildConfigurationPage.class);
     }
 
     @Override
-    String url() {
-        return "/buildConfiguration/";
+    public BuildConfigurationPage checkItIsCorrectPage() {
+        pageTitle.shouldBe(Condition.visible);
+        return this;
+    }
+
+    public BuildConfigurationPage checkBuildTypeNameIs(String name) {
+        pageTitle.shouldHave(Condition.text(name));
+        return this;
+    }
+
+    public BuildConfigurationPage checkRunButtonIsNotShown() {
+        runButton.shouldNotBe(Condition.visible);
+        return this;
+    }
+
+    public BuildConfigurationPage checkEditSettingsIsNotShown() {
+        editSettingsLink.shouldNotBe(Condition.visible);
+        return this;
     }
 
     public BuildConfigurationPage runBuild() {
-        runBuildButton.click();
+        runButton.click();
         return this;
     }
 

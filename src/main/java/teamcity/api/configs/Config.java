@@ -11,14 +11,12 @@ public final class Config {
     private Config() {
     }
 
-    public static String apiBaseUrl() {
-        String baseUrl = required("teamcity.baseUrl");
-
-        return removeTrailingSlash(baseUrl) + "/app/rest";
+    public static String baseUrl() {
+        return removeTrailingSlash(required("teamcity.baseUrl"));
     }
 
-    public static String uiBaseUrl() {
-        return required("uiBaseUrl");
+    public static String apiBaseUrl() {
+        return baseUrl() + "/app/rest";
     }
 
     public static String browser() {
@@ -26,7 +24,14 @@ public final class Config {
     }
 
     public static String browserSize() {
-        return required("browserSize");
+        String browserSize = PROPERTIES.getProperty("browser.size");
+        return browserSize == null || browserSize.isBlank()
+                ? required("browserSize")
+                : browserSize.trim();
+    }
+
+    public static String uiBaseUrl() {
+        return required("uiBaseUrl");
     }
 
     public static String getProperty(String key) {
@@ -61,11 +66,9 @@ public final class Config {
         Properties properties = new Properties();
 
         try (InputStream input = Config.class.getClassLoader().getResourceAsStream(CONFIG_FILE)) {
-
             if (input == null) {
                 throw new IllegalStateException(CONFIG_FILE + " not found in resources");
             }
-
             properties.load(input);
             return properties;
         } catch (IOException exception) {
@@ -78,7 +81,6 @@ public final class Config {
         if (value == null || value.isBlank()) {
             throw new IllegalStateException(key + " is required in " + CONFIG_FILE);
         }
-
         return value.trim();
     }
 

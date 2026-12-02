@@ -7,4 +7,4 @@ teamcity.test.git.url=https://github.com/Zhentos93/teamcity-project.git
 teamcity.test.git.branch=refs/heads/dev
 uiBaseUrl=http://ip:8111
 browser=chrome
-browserSize=1920x1080
+browser.size=1920x1080

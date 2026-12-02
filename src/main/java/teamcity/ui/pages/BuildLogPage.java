@@ -14,8 +14,14 @@ public class BuildLogPage extends BasePage<BuildLogPage> {
     private final SelenideElement expandAllButton = $("[data-test-full-build-log='expand']");
 
     @Override
-    String url() {
+    public String url() {
         return "/buildConfiguration/" + buildTypeId + "/" + buildId;
+    }
+
+    @Override
+    public BuildLogPage checkItIsCorrectPage() {
+        pageContent.shouldHave(Condition.text("Build Log"));
+        return this;
     }
 
     public BuildLogPage expandAllMessages() {

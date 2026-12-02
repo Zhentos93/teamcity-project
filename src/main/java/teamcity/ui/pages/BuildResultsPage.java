@@ -1,5 +1,6 @@
 package teamcity.ui.pages;
 
+import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selectors;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
@@ -15,8 +16,14 @@ public class BuildResultsPage extends BasePage<BuildResultsPage> {
     }
 
     @Override
-    String url() {
+    public String url() {
         return "/buildConfiguration/";
+    }
+
+    @Override
+    public BuildResultsPage checkItIsCorrectPage() {
+        buildLogTab.shouldBe(Condition.visible);
+        return this;
     }
 
     public BuildResultsPage openBuildLog() {

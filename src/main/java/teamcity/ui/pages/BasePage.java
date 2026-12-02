@@ -1,23 +1,22 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.Selenide;
-import lombok.Getter;
 
-@Getter
-public abstract class BasePage<T extends BasePage> {
+public abstract class BasePage<T extends BasePage<T>> {
+    public abstract String url();
 
-    abstract String url();
+    public abstract T checkItIsCorrectPage();
 
+    @SuppressWarnings("unchecked")
     public T open() {
         return Selenide.open(url(), (Class<T>) this.getClass());
     }
 
-    public <P extends BasePage> P getPage(Class<P> pageClass) {
-        return Selenide.page(pageClass);
+    public <P extends BasePage<P>> P openExpecting(Class<P> pageClass) {
+        return Selenide.open(url(), pageClass);
     }
 
-    public T refreshPage() {
-        Selenide.refresh();
-        return (T) this;
+    public <P extends BasePage<P>> P getPage(Class<P> pageClass) {
+        return Selenide.page(pageClass);
     }
 }
