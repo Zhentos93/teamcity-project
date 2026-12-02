@@ -17,6 +17,22 @@ public final class Config {
         return removeTrailingSlash(baseUrl) + "/app/rest";
     }
 
+    public static String uiBaseUrl() {
+        return required("uiBaseUrl");
+    }
+
+    public static String browser() {
+        return required("browser");
+    }
+
+    public static String browserSize() {
+        return required("browserSize");
+    }
+
+    public static String getProperty(String key) {
+        return required(key);
+    }
+
     public static String adminUsername() {
         return required("admin.username");
     }
