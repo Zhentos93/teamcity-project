@@ -11,10 +11,12 @@ public final class Config {
     private Config() {
     }
 
-    public static String apiBaseUrl() {
-        String baseUrl = required("teamcity.baseUrl");
+    public static String baseUrl() {
+        return removeTrailingSlash(required("teamcity.baseUrl"));
+    }
 
-        return removeTrailingSlash(baseUrl) + "/app/rest";
+    public static String apiBaseUrl() {
+        return baseUrl() + "/app/rest";
     }
 
     public static String adminUsername() {

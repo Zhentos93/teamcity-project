@@ -2,6 +2,7 @@ package teamcity.api;
 
 import teamcity.api.extensions.AgentStateExtension;
 import io.qameta.allure.*;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +14,7 @@ import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
+import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.steps.*;
 
 
@@ -79,8 +81,6 @@ public class AgentAndServerTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("AGT-02 Авторизация агента")
     void shouldAuthorizeAgent() {
-        LOGGER.info("[AGT-02] Test started");
-
         Allure.step("Предусловие: снимаем авторизацию с агента", () -> {
             agentSteps.setAuthorized(AGENT_NAME, false);
             Assertions.assertFalse(agentSteps.isAuthorized(AGENT_NAME));
@@ -253,8 +253,26 @@ public class AgentAndServerTest extends BaseApiTest {
     @DisplayName("AGT-09 Негативный: пул агентов с дубликатом имени")
     void shouldRejectDuplicatePoolName() {
         AgentPoolResponse pool = poolSteps.createWithRandomName();
+        String poolName = pool.getName();
+        List<Integer> poolIdsBefore = poolSteps.getPoolIdsByName(poolName);
+        Assertions.assertEquals(List.of(pool.getId()), poolIdsBefore, "До запроса должен быть один пул с этим именем");
 
-        poolSteps.checkDuplicateRejected(pool.getName());
+        Response response = poolSteps.tryCreateDuplicate(poolName);
+
+        List<Integer> poolIdsAfter = poolSteps.getPoolIdsByName(poolName);
+        poolIdsAfter.stream()
+                .filter(id -> !poolIdsBefore.contains(id))
+                .forEach(poolSteps::registerPoolDeletion);
+        softly.assertThat(poolIdsAfter)
+                .as("после отклонения запроса остался только исходный пул")
+                .containsExactly(pool.getId());
+
+        ErrorResponse error = response.then().spec(ResponseSpecs.badRequest()).extract().as(ErrorResponse.class);
+        softly.assertThat(error.getErrors())
+                .as("TeamCity сообщает о дубликате имени пула %s", poolName)
+                .extracting(ErrorItem::getMessage)
+                .anyMatch(message -> message != null && message.contains("'" + poolName + "'")
+                        && message.contains("already exists"));
     }
 
     @Test
