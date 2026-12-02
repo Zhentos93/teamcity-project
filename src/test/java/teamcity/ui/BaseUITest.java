@@ -7,13 +7,11 @@ import org.junit.jupiter.api.BeforeAll;
 import teamcity.api.BaseApiTest;
 import teamcity.api.configs.Config;
 
-public class BaseUITest extends BaseApiTest {
+public abstract class BaseUITest extends BaseApiTest {
 
     @BeforeAll
-    static void setUpBrowser() {
+    static void configureBrowser() {
         Configuration.baseUrl = Config.baseUrl();
-        Configuration.browser = Config.browser();
-        Configuration.browserSize = Config.browserSize();
     }
 
     @AfterEach

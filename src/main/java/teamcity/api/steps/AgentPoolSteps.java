@@ -1,5 +1,7 @@
 package teamcity.api.steps;
 
+import io.restassured.builder.ResponseSpecBuilder;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,8 +14,10 @@ import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.storage.TestDataStorage;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 public class AgentPoolSteps {
@@ -28,8 +32,7 @@ public class AgentPoolSteps {
                 .post(new AgentPoolRequest(name));
 
         // пул удалит системный админ после теста
-        TestDataStorage.registerDeletion(
-                "agent pool " + pool.getId(), Endpoint.AGENT_POOL, pool(pool.getId()));
+        registerPoolDeletion(pool.getId());
         return pool;
     }
 
@@ -55,11 +58,42 @@ public class AgentPoolSteps {
                 .get(pool(poolId));
     }
 
-    public void checkDuplicateRejected(String name) {
+    public Response tryCreateDuplicate(String name) {
         LOGGER.info("[AGT-09] Creating pool with duplicate name: {}", name);
 
-        new CrudRequester(adminSpecification, Endpoint.AGENT_POOLS, ResponseSpecs.badRequest())
-                .post(new AgentPoolRequest(name));
+        return new CrudRequester(adminSpecification, Endpoint.AGENT_POOLS, new ResponseSpecBuilder().build())
+                .post(new AgentPoolRequest(name))
+                .extract()
+                .response();
+    }
+
+    public List<Integer> getPoolIdsByName(String name) {
+        ValidatedCrudRequester<AgentPoolsResponse> requester = new ValidatedCrudRequester<>(
+                adminSpecification, Endpoint.AGENT_POOL_LIST, ResponseSpecs.okJson());
+        List<Integer> matchingIds = new ArrayList<>();
+        int start = 0;
+        AgentPoolsResponse page;
+
+        do {
+            page = requester.get(Map.of(), Map.of(
+                    "locator", "start:" + start,
+                    "fields", "nextHref,agentPool(id,name)"));
+            List<AgentPoolResponse> pools = Objects.requireNonNullElse(page.getAgentPool(), List.of());
+            if (page.getNextHref() != null && pools.isEmpty()) {
+                throw new IllegalStateException("TeamCity returned an empty page with a next page at offset " + start);
+            }
+            pools.stream()
+                    .filter(pool -> name.equals(pool.getName()))
+                    .map(AgentPoolResponse::getId)
+                    .forEach(matchingIds::add);
+            start += pools.size();
+        } while (page.getNextHref() != null);
+
+        return matchingIds;
+    }
+
+    public void registerPoolDeletion(int poolId) {
+        TestDataStorage.registerDeletion("agent pool " + poolId, Endpoint.AGENT_POOL, pool(poolId));
     }
 
     public void addAgent(int poolId, int agentId) {

@@ -119,6 +119,11 @@ public enum Endpoint {
             AgentPoolRequest.class,
             AgentPoolResponse.class),
 
+    AGENT_POOL_LIST(
+            "/agentPools",
+            BaseModel.class,
+            AgentPoolsResponse.class),
+
     AGENT_POOL(
             "/agentPools/{poolLocator}",
             BaseModel.class,

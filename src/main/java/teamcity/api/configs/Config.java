@@ -19,14 +19,6 @@ public final class Config {
         return baseUrl() + "/app/rest";
     }
 
-    public static String browser() {
-        return required("browser");
-    }
-
-    public static String browserSize() {
-        return required("browser.size");
-    }
-
     public static String adminUsername() {
         return required("admin.username");
     }
@@ -55,9 +47,11 @@ public final class Config {
         Properties properties = new Properties();
 
         try (InputStream input = Config.class.getClassLoader().getResourceAsStream(CONFIG_FILE)) {
+
             if (input == null) {
                 throw new IllegalStateException(CONFIG_FILE + " not found in resources");
             }
+
             properties.load(input);
             return properties;
         } catch (IOException exception) {
@@ -70,6 +64,7 @@ public final class Config {
         if (value == null || value.isBlank()) {
             throw new IllegalStateException(key + " is required in " + CONFIG_FILE);
         }
+
         return value.trim();
     }
 
