@@ -11,6 +11,7 @@ import teamcity.api.requests.skeleton.Endpoint;
 import teamcity.api.requests.skeleton.PathParam;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
+import teamcity.api.storage.CleanupResource;
 import teamcity.api.storage.TestDataStorage;
 
 import java.util.Map;
@@ -130,5 +131,14 @@ public class AdminSteps {
         LOGGER.info("[USR] Getting list of roles");
         return new ValidatedCrudRequester<RolesResponse>(adminSpecification, Endpoint.ROLES, ResponseSpecs.okJson())
                 .get(Map.of());
+    }
+
+    public void registerUserForCleanup(CreateUserRequest user) {
+        LOGGER.info("[CLEANUP] Registering user for deletion: {}", user.getUsername());
+        TestDataStorage.registerDeletion(
+                CleanupResource.USER.describe(user.getUsername()),
+                Endpoint.USER,
+                Map.of(PathParam.USER_LOCATOR.getValue(), Locator.USERNAME.of(user.getUsername()))
+        );
     }
 }

@@ -5,17 +5,28 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
+import teamcity.api.annotations.WithUser;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.CreateUserRequest;
 import teamcity.api.steps.AdminSteps;
 
 public class UserExtension implements BeforeEachCallback, ParameterResolver {
     private static final Namespace NAMESPACE = Namespace.create(UserExtension.class);
+    private static final String GLOBAL_SCOPE = "g";
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        CreateUserRequest user = RandomModelGenerator.generate(CreateUserRequest.class);
-        new AdminSteps().createUser(user);
+        WithUser annotation = context.getRequiredTestMethod().getAnnotation(WithUser.class);
+        AdminSteps adminSteps = new AdminSteps();
+
+        CreateUserRequest user;
+        if (annotation.role().length == 0) {
+            user = RandomModelGenerator.generate(CreateUserRequest.class);
+            adminSteps.createUser(user);
+        } else {
+            user = adminSteps.createUserWithRole(annotation.role()[0], GLOBAL_SCOPE);
+        }
+
         context.getStore(NAMESPACE).put(CreateUserRequest.class, user);
     }
 
