@@ -11,7 +11,7 @@ import static com.codeborne.selenide.Selenide.$;
 public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
 
     private final SelenideElement pageTitle = $("[class*='BuildTypePageHeader-module__heading']");
-    private final SelenideElement runButton = $("[data-test='run-build']");
+    private final SelenideElement runBuildButton = $("[data-test='run-build']");
     private final SelenideElement editSettingsLink = $("a[href*='/admin/editBuild.html']");
     private final SelenideElement pageContent = $("body");
 
@@ -36,7 +36,7 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     }
 
     public BuildConfigurationPage checkRunButtonIsNotShown() {
-        runButton.shouldNotBe(Condition.visible);
+        runBuildButton.shouldNotBe(Condition.visible);
         return this;
     }
 
@@ -46,7 +46,7 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     }
 
     public BuildConfigurationPage runBuild() {
-        runButton.click();
+        runBuildButton.click();
         return this;
     }
 

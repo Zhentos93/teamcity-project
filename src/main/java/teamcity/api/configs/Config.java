@@ -24,10 +24,7 @@ public final class Config {
     }
 
     public static String browserSize() {
-        String browserSize = PROPERTIES.getProperty("browser.size");
-        return browserSize == null || browserSize.isBlank()
-                ? required("browserSize")
-                : browserSize.trim();
+        return required("browser.size");
     }
 
     public static String uiBaseUrl() {
