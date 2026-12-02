@@ -2,7 +2,7 @@ package teamcity.ui.pages;
 
 public enum BuildStatus {
     SUCCESS("Success"),
-    FAILURE("Failure");
+    FAILURE("Exit code 1");
 
     private final String label;
 
