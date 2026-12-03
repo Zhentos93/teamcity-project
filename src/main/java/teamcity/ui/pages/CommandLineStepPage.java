@@ -20,6 +20,12 @@ public class CommandLineStepPage extends BasePage<CommandLineStepPage> {
         return "/admin/editRunType.html";
     }
 
+    @Override
+    public CommandLineStepPage checkItIsCorrectPage() {
+        stepNameInput.shouldBe(Condition.visible);
+        return this;
+    }
+
     // Run по умолчанию «Custom script», поэтому достаточно имени и скрипта
     public CommandLineStepPage fill(String stepName, String script) {
         stepNameInput.setValue(stepName);

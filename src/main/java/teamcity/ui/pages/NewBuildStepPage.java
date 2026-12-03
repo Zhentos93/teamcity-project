@@ -19,6 +19,12 @@ public class NewBuildStepPage extends BasePage<NewBuildStepPage> {
         return "/admin/editRunType.html";
     }
 
+    @Override
+    public NewBuildStepPage checkItIsCorrectPage() {
+        runnerNames.first().shouldBe(Condition.visible);
+        return this;
+    }
+
     public CommandLineStepPage chooseCommandLine() {
         runnerNames.findBy(Condition.exactText(COMMAND_LINE)).click();
         return getPage(CommandLineStepPage.class);

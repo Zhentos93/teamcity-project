@@ -10,6 +10,7 @@ import static com.codeborne.selenide.Selenide.$$;
 /**
  * Страница конфигурации (вкладка Overview): /buildConfiguration/{id}.
  * Это не страница настроек (/admin/...), поэтому от BuildSettingsTabPage не наследуется.
+ * TODO после слияния с devUI: перенести pause()/shouldBePaused() в BuildConfigurationPage и удалить этот класс.
  */
 public class BuildConfigurationOverviewPage extends BasePage<BuildConfigurationOverviewPage> {
     // кнопка «...» с подсказкой Actions в шапке страницы (на странице есть вторая такая кнопка, поэтому с привязкой к шапке);
@@ -24,6 +25,12 @@ public class BuildConfigurationOverviewPage extends BasePage<BuildConfigurationO
     @Override
     public String url() {
         return "/buildConfiguration/";
+    }
+
+    @Override
+    public BuildConfigurationOverviewPage checkItIsCorrectPage() {
+        actionsButton.shouldBe(Condition.visible);
+        return this;
     }
 
     public BuildConfigurationOverviewPage open(String buildTypeId) {

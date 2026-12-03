@@ -19,6 +19,12 @@ public class TriggersPage extends BuildSettingsTabPage<TriggersPage> {
         return "/admin/editTriggers.html";
     }
 
+    @Override
+    public TriggersPage checkItIsCorrectPage() {
+        addTriggerButton.shouldBe(Condition.visible);
+        return this;
+    }
+
     public TriggerDialog addTrigger() {
         addTriggerButton.click();
         return new TriggerDialog();

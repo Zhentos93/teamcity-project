@@ -1,5 +1,6 @@
 package teamcity.ui.pages;
 
+import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
 import teamcity.ui.elements.BuildStepRow;
 import teamcity.ui.elements.ParametersTable;
@@ -17,6 +18,12 @@ public class BuildStepsPage extends BuildSettingsTabPage<BuildStepsPage> {
     @Override
     public String url() {
         return "/admin/editBuildRunners.html";
+    }
+
+    @Override
+    public BuildStepsPage checkItIsCorrectPage() {
+        addBuildStepButton.shouldBe(Condition.visible);
+        return this;
     }
 
     public NewBuildStepPage addBuildStep() {

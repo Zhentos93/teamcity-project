@@ -21,12 +21,18 @@ public class CreateBuildConfigurationPage extends BasePage<CreateBuildConfigurat
         return "/projects/create";
     }
 
+    @Override
+    public CreateBuildConfigurationPage checkItIsCorrectPage() {
+        repositorySourceSelect.shouldBe(Condition.visible);
+        return this;
+    }
+
     // конфигурация без репозитория (в сценарии это «вручную»): имя -> Create, откроются её настройки
-    public BuildConfigurationPage createWithoutRepository(String name) {
+    public BuildConfigurationSettingsPage createWithoutRepository(String name) {
         chooseWithoutRepository();
         nameInput.setValue(name);
         createButton.click();
-        return getPage(BuildConfigurationPage.class);
+        return getPage(BuildConfigurationSettingsPage.class);
     }
 
     // При подключённом GitHub поле репозитория само раскрывает свой список подсказок ("Loading repositories..."),
@@ -34,7 +40,7 @@ public class CreateBuildConfigurationPage extends BasePage<CreateBuildConfigurat
     // Поэтому открытие списка и клик по пункту делаем одним повторяемым действием:
     // пока пункта нет на экране, открываем список; как только пункт виден, кликаем его.
     private void chooseWithoutRepository() {
-        repositorySourceSelect.shouldBe(Condition.visible);
+        checkItIsCorrectPage();
         Selenide.Wait().until(driver -> {
             if (withoutRepositoryItem.is(Condition.visible)) {
                 withoutRepositoryItem.click();

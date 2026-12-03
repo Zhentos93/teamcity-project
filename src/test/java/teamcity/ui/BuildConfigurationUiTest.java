@@ -21,7 +21,7 @@ import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.BuildTypeSteps;
 import teamcity.ui.pages.BuildConfigurationOverviewPage;
-import teamcity.ui.pages.BuildConfigurationPage;
+import teamcity.ui.pages.BuildConfigurationSettingsPage;
 import teamcity.ui.pages.BuildStepsPage;
 import teamcity.ui.pages.ProjectPage;
 import teamcity.ui.pages.TriggersPage;
@@ -43,10 +43,10 @@ public class BuildConfigurationUiTest extends BaseUITest {
     void adminCanCreateBuildConfigurationManually(ProjectResponse project) {
         String name = RandomModelGenerator.generate(CreateBuildTypeRequest.class).getName();
 
-        BuildConfigurationPage settings = new ProjectPage(project.getId()).open()
+        BuildConfigurationSettingsPage settings = new ProjectPage().open(project.getId())
                 .createBuildConfiguration()
                 .createWithoutRepository(name)
-                .shouldBeOpened()
+                .checkItIsCorrectPage()
                 .checkName(name);
 
         // независимая проверка по API: конфигурация действительно создана в нужном проекте
