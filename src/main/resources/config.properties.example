@@ -1,3 +1,6 @@
+# Любой ключ можно переопределить снаружи (приоритет выше, чем у этого файла):
+#   -Dadmin.password=...           системное свойство
+#   ADMIN_PASSWORD=...             переменная окружения (точки -> подчёркивания, заглавные буквы)
 teamcity.baseUrl=http://localhost:8111
 admin.username=replace-me
 admin.password=replace-me
@@ -5,6 +8,14 @@ agent.name=agent-1
 agent.build.name=replace-with-agent-name-from-your-TeamCity
 teamcity.test.git.url=https://github.com/Zhentos93/teamcity-project.git
 teamcity.test.git.branch=refs/heads/dev
-teamcity.uiBaseUrl=http://ip:8111
+
+# UI-тесты (необязательно, ниже значения по умолчанию)
 browser=chrome
-browser.size=size
+browser.size=1920x1080
+browser.headless=false
+# browser.remote=http://localhost:4444/wd/hub
+
+# Запуск в Selenoid (контейнеры selenoid-1 и selenoid-ui-1 в Docker Desktop):
+# браузер работает в контейнере, поэтому localhost для него - не ваш компьютер
+# teamcity.uiBaseUrl=http://host.docker.internal:8111
+# browser.vnc=true
