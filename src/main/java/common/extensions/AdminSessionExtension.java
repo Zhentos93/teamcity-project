@@ -8,7 +8,7 @@ import teamcity.ui.pages.BasePage;
 
 /**
  * Если на тесте есть @AdminSession, входит в браузере под системным админом.
- * Должно стоять в BaseUITest после UiEnvironmentExtension.
+ * Подключено в BaseUITest; настройки браузера к этому моменту уже применены (@BeforeAll в BaseUITest).
  */
 public class AdminSessionExtension implements BeforeEachCallback {
 
