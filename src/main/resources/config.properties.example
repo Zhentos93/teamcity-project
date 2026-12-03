@@ -5,5 +5,6 @@ agent.name=agent-1
 agent.build.name=replace-with-agent-name-from-your-TeamCity
 teamcity.test.git.url=https://github.com/Zhentos93/teamcity-project.git
 teamcity.test.git.branch=refs/heads/dev
+teamcity.uiBaseUrl=http://ip:8111
 browser=chrome
-browser.size=
+browser.size=size

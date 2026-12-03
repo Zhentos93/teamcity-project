@@ -7,10 +7,9 @@ import teamcity.api.models.ui.LoginMessage;
 import static com.codeborne.selenide.Selenide.$;
 
 public class LoginPage extends BasePage<LoginPage> {
-
-    private final SelenideElement usernameField = $("#username");
-    private final SelenideElement passwordField = $("#password");
-    private final SelenideElement logInButton = $("input[name='submitLogin']");
+    private final SelenideElement usernameField = $("input[name='username'], #username");
+    private final SelenideElement passwordField = $("input[name='password'], #password");
+    private final SelenideElement logInButton = $("input[name='submitLogin'], button[type='submit'], input[type='submit']");
     private final SelenideElement errorMessage = $("#errorMessage");
 
     @Override
@@ -49,6 +48,14 @@ public class LoginPage extends BasePage<LoginPage> {
     public LoginPage checkErrorMessageIs(LoginMessage message) {
         errorMessage.shouldBe(Condition.visible)
                 .shouldHave(Condition.exactText(message.getText()));
+        return this;
+    }
+
+    public LoginPage login(String username, String password) {
+        enterUsername(username);
+        enterPassword(password);
+        logInButton.shouldBe(Condition.visible).click();
+        usernameField.should(Condition.disappear);
         return this;
     }
 }

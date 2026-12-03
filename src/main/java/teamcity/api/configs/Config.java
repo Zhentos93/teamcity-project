@@ -27,6 +27,14 @@ public final class Config {
         return required("browser.size");
     }
 
+    public static String uiBaseUrl() {
+        return required("teamcity.uiBaseUrl");
+    }
+
+    public static String getProperty(String key) {
+        return required(key);
+    }
+
     public static String adminUsername() {
         return required("admin.username");
     }
