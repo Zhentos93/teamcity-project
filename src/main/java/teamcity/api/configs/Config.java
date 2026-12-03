@@ -11,10 +11,41 @@ public final class Config {
     private Config() {
     }
 
-    public static String apiBaseUrl() {
-        String baseUrl = required("teamcity.baseUrl");
+    public static String baseUrl() {
+        return removeTrailingSlash(required("teamcity.baseUrl"));
+    }
 
-        return removeTrailingSlash(baseUrl) + "/app/rest";
+    public static String apiBaseUrl() {
+        return baseUrl() + "/app/rest";
+    }
+
+    // Адрес TeamCity, как его видит браузер. Обычно совпадает с baseUrl, но если браузер работает в Docker (Selenoid),
+    // localhost для него - это сам контейнер, и нужен адрес вида http://host.docker.internal:8111
+    public static String uiBaseUrl() {
+        return optional("ui.baseUrl", baseUrl());
+    }
+
+    // UI-настройки необязательные: если ключа нет в config.properties, берётся значение по умолчанию
+    public static String uiBrowser() {
+        return optional("browser", "chrome");
+    }
+
+    public static String uiBrowserSize() {
+        return optional("browser.size", "1920x1080");
+    }
+
+    public static boolean uiHeadless() {
+        return Boolean.parseBoolean(optional("browser.headless", "false"));
+    }
+
+    // включить VNC в Selenoid, чтобы смотреть выполнение теста в Selenoid UI (http://localhost:8080)
+    public static boolean uiVnc() {
+        return Boolean.parseBoolean(optional("browser.vnc", "false"));
+    }
+
+    // адрес удалённого браузера (Selenoid и т.п.); пусто = запускать Chrome локально
+    public static String uiRemote() {
+        return optional("browser.remote", "");
     }
 
     public static String adminUsername() {
@@ -57,13 +88,40 @@ public final class Config {
         }
     }
 
-    private static String required(String key) {
-        String value = PROPERTIES.getProperty(key);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(key + " is required in " + CONFIG_FILE);
+    // Приоритет значения: 1) системное свойство (-Dadmin.password=...),
+    // 2) переменная окружения (admin.password -> ADMIN_PASSWORD), 3) config.properties.
+    // Так в Docker и CI секреты и адреса передаются снаружи, а не лежат в файле.
+    private static String lookup(String key) {
+        String systemValue = System.getProperty(key);
+        if (systemValue != null && !systemValue.isBlank()) {
+            return systemValue.trim();
         }
 
-        return value.trim();
+        String envValue = System.getenv(key.toUpperCase().replace('.', '_'));
+        if (envValue != null && !envValue.isBlank()) {
+            return envValue.trim();
+        }
+
+        String fileValue = PROPERTIES.getProperty(key);
+
+        return fileValue == null || fileValue.isBlank() ? null : fileValue.trim();
+    }
+
+    private static String required(String key) {
+        String value = lookup(key);
+        if (value == null) {
+            throw new IllegalStateException(
+                    key + " is required: set it in " + CONFIG_FILE + ", as -D" + key
+                            + " or as env " + key.toUpperCase().replace('.', '_'));
+        }
+
+        return value;
+    }
+
+    private static String optional(String key, String defaultValue) {
+        String value = lookup(key);
+
+        return value == null ? defaultValue : value;
     }
 
     private static String removeTrailingSlash(String value) {

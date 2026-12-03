@@ -23,27 +23,27 @@ public class CreateBuildConfigurationPage extends BasePage<CreateBuildConfigurat
 
     // конфигурация без репозитория (в сценарии это «вручную»): имя -> Create, откроются её настройки
     public BuildConfigurationPage createWithoutRepository(String name) {
-        openSourceList();
-        withoutRepositoryItem.click();
+        chooseWithoutRepository();
         nameInput.setValue(name);
         createButton.click();
         return getPage(BuildConfigurationPage.class);
     }
 
-    // При подключённом GitHub поле репозитория само раскрывает список подсказок, причём когда они загрузятся -
-    // неизвестно. Пока подсказки открыты, клик по списку источника только закрывает их, поэтому кликаем,
-    // пока список источника не раскроется (aria-expanded = true).
-    private void openSourceList() {
+    // При подключённом GitHub поле репозитория само раскрывает свой список подсказок ("Loading repositories..."),
+    // причём в неизвестный момент, и он закрывает список источника, который мы только что открыли.
+    // Поэтому открытие списка и клик по пункту делаем одним повторяемым действием:
+    // пока пункта нет на экране, открываем список; как только пункт виден, кликаем его.
+    private void chooseWithoutRepository() {
         repositorySourceSelect.shouldBe(Condition.visible);
         Selenide.Wait().until(driver -> {
-            if (!isSourceListOpen()) {
+            if (withoutRepositoryItem.is(Condition.visible)) {
+                withoutRepositoryItem.click();
+                return true;
+            }
+            if (!"true".equals(repositorySourceSelect.getAttribute("aria-expanded"))) {
                 repositorySourceSelect.click();
             }
-            return isSourceListOpen();
+            return false;
         });
-    }
-
-    private boolean isSourceListOpen() {
-        return "true".equals(repositorySourceSelect.getAttribute("aria-expanded"));
     }
 }
