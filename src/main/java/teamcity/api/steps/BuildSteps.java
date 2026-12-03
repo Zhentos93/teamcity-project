@@ -4,6 +4,7 @@ import io.restassured.specification.RequestSpecification;
 import teamcity.api.models.BuildFieldSet;
 import teamcity.api.models.BuildResponse;
 import teamcity.api.models.BuildState;
+import teamcity.api.models.BuildsResponse;
 import teamcity.api.models.Locator;
 import teamcity.api.requests.requesters.ValidatedCrudRequester;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -29,6 +30,43 @@ public class BuildSteps {
         return new ValidatedCrudRequester<BuildResponse>(
                 userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
                 .get(PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))));
+    }
+
+    public BuildResponse getLatestBuildForBuildType(String buildTypeId) {
+        BuildsResponse builds = new ValidatedCrudRequester<BuildsResponse>(
+                userSpecification, Endpoint.BUILDS, ResponseSpecs.okJson())
+                .get(Map.of(), Map.of(
+                        QueryParam.LOCATOR.getValue(), "buildType:(id:" + buildTypeId + "),count:1",
+                        QueryParam.FIELDS.getValue(), BuildFieldSet.LATEST_BUILD.getValue()));
+
+        if (builds.getBuild() == null || builds.getBuild().isEmpty()) {
+            return null;
+        }
+        return builds.getBuild().get(0);
+    }
+
+    public BuildResponse waitForLatestBuildToFinish(String buildTypeId, Duration timeout) {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        BuildResponse build = getLatestBuildForBuildType(buildTypeId);
+
+        while (build == null || !BuildState.FINISHED.getValue().equalsIgnoreCase(build.getState())) {
+            if (System.nanoTime() >= deadline) {
+                String lastState = build == null ? "not found" : build.getState();
+                throw new IllegalStateException("Latest build for build type " + buildTypeId
+                        + " did not finish within " + timeout + "; last state was '" + lastState + "'");
+            }
+
+            try {
+                Thread.sleep(POLL_INTERVAL.toMillis());
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while waiting for build type " + buildTypeId, exception);
+            }
+
+            build = getLatestBuildForBuildType(buildTypeId);
+        }
+
+        return build;
     }
 
     public BuildResponse getBuildWithCancellationInfo(int buildId) {
