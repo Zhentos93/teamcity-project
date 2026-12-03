@@ -1,5 +1,8 @@
 package teamcity.ui.pages;
 
+import lombok.Getter;
+
+@Getter
 public enum BuildStatus {
     SUCCESS("Success"),
     FAILURE("Exit code 1");
@@ -8,9 +11,5 @@ public enum BuildStatus {
 
     BuildStatus(String label) {
         this.label = label;
-    }
-
-    public String label() {
-        return label;
     }
 }

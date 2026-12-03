@@ -1,10 +1,6 @@
 package teamcity.ui;
 
-import io.qameta.allure.Allure;
-import io.qameta.allure.Epic;
-import io.qameta.allure.Severity;
-import io.qameta.allure.SeverityLevel;
-import io.qameta.allure.Story;
+import io.qameta.allure.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -12,9 +8,9 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import teamcity.api.configs.Config;
 import teamcity.api.models.BuildResponse;
 import teamcity.api.models.BuildState;
+import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.BuildScenarioSteps;
 import teamcity.api.steps.BuildSteps;
-import teamcity.api.specs.RequestSpecs;
 import teamcity.ui.pages.*;
 import teamcity.ui.support.BuildFixtureFactory;
 import teamcity.ui.support.CompletedBuildFixture;
@@ -88,6 +84,7 @@ public class BuildAndQueueTest extends BaseUITest {
 
         Allure.step("GET: проверка завершённой сборки", () -> {
             BuildResponse build = new BuildSteps(RequestSpecs.systemAdminSpec()).getBuild(fixture.buildId());
+
             softly.assertThat(build.getBuildTypeId()).isEqualTo(fixture.buildTypeId());
             softly.assertThat(build.getState()).isEqualTo(BuildState.FINISHED.getValue());
             softly.assertThat(build.getStatus()).isEqualTo(teamcity.api.models.BuildStatus.SUCCESS.getValue());
@@ -98,6 +95,7 @@ public class BuildAndQueueTest extends BaseUITest {
         Allure.step("GET: проверка состояния последней сборки", () -> {
             BuildResponse build = new BuildSteps(RequestSpecs.systemAdminSpec())
                     .waitForLatestBuildToFinish(buildTypeId, BUILD_FINISH_TIMEOUT);
+
             softly.assertThat(build.getBuildTypeId()).isEqualTo(buildTypeId);
             softly.assertThat(build.getState()).isEqualTo(BuildState.FINISHED.getValue());
             softly.assertThat(build.getStatus()).isEqualTo(expectedStatus.getValue());

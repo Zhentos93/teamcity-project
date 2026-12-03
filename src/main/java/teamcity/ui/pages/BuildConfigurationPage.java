@@ -51,7 +51,7 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     }
 
     public BuildConfigurationPage awaitStatus(BuildStatus status, Duration timeout) {
-        pageContent.shouldHave(Condition.text(status.label()), timeout);
+        pageContent.shouldHave(Condition.text(status.getLabel()), timeout);
         return this;
     }
 

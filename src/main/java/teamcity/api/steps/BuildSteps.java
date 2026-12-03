@@ -18,6 +18,7 @@ import java.util.Map;
 public class BuildSteps {
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(2);
     private static final Duration QUEUE_POLL_INTERVAL = Duration.ofSeconds(1);
+    private static final String LATEST_BUILD_LOCATOR_TEMPLATE = "buildType:(id:%s),count:1";
 
     private final RequestSpecification userSpecification;
 
@@ -33,10 +34,11 @@ public class BuildSteps {
     }
 
     public BuildResponse getLatestBuildForBuildType(String buildTypeId) {
+        String latestBuildLocator = LATEST_BUILD_LOCATOR_TEMPLATE.formatted(buildTypeId);
         BuildsResponse builds = new ValidatedCrudRequester<BuildsResponse>(
                 userSpecification, Endpoint.BUILDS, ResponseSpecs.okJson())
                 .get(Map.of(), Map.of(
-                        QueryParam.LOCATOR.getValue(), "buildType:(id:" + buildTypeId + "),count:1",
+                        QueryParam.LOCATOR.getValue(), latestBuildLocator,
                         QueryParam.FIELDS.getValue(), BuildFieldSet.LATEST_BUILD.getValue()));
 
         if (builds.getBuild() == null || builds.getBuild().isEmpty()) {
