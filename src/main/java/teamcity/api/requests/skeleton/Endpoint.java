@@ -180,6 +180,11 @@ public enum Endpoint {
             BaseModel.class,
             BuildResponse.class),
 
+    BUILDS(
+            "/builds",
+            BaseModel.class,
+            BuildsResponse.class),
+
     PROJECT_PARAMETERS(
             "/projects/{projectLocator}/parameters",
             ProjectParameterRequest.class,
