@@ -1,6 +1,7 @@
 package teamcity.api.models;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 @Getter
 @AllArgsConstructor

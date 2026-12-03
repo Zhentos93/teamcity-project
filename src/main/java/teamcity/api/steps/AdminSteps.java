@@ -18,7 +18,7 @@ import java.util.Map;
 
 public class AdminSteps {
     private static final Logger LOGGER = LoggerFactory.getLogger(AdminSteps.class);
-    private static final String ROOT_SCOPE = Locator.PROJECT.of("_Root");
+    private static final String ROOT_SCOPE = Locator.PROJECT.of(ProjectIds.ROOT_PROJECT_ID);
 
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
 

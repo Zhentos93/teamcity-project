@@ -6,10 +6,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum UserField {
-
-    USERNAME("username"),
-    NAME("name"),
-    EMAIL("email");
+    NAME("name");
 
     private final String value;
 }

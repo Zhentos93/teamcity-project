@@ -9,8 +9,9 @@ import teamcity.api.configs.Config;
 
 import java.util.Map;
 
-public abstract class BaseUITest extends BaseApiTest {
+public class BaseUITest extends BaseApiTest {
 
+    //TODO: Настройка селеноида
     @BeforeAll
     static void setUpBrowser() {
         Configuration.baseUrl = Config.uiBaseUrl();

@@ -1,6 +1,11 @@
 package teamcity.api.models;
 
-/** Параметры агента, по которым задаются требования. */
+import lombok.Getter;
+
+/**
+ * Параметры агента, по которым задаются требования.
+ */
+@Getter
 public enum AgentParameter {
     AGENT_NAME("teamcity.agent.name");
 
@@ -8,9 +13,5 @@ public enum AgentParameter {
 
     AgentParameter(String key) {
         this.key = key;
-    }
-
-    public String getKey() {
-        return key;
     }
 }

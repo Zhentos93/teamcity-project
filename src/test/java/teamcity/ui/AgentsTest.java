@@ -11,6 +11,7 @@ import teamcity.api.extensions.TestDataCleanupExtension;
 import teamcity.api.steps.AgentSteps;
 import teamcity.ui.pages.LoginPage;
 import teamcity.ui.pages.ProjectsPage;
+import teamcity.ui.support.AgentUiFixture;
 
 
 @Epic("TeamCity On-Premises")
