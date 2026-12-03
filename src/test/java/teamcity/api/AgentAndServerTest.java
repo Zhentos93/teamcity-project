@@ -257,24 +257,31 @@ public class AgentAndServerTest extends BaseApiTest {
         AgentPoolResponse pool = poolSteps.createWithRandomName();
         String poolName = pool.getName();
         List<Integer> poolIdsBefore = poolSteps.getPoolIdsByName(poolName);
-        Assertions.assertEquals(List.of(pool.getId()), poolIdsBefore, "До запроса должен быть один пул с этим именем");
+
+        Assertions.assertEquals(
+                List.of(pool.getId()),
+                poolIdsBefore,
+                "До запроса должен быть один пул с этим именем"
+        );
 
         Response response = poolSteps.tryCreateDuplicate(poolName);
 
-        List<Integer> poolIdsAfter = poolSteps.getPoolIdsByName(poolName);
-        poolIdsAfter.stream()
-                .filter(id -> !poolIdsBefore.contains(id))
-                .forEach(poolSteps::registerPoolDeletion);
+        List<Integer> poolIdsAfter =
+                poolSteps.getPoolIdsAndRegisterUnexpectedPools(poolName, poolIdsBefore);
+
         softly.assertThat(poolIdsAfter)
-                .as("после отклонения запроса остался только исходный пул")
+                .as("После отклонения запроса остался только исходный пул")
                 .containsExactly(pool.getId());
 
-        ErrorResponse error = response.then().spec(ResponseSpecs.badRequest()).extract().as(ErrorResponse.class);
+        ErrorResponse error = response.then()
+                .spec(ResponseSpecs.badRequest())
+                .extract()
+                .as(ErrorResponse.class);
+
         softly.assertThat(error.getErrors())
                 .as("TeamCity сообщает о дубликате имени пула %s", poolName)
                 .extracting(ErrorItem::getMessage)
-                .anyMatch(message -> message != null && message.contains("'" + poolName + "'")
-                        && message.contains("already exists"));
+                .anyMatch(message -> ErrorMessages.isDuplicateNameError(message, poolName));
     }
 
     @Test

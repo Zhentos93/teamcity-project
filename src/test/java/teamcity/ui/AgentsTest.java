@@ -13,6 +13,8 @@ import teamcity.ui.pages.LoginPage;
 import teamcity.ui.pages.ProjectsPage;
 import teamcity.ui.support.AgentUiFixture;
 
+import java.util.UUID;
+
 
 @Epic("TeamCity On-Premises")
 @Feature("Agents and server")
@@ -20,6 +22,8 @@ import teamcity.ui.support.AgentUiFixture;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("teamcity-agents")
 public class AgentsTest extends BaseUITest {
+    private static final String DISABLE_COMMENT_PREFIX = "Disabled by UI-AGT-03 ";
+
     private final AgentSteps agentSteps = new AgentSteps();
 
     @Test
@@ -78,7 +82,7 @@ public class AgentsTest extends BaseUITest {
     @DisplayName("UI-AGT-03 Отключение агента с комментарием")
     void adminCanDisableAgentWithComment() {
         String agentName = new AgentUiFixture().prepareAuthorizedAndEnabledAgent();
-        String comment = "Disabled by UI-AGT-03";
+        String comment = DISABLE_COMMENT_PREFIX + UUID.randomUUID();
 
         new LoginPage()
                 .open()
