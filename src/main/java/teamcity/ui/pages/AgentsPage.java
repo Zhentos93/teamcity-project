@@ -11,13 +11,24 @@ import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selectors.byAttribute;
 import static com.codeborne.selenide.Selenide.$;
 
-public class AgentsPage {
+public class AgentsPage extends BasePage<AgentsPage> {
+
+    @Override
+    public String url() {
+        return "";
+    }
+
+    @Override
+    public AgentsPage checkItIsCorrectPage() {
+        return null;
+    }
 
     private final SelenideElement overview = $("main");
 
-    public void shouldShowAgent(String agentName) {
+    public AgentsPage shouldShowAgent(String agentName) {
         overview.find(byAttribute("title", "Agent name: " + agentName))
                 .shouldBe(visible);
+        return this;
     }
 
     public AgentRow agentRow(String agentName) {

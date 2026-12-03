@@ -3,30 +3,48 @@ package teamcity.ui.pages;
 import com.codeborne.selenide.SelenideElement;
 import org.openqa.selenium.By;
 
+import java.time.Duration;
+
 import static com.codeborne.selenide.Condition.*;
 import static com.codeborne.selenide.Selectors.byText;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 
-public class AgentDetailsPage {
+public class AgentDetailsPage extends BasePage<AgentDetailsPage> {
+
+    @Override
+    public String url() {
+        return "";
+    }
+
+    @Override
+    public AgentDetailsPage checkItIsCorrectPage() {
+        return null;
+    }
+
+    private static final Duration CONNECTION_TIMEOUT = Duration.ofSeconds(90);
 
     private final SelenideElement content = $("#main-content-tag");
 
-    public void shouldBeConnected() {
-        content.find(byText("Connected")).shouldBe(visible);
+    public AgentDetailsPage shouldBeConnected() {
+        content.find(byText("Connected")).shouldBe(visible, CONNECTION_TIMEOUT);
+        return this;
     }
 
-    public void shouldBeAuthorized() {
+    public AgentDetailsPage shouldBeAuthorized() {
         content.find(byText("Authorized")).shouldBe(visible);
+        return this;
     }
 
-    public void authorize() {
+    public AgentDetailsPage authorize() {
         openAuthorizeDialog();
 
         $$("button")
                 .filterBy(visible)
                 .findBy(exactText("Authorize"))
                 .click();
+
+        return this;
     }
 
     private void openAuthorizeDialog() {
@@ -35,7 +53,7 @@ public class AgentDetailsPage {
                 .click();
     }
 
-    public void disableWithComment(String comment) {
+    public AgentDetailsPage disableWithComment(String comment) {
         content.find("[data-test-enable-agent='true'] button")
                 .shouldBe(visible)
                 .click();
@@ -51,10 +69,15 @@ public class AgentDetailsPage {
                 .setValue(comment);
 
         submit.click();
+        return this;
     }
 
     public void shouldBeDisabledWithComment(String comment) {
         content.find(byText("Disabled")).shouldBe(visible);
         content.shouldHave(text(comment));
+    }
+
+    public AgentsPage openAgentsOverview() {
+        return new AgentsPage().openOverview();
     }
 }

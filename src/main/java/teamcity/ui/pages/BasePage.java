@@ -4,19 +4,21 @@ import com.codeborne.selenide.Selenide;
 
 public abstract class BasePage<T extends BasePage<T>> {
 
-    private final String path;
-    private final Class<T> pageType;
+    public abstract String url();
 
-    protected BasePage(String path, Class<T> pageType) {
-        this.path = path;
-        this.pageType = pageType;
+    public abstract T checkItIsCorrectPage();
+
+    @SuppressWarnings("unchecked")
+    public T open() {
+        return Selenide.open(url(), (Class<T>) getClass())
+                .checkItIsCorrectPage();
     }
 
-    public final T open() {
-        Selenide.open(path);
-        shouldBeOpened();
-        return pageType.cast(this);
+    public <P extends BasePage<P>> P openExpecting(Class<P> pageClass) {
+        return Selenide.open(url(), pageClass);
     }
 
-    public abstract void shouldBeOpened();
+    public <P extends BasePage<P>> P getPage(Class<P> pageClass) {
+        return Selenide.page(pageClass);
+    }
 }
