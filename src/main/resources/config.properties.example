@@ -8,3 +8,4 @@ teamcity.test.git.branch=refs/heads/dev
 teamcity.uiBaseUrl=http://ip:8111
 browser=chrome
 browser.size=size
+ui.timeout=10000

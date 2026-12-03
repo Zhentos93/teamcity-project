@@ -17,6 +17,7 @@ public class BaseUITest extends BaseApiTest {
         Configuration.baseUrl = Config.uiBaseUrl();
         Configuration.browser = Config.browser();
         Configuration.browserSize = Config.browserSize();
+        Configuration.timeout = Config.uiTimeout();
 
         Configuration.browserCapabilities.setCapability(
                 "selenoid:options",

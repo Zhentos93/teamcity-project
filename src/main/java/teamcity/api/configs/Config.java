@@ -27,6 +27,10 @@ public final class Config {
         return required("browser.size");
     }
 
+    public static long uiTimeout() {
+        return Long.parseLong(required("ui.timeout"));
+    }
+
     public static String uiBaseUrl() {
         return required("teamcity.uiBaseUrl");
     }
