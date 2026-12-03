@@ -28,7 +28,7 @@ public final class Config {
     }
 
     public static String uiBaseUrl() {
-        return required("uiBaseUrl");
+        return required("teamcity.uiBaseUrl");
     }
 
     public static String getProperty(String key) {
