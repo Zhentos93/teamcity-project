@@ -17,6 +17,11 @@ public enum Endpoint {
             BaseModel.class,
             UserResponse.class),
 
+    CURRENT_USER(
+            "/users/current",
+            BaseModel.class,
+            UserResponse.class),
+
     USER_FIELD(
             "/users/{userLocator}/{field}",
             BaseModel.class,
@@ -83,6 +88,12 @@ public enum Endpoint {
             "/buildTypes/{btLocator}/steps",
             BaseModel.class,
             BuildStepsResponse.class),
+
+    // для получения списка триггеров
+    BUILD_TYPE_TRIGGERS_LIST(
+            "/buildTypes/{btLocator}/triggers",
+            BaseModel.class,
+            BuildTriggersResponse.class),
 
     AGENT_REQUIREMENTS(
             "/buildTypes/{btLocator}/agent-requirements",

@@ -1,0 +1,26 @@
+package teamcity.ui.pages;
+
+import com.codeborne.selenide.Condition;
+import com.codeborne.selenide.ElementsCollection;
+
+import static com.codeborne.selenide.Selenide.$$;
+
+/**
+ * Страница «New Build Step»: выбор типа шага (runner) из списка.
+ */
+public class NewBuildStepPage extends BasePage<NewBuildStepPage> {
+    private static final String COMMAND_LINE = "Command Line";
+
+    // название runner в карточке списка
+    private final ElementsCollection runnerNames = $$("[data-test='build-step-selector-summary']");
+
+    @Override
+    public String url() {
+        return "/admin/editRunType.html";
+    }
+
+    public CommandLineStepPage chooseCommandLine() {
+        runnerNames.findBy(Condition.exactText(COMMAND_LINE)).click();
+        return getPage(CommandLineStepPage.class);
+    }
+}

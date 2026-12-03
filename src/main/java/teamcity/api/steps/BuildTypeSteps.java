@@ -83,6 +83,13 @@ public class BuildTypeSteps {
                 .getAll(PathParam.BT_LOCATOR.of(Locator.ID.of(buildTypeId)));
     }
 
+    // получить все триггеры билд-конфигурации
+    public BuildTriggersResponse getTriggers(String buildTypeId) {
+        return new ValidatedGetAllRequester<BuildTriggersResponse>(
+                userSpecification, Endpoint.BUILD_TYPE_TRIGGERS_LIST, ResponseSpecs.okJson())
+                .getAll(PathParam.BT_LOCATOR.of(Locator.ID.of(buildTypeId)));
+    }
+
     // добавление agent requirement к build configuration
     public AgentRequirementResponse addAgentRequirement(String buildTypeId, AgentRequirementRequest requirement) {
         return new ValidatedCrudRequester<AgentRequirementResponse>(
