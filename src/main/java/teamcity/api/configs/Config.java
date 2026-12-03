@@ -22,15 +22,15 @@ public final class Config {
     // Адрес TeamCity, как его видит браузер. Обычно совпадает с baseUrl, но если браузер работает в Docker (Selenoid),
     // localhost для него - это сам контейнер, и нужен адрес вида http://host.docker.internal:8111
     public static String uiBaseUrl() {
-        return optional("ui.baseUrl", baseUrl());
+        return optional("teamcity.uiBaseUrl", baseUrl());
     }
 
     // UI-настройки необязательные: если ключа нет в config.properties, берётся значение по умолчанию
-    public static String uiBrowser() {
+    public static String browser() {
         return optional("browser", "chrome");
     }
 
-    public static String uiBrowserSize() {
+    public static String browserSize() {
         return optional("browser.size", "1920x1080");
     }
 

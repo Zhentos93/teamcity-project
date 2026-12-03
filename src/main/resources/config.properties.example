@@ -17,5 +17,5 @@ browser.headless=false
 
 # Запуск в Selenoid (контейнеры selenoid-1 и selenoid-ui-1 в Docker Desktop):
 # браузер работает в контейнере, поэтому localhost для него - не ваш компьютер
-# ui.baseUrl=http://host.docker.internal:8111
+# teamcity.uiBaseUrl=http://host.docker.internal:8111
 # browser.vnc=true

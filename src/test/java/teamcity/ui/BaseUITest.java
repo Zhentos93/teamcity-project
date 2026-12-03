@@ -24,8 +24,8 @@ public abstract class BaseUITest extends BaseApiTest {
     @BeforeAll
     static void configureBrowser() {
         Configuration.baseUrl = Config.uiBaseUrl();
-        Configuration.browser = Config.uiBrowser();
-        Configuration.browserSize = Config.uiBrowserSize();
+        Configuration.browser = Config.browser();
+        Configuration.browserSize = Config.browserSize();
         Configuration.headless = Config.uiHeadless();
         Configuration.timeout = 10_000;
 

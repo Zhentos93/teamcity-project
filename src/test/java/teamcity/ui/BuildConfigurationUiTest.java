@@ -20,7 +20,7 @@ import teamcity.api.models.ProjectResponse;
 import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.steps.BuildTypeSteps;
-import teamcity.ui.pages.BuildConfigurationOverviewPage;
+import teamcity.ui.pages.BuildConfigurationPage;
 import teamcity.ui.pages.BuildConfigurationSettingsPage;
 import teamcity.ui.pages.BuildStepsPage;
 import teamcity.ui.pages.ProjectPage;
@@ -113,7 +113,7 @@ public class BuildConfigurationUiTest extends BaseUITest {
     @Severity(SeverityLevel.NORMAL)
     @DisplayName("UI-BT-04 Pause ставит на конфигурацию метку Paused")
     void adminCanPauseBuildConfiguration(BuildTypeResponse buildType) {
-        new BuildConfigurationOverviewPage().open(buildType.getId())
+        new BuildConfigurationPage().open(buildType.getId())
                 .pause()
                 .shouldBePaused();
 
