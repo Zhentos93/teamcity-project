@@ -1,58 +1,61 @@
 package teamcity.ui.pages;
 
+import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
 import teamcity.api.models.ui.LoginMessage;
 
-import static com.codeborne.selenide.Condition.exactText;
-import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 
 public class LoginPage extends BasePage<LoginPage> {
-
-    private final SelenideElement usernameField = $("#username");
-    private final SelenideElement passwordField = $("#password");
-    private final SelenideElement loginButton = $("input.loginButton");
+    private final SelenideElement usernameField = $("input[name='username'], #username");
+    private final SelenideElement passwordField = $("input[name='password'], #password");
+    private final SelenideElement logInButton = $("input[name='submitLogin'], button[type='submit'], input[type='submit']");
     private final SelenideElement errorMessage = $("#errorMessage");
 
     @Override
     public String url() {
-        return "/";
+        return "/login.html";
     }
 
     @Override
     public LoginPage checkItIsCorrectPage() {
-        usernameField.shouldBe(visible);
-        passwordField.shouldBe(visible);
-        loginButton.shouldBe(visible);
+        usernameField.shouldBe(Condition.visible);
+        passwordField.shouldBe(Condition.visible);
+        logInButton.shouldBe(Condition.visible);
         return this;
     }
 
-    public void loginAs(String username, String password) {
-        enterUsername(username).enterPassword(password).clickLogInButton();
-    }
-
     public LoginPage enterUsername(String username) {
-        usernameField.shouldBe(visible).setValue(username);
+        usernameField.shouldBe(Condition.visible).setValue(username);
         return this;
     }
 
     public LoginPage enterPassword(String password) {
-        passwordField.shouldBe(visible).setValue(password);
+        passwordField.shouldBe(Condition.visible).setValue(password);
         return this;
     }
 
     public ProjectsPage clickLogInButton() {
-        loginButton.shouldBe(visible).click();
+        logInButton.shouldBe(Condition.visible).click();
         return getPage(ProjectsPage.class);
     }
 
     public LoginPage clickLogInButtonExpectingError() {
-        loginButton.shouldBe(visible).click();
+        logInButton.shouldBe(Condition.visible).click();
         return this;
     }
 
     public LoginPage checkErrorMessageIs(LoginMessage message) {
-        errorMessage.shouldBe(visible).shouldHave(exactText(message.getText()));
+        errorMessage.shouldBe(Condition.visible)
+                .shouldHave(Condition.exactText(message.getText()));
+        return this;
+    }
+
+    public LoginPage login(String username, String password) {
+        enterUsername(username);
+        enterPassword(password);
+        logInButton.shouldBe(Condition.visible).click();
+        usernameField.should(Condition.disappear);
         return this;
     }
 }

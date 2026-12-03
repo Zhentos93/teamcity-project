@@ -11,7 +11,7 @@ import io.restassured.specification.RequestSpecification;
 import teamcity.api.configs.Config;
 
 import java.util.List;
-import java.util.Set;
+
 
 public final class RequestSpecs {
     public static final String AUTHORIZATION = "Authorization";
@@ -40,10 +40,9 @@ public final class RequestSpecs {
                         .blacklistDefaultSensitiveHeaders()
                         .blacklistHeader(RequestSpecs.AUTHORIZATION)))
                 .addFilters(List.of(
-                        new RequestLoggingFilter(LogDetail.ALL, true, System.out, true,
-                                Set.of(RequestSpecs.AUTHORIZATION)),
-                        new ResponseLoggingFilter())
-                );
+                        new RequestLoggingFilter(LogDetail.METHOD),
+                        new ResponseLoggingFilter(LogDetail.STATUS)
+                ));
     }
 
     public static RequestSpecification unauthenticatedSpec() {

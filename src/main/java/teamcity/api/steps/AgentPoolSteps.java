@@ -141,4 +141,15 @@ public class AgentPoolSteps {
                 .toList();
     }
 
+    public List<Integer> getPoolIdsAndRegisterUnexpectedPools(
+            String poolName, List<Integer> poolIdsBefore) {
+        List<Integer> poolIdsAfter = getPoolIdsByName(poolName);
+
+        poolIdsAfter.stream()
+                .filter(id -> !poolIdsBefore.contains(id))
+                .forEach(this::registerPoolDeletion);
+
+        return poolIdsAfter;
+    }
+
 }

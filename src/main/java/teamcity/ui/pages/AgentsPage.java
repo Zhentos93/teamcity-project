@@ -1,6 +1,6 @@
 package teamcity.ui.pages;
 
-import com.codeborne.selenide.Selenide;
+import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 import org.openqa.selenium.By;
 import teamcity.ui.elements.AgentRow;
@@ -9,25 +9,43 @@ import static com.codeborne.selenide.Condition.attribute;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selectors.byAttribute;
+import static com.codeborne.selenide.Selectors.byText;
 import static com.codeborne.selenide.Selenide.$;
 
-public class AgentsPage {
+public class AgentsPage extends BasePage<AgentsPage> {
+
+    private static final By AGENT_ROW = By.xpath("./ancestor::div[@data-test='agent'][1]");
 
     private final SelenideElement overview = $("main");
+    private final SelenideElement allAgentsTab = overview.find(byText("All Agents"));
 
-    public void shouldShowAgent(String agentName) {
-        overview.find(byAttribute("title", "Agent name: " + agentName))
-                .shouldBe(visible);
+    private final SelenideElement sidebar = $("[data-test='sidebar']");
+    private final SelenideElement unauthorizedHeading = sidebar
+            .findAll("[data-test-agents-sidebar-title='true']")
+            .findBy(text("Unauthorized"));
+    private final SelenideElement unauthorizedToggle = unauthorizedHeading
+            .find(By.xpath("./ancestor::div[button][1]/button"));
+    private final ElementsCollection sidebarAgentLinks =
+            sidebar.findAll("a[data-test='sidebar-link'][href^='/agent/']");
+
+    @Override
+    public String url() {
+        return "/agents/overview";
+    }
+
+    @Override
+    public AgentsPage checkItIsCorrectPage() {
+        allAgentsTab.shouldBe(visible);
+        return this;
+    }
+
+    public AgentsPage shouldShowAgent(String agentName) {
+        agentNameInOverview(agentName).shouldBe(visible);
+        return this;
     }
 
     public AgentRow agentRow(String agentName) {
-        SelenideElement name = overview.find(
-                byAttribute("title", "Agent name: " + agentName)
-        );
-        SelenideElement row = name.find(
-                By.xpath("./ancestor::div[@data-test='agent'][1]")
-        );
-        return new AgentRow(row);
+        return new AgentRow(agentNameInOverview(agentName).find(AGENT_ROW));
     }
 
     public AgentDetailsPage openAgentDetails(String agentName) {
@@ -36,22 +54,14 @@ public class AgentsPage {
     }
 
     public AgentDetailsPage openUnauthorizedAgent(String agentName) {
-        SelenideElement sidebar = $("[data-test='sidebar']");
-        SelenideElement heading = sidebar
-                .findAll("[data-test-agents-sidebar-title='true']")
-                .findBy(text("Unauthorized"))
-                .shouldBe(visible);
+        unauthorizedHeading.shouldBe(visible);
+        unauthorizedToggle.shouldBe(visible);
 
-        SelenideElement toggle = heading
-                .find(By.xpath("./ancestor::div[button][1]/button"))
-                .shouldBe(visible);
-
-        if (!"collapse-button".equals(toggle.getAttribute("data-test"))) {
-            toggle.click();
+        if (!"collapse-button".equals(unauthorizedToggle.getAttribute("data-test"))) {
+            unauthorizedToggle.click();
         }
 
-        sidebar.findAll("a[data-test='sidebar-link'][href^='/agent/']")
-                .findBy(attribute("aria-label", agentName))
+        sidebarAgentLinks.findBy(attribute("aria-label", agentName))
                 .shouldBe(visible)
                 .click();
 
@@ -59,7 +69,10 @@ public class AgentsPage {
     }
 
     public AgentsPage openOverview() {
-        Selenide.open("/agents/overview");
-        return this;
+        return open();
+    }
+
+    private SelenideElement agentNameInOverview(String agentName) {
+        return overview.find(byAttribute("title", "Agent name: " + agentName));
     }
 }

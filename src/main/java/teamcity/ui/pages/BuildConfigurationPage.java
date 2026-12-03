@@ -4,16 +4,16 @@ import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 
-import static com.codeborne.selenide.Selectors.byText;
+import java.time.Duration;
+
 import static com.codeborne.selenide.Selenide.$;
-import static com.codeborne.selenide.Selenide.webdriver;
-import static com.codeborne.selenide.WebDriverConditions.urlContaining;
 
 public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
 
     private final SelenideElement pageTitle = $("[class*='BuildTypePageHeader-module__heading']");
-    private final SelenideElement runButton = $("[data-test='run-build']");
+    private final SelenideElement runBuildButton = $("[data-test='run-build']");
     private final SelenideElement editSettingsLink = $("a[href*='/admin/editBuild.html']");
+    private final SelenideElement pageContent = $("body");
 
     @Override
     public String url() {
@@ -36,12 +36,27 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     }
 
     public BuildConfigurationPage checkRunButtonIsNotShown() {
-        runButton.shouldNotBe(Condition.visible);
+        runBuildButton.shouldNotBe(Condition.visible);
         return this;
     }
 
     public BuildConfigurationPage checkEditSettingsIsNotShown() {
         editSettingsLink.shouldNotBe(Condition.visible);
+        return this;
+    }
+
+    public BuildConfigurationPage runBuild() {
+        runBuildButton.click();
+        return this;
+    }
+
+    public BuildConfigurationPage awaitStatus(BuildStatus status, Duration timeout) {
+        pageContent.shouldHave(Condition.text(status.getLabel()), timeout);
+        return this;
+    }
+
+    public BuildConfigurationPage awaitFailureReason(Duration timeout) {
+        pageContent.shouldHave(Condition.matchText("(?is).*(exit|code 1).*"), timeout);
         return this;
     }
 }
