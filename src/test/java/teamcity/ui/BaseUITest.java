@@ -27,7 +27,7 @@ public abstract class BaseUITest extends BaseApiTest {
         Configuration.browser = Config.browser();
         Configuration.browserSize = Config.browserSize();
         Configuration.headless = Config.uiHeadless();
-        Configuration.timeout = 10_000;
+        Configuration.timeout = Config.uiTimeout();
 
         if (!Config.uiRemote().isBlank()) {
             Configuration.remote = Config.uiRemote();

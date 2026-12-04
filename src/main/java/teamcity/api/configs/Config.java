@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.util.Properties;
 
 public final class Config {
-    private static final String CONFIG_FILE = "config.properties";
+   private static final String CONFIG_FILE = "config.properties";
     private static final Properties PROPERTIES = loadProperties();
 
     private Config() {
@@ -32,6 +32,11 @@ public final class Config {
 
     public static String browserSize() {
         return optional("browser.size", "1920x1080");
+    }
+
+    // сколько Selenide ждёт появления элемента, в миллисекундах
+    public static long uiTimeout() {
+        return Long.parseLong(optional("ui.timeout", "10000"));
     }
 
     public static boolean uiHeadless() {
