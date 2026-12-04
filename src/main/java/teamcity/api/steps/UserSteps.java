@@ -17,6 +17,15 @@ import java.util.Map;
 
 public class UserSteps {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserSteps.class);
+    public static final String SESSION_COOKIE = "TCSESSIONID";
+
+    // Id сессии (cookie TCSESSIONID), которую TeamCity создаёт на запрос текущего пользователя.
+    // Нужен CrudRequester, а не ValidatedCrudRequester: cookie лежит в ответе, а не в его теле-модели.
+    public String getSessionId(RequestSpecification spec) {
+        return new CrudRequester(spec, Endpoint.CURRENT_USER, ResponseSpecs.okJson())
+                .get(Map.of())
+                .extract().cookie(SESSION_COOKIE);
+    }
 
     public RequestSpecification authenticatedSpec(CreateUserRequest user) {
         if (user == null) {

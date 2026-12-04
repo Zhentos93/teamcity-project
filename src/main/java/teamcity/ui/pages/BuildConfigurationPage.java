@@ -7,6 +7,7 @@ import com.codeborne.selenide.SelenideElement;
 import java.time.Duration;
 
 import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Selenide.$$;
 
 public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
 
@@ -14,6 +15,14 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     private final SelenideElement runBuildButton = $("[data-test='run-build']");
     private final SelenideElement editSettingsLink = $("a[href*='/admin/editBuild.html']");
     private final SelenideElement pageContent = $("body");
+    // кнопка «...» с подсказкой Actions в шапке страницы (на странице есть вторая такая кнопка, поэтому с привязкой к шапке);
+    // у CSS-модулей хэш в конце класса меняется, поэтому ищем по его стабильному началу
+    private final SelenideElement actionsButton =
+            $("[class*='BuildTypePageHeader-module__top'] span[aria-label='Actions'] button");
+    // плашка «Paused» с автором паузы и ссылкой Activate
+    private final SelenideElement pausedBadge = $("[class*='PausedBadge-module__wrapper']");
+    // кнопка Pause в окне «Pause build configuration»
+    private final SelenideElement pauseDialogSubmit = $("#PauseSubmitButton");
 
     @Override
     public String url() {
@@ -57,6 +66,20 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
 
     public BuildConfigurationPage awaitFailureReason(Duration timeout) {
         pageContent.shouldHave(Condition.matchText("(?is).*(exit|code 1).*"), timeout);
+        return this;
+    }
+
+    public BuildConfigurationPage pause() {
+        actionsButton.click();
+        $$("[data-test='ring-list-item-label']").findBy(Condition.exactText("Pause...")).click();
+        pauseDialogSubmit.shouldBe(Condition.visible).click();
+        return this;
+    }
+
+    // метка «Paused» в блоке статуса конфигурации
+    public BuildConfigurationPage shouldBePaused() {
+        pausedBadge.shouldBe(Condition.visible)
+                .find("[class*='PausedBadge-module__label']").shouldHave(Condition.exactText("Paused"));
         return this;
     }
 }
