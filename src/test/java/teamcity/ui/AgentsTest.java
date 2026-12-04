@@ -32,7 +32,7 @@ public class AgentsTest extends BaseUITest {
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("UI-AGT-01 Агент виден в списке и подключён")
     void adminCanSeeBuildAgent() {
-        String agentName = Config.buildAgentName();
+        String agentName = AgentSteps.BUILD_AGENT_NAME;
 
         new LoginPage()
                 .open()
