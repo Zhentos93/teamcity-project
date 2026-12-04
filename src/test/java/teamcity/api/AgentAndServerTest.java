@@ -28,6 +28,7 @@ import java.util.List;
 public class AgentAndServerTest extends BaseApiTest {
     private static final String AGENT_NAME = Config.agentName();
     private static final String AUTHORIZED_INFO_LABEL = "GET .../authorizedInfo";
+    private static final String ENABLED_INFO_LABEL = "GET .../enabledInfo";
     private static final int COMPATIBILITY_TIMEOUT_SECONDS = 20;
     private static final Duration QUEUE_OBSERVATION_WINDOW = Duration.ofSeconds(15);
     private static final Duration BUILD_FINISH_TIMEOUT = Duration.ofMinutes(2);
@@ -183,7 +184,7 @@ public class AgentAndServerTest extends BaseApiTest {
         new ModelAssertions(softly).assertThatModels(
                 "agent.enabled", new AgentStatus(true), agentSteps.getAgent(AGENT_NAME));
         softly.assertThat(agentSteps.isEnabled(AGENT_NAME))
-                .as(AUTHORIZED_INFO_LABEL)
+                .as(ENABLED_INFO_LABEL)
                 .isTrue();
     }
 
