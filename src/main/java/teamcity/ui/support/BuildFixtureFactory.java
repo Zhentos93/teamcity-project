@@ -8,8 +8,7 @@ import teamcity.api.steps.*;
 import java.time.Duration;
 
 public class BuildFixtureFactory {
-    private static final Duration BUILD_FINISH_TIMEOUT = Duration.ofMinutes(5);
-
+    public static final Duration BUILD_FINISH_TIMEOUT = Duration.ofMinutes(3);
     private final BuildScenarioSteps buildScenarioSteps = new BuildScenarioSteps();
     private final RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
     private final BuildTypeSteps buildTypeSteps = new BuildTypeSteps(adminSpec);
