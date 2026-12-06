@@ -1,5 +1,6 @@
 package teamcity.api.specs;
 
+import com.github.viclovsky.swagger.coverage.SwaggerCoverageRestAssured;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.LogConfig;
@@ -42,7 +43,8 @@ public final class RequestSpecs {
                 .addFilters(List.of(
                         new RequestLoggingFilter(LogDetail.ALL, true, System.out, true,
                                 Set.of(RequestSpecs.AUTHORIZATION)),
-                        new ResponseLoggingFilter())
+                        new ResponseLoggingFilter(),
+                        new SwaggerCoverageRestAssured())
                 );
     }
 
