@@ -17,11 +17,12 @@ import teamcity.api.storage.TestDataStorage;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 public class AgentSteps {
     private static final Logger LOGGER = LoggerFactory.getLogger(AgentSteps.class);
 
-    // Выделенный агент для тестов сборок, имя задаётся в config.properties.
+    // Dedicated agent for build tests, its name is set in config.properties
     public static final String BUILD_AGENT_NAME = Config.buildAgentName();
 
     private static final long POLL_INTERVAL_MILLIS = 2_000L;
@@ -31,11 +32,18 @@ public class AgentSteps {
     private static final String READY_AGENT_FIELDS = "agent(id,name,connected,authorized,enabled)";
     private static final String COMPATIBLE_BUILD_TYPE_FIELDS = "buildType(id)";
     private static final String ANY_AUTHORIZATION_FILTER = "authorized:any";
+    private static final String LOCATOR_SEPARATOR = ",";
+
+    private static final String COMPATIBLE_BUILD_TYPE_WAIT_DESCRIPTION = "compatible build type";
+    private static final String AGENT_CONNECTION_WAIT_DESCRIPTION = "agent %s";
+
+    private static final String RESTORE_AUTHORIZATION_DESCRIPTION = "Restore authorization of agent %s";
+    private static final String RESTORE_ENABLED_DESCRIPTION = "Restore enabled state of agent %s";
 
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
 
     public AgentResponse getAgent(String agentName) {
-        LOGGER.info("[AGT] Getting agent: {}", agentName);
+        LOGGER.info("Getting agent: {}", agentName);
         return new ValidatedCrudRequester<AgentResponse>(
                 adminSpecification, Endpoint.AGENT, ResponseSpecs.okJson())
                 .get(agentParams(agentName));
@@ -45,11 +53,11 @@ public class AgentSteps {
         AgentStatus info = new ValidatedCrudRequester<AgentStatus>(
                 adminSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.okJson())
                 .get(agentParams(agentName));
-        return Boolean.TRUE.equals(info.getStatus());
+        return isTrue(info.getStatus());
     }
 
     public void setAuthorized(String agentName, boolean authorized) {
-        LOGGER.info("[AGT] Setting authorized={} for agent: {}", authorized, agentName);
+        LOGGER.info("Setting authorized={} for agent: {}", authorized, agentName);
         new CrudRequester(adminSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.okJson())
                 .put(agentParams(agentName), new AgentStatus(authorized));
     }
@@ -58,18 +66,18 @@ public class AgentSteps {
         AgentStatus info = new ValidatedCrudRequester<AgentStatus>(
                 adminSpecification, Endpoint.AGENT_ENABLED_INFO, ResponseSpecs.okJson())
                 .get(agentParams(agentName));
-        return Boolean.TRUE.equals(info.getStatus());
+        return isTrue(info.getStatus());
     }
 
     public void setEnabled(String agentName, boolean enabled) {
-        LOGGER.info("[AGT] Setting enabled={} for agent: {}", enabled, agentName);
+        LOGGER.info("Setting enabled={} for agent: {}", enabled, agentName);
         new CrudRequester(adminSpecification, Endpoint.AGENT_ENABLED_INFO, ResponseSpecs.okJson())
                 .put(agentParams(agentName), new AgentStatus(enabled));
     }
 
-    // AGT-01: агенты, готовые выполнять билды
+    // Agents that are ready to run builds
     public List<AgentResponse> findReadyAgents() {
-        LOGGER.info("[AGT-01] Looking for ready agents");
+        LOGGER.info("Looking for ready agents");
 
         AgentListResponse response = new ValidatedCrudRequester<AgentListResponse>(
                 adminSpecification, Endpoint.AGENTS, ResponseSpecs.okJson())
@@ -80,9 +88,9 @@ public class AgentSteps {
         return response.getAgent() == null ? List.of() : response.getAgent();
     }
 
-    // AGT-01 (часть 2): id конфигураций, совместимых с агентом
+    // Ids of build configurations compatible with the agent
     public List<String> getCompatibleBuildTypeIds(String agentName) {
-        LOGGER.info("[AGT-01] Getting compatible build types for agent: {}", agentName);
+        LOGGER.info("Getting compatible build types for agent: {}", agentName);
         CompatibleBuildTypesResponse response = new ValidatedCrudRequester<CompatibleBuildTypesResponse>(
                 adminSpecification, Endpoint.AGENT_COMPATIBLE_BUILD_TYPES, ResponseSpecs.okJson())
                 .get(agentParams(agentName),
@@ -95,21 +103,17 @@ public class AgentSteps {
                 .toList();
     }
 
-    // Совместимость считается не мгновенно, поэтому ждём с таймаутом
+    // Compatibility is not calculated instantly, so we wait with a timeout
     public boolean waitForCompatibleBuildType(String agentName, String buildTypeId, int timeoutSeconds) {
-        long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(timeoutSeconds);
-        while (System.currentTimeMillis() < deadline) {
-            if (getCompatibleBuildTypeIds(agentName).contains(buildTypeId)) {
-                return true;
-            }
-            sleep("compatible build type");
-        }
-        return false;
+        return waitUntil(
+                () -> getCompatibleBuildTypeIds(agentName).contains(buildTypeId),
+                timeoutSeconds,
+                COMPATIBLE_BUILD_TYPE_WAIT_DESCRIPTION);
     }
 
-    // Метод для QA 3: подготавливает настроенный build-агент и возвращает его
+    // Prepares the configured build agent and returns it
     public AgentResponse getReadyAgent() {
-        LOGGER.info("[AGT-01] Preparing build agent: {}", BUILD_AGENT_NAME);
+        LOGGER.info("Preparing build agent: {}", BUILD_AGENT_NAME);
         setAuthorized(BUILD_AGENT_NAME, true);
         setEnabled(BUILD_AGENT_NAME, true);
         waitUntilConnected();
@@ -118,41 +122,14 @@ public class AgentSteps {
 
     public void checkChangeAuthorizationForbidden(
             RequestSpecification userSpecification, String agentName, boolean authorized) {
-        LOGGER.info("[AGT-10] Non-admin tries to set authorized={} for agent: {}", authorized, agentName);
+        LOGGER.info("Non-admin tries to set authorized={} for agent: {}", authorized, agentName);
         new CrudRequester(userSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.forbidden())
                 .put(agentParams(agentName), new AgentStatus(authorized));
     }
 
-    private void waitUntilConnected() {
-        long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(CONNECT_TIMEOUT_SECONDS);
-        while (System.currentTimeMillis() < deadline) {
-            if (Boolean.TRUE.equals(getAgent(AgentSteps.BUILD_AGENT_NAME).getConnected())) {
-                return;
-            }
-            sleep("agent " + AgentSteps.BUILD_AGENT_NAME);
-        }
-        throw new IllegalStateException("Agent " + AgentSteps.BUILD_AGENT_NAME + " is not connected after "
-                + CONNECT_TIMEOUT_SECONDS + " seconds");
-    }
-
-    private void sleep(String waitingFor) {
-        try {
-            Thread.sleep(AgentSteps.POLL_INTERVAL_MILLIS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while waiting for " + waitingFor, e);
-        }
-    }
-
-    // authorized:any нужен, иначе неавторизованный агент не находится
-    private Map<String, String> agentParams(String agentName) {
-        return PathParam.AGENT_LOCATOR.of(
-                Locator.NAME.of(agentName) + "," + ANY_AUTHORIZATION_FILTER);
-    }
-
     public void registerEnabledRestore(String agentName, boolean initiallyEnabled) {
         TestDataStorage.register(
-                "Восстановить enabled агента " + agentName,
+                RESTORE_ENABLED_DESCRIPTION.formatted(agentName),
                 () -> setEnabled(agentName, initiallyEnabled));
     }
 
@@ -161,12 +138,53 @@ public class AgentSteps {
         boolean initiallyEnabled = isEnabled(agentName);
 
         TestDataStorage.register(
-                "Восстановить авторизацию агента " + agentName,
+                RESTORE_AUTHORIZATION_DESCRIPTION.formatted(agentName),
                 () -> setAuthorized(agentName, initiallyAuthorized));
 
-        TestDataStorage.register("Восстановить enabled агента " + agentName, () -> {
+        TestDataStorage.register(RESTORE_ENABLED_DESCRIPTION.formatted(agentName), () -> {
             setAuthorized(agentName, true);
             setEnabled(agentName, initiallyEnabled);
         });
+    }
+
+    private void waitUntilConnected() {
+        boolean connected = waitUntil(
+                () -> isTrue(getAgent(BUILD_AGENT_NAME).getConnected()),
+                CONNECT_TIMEOUT_SECONDS,
+                AGENT_CONNECTION_WAIT_DESCRIPTION.formatted(BUILD_AGENT_NAME));
+        if (!connected) {
+            throw new IllegalStateException("Agent " + BUILD_AGENT_NAME + " is not connected after "
+                    + CONNECT_TIMEOUT_SECONDS + " seconds");
+        }
+    }
+
+    private boolean waitUntil(BooleanSupplier condition, int timeoutSeconds, String waitingFor) {
+        long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(timeoutSeconds);
+        while (System.currentTimeMillis() < deadline) {
+            if (condition.getAsBoolean()) {
+                return true;
+            }
+            sleep(waitingFor);
+        }
+        return false;
+    }
+
+    private void sleep(String waitingFor) {
+        try {
+            Thread.sleep(POLL_INTERVAL_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for " + waitingFor, e);
+        }
+    }
+
+    private boolean isTrue(Boolean value) {
+        return Boolean.TRUE.equals(value);
+    }
+
+    // authorized:any is required, otherwise an unauthorized agent cannot be found
+    private Map<String, String> agentParams(String agentName) {
+        return PathParam.AGENT_LOCATOR.of(
+                Locator.NAME.of(agentName) + LOCATOR_SEPARATOR + ANY_AUTHORIZATION_FILTER);
     }
 }

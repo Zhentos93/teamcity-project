@@ -1,6 +1,7 @@
 package teamcity.api;
 
 import io.qameta.allure.*;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -8,14 +9,13 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import teamcity.api.configs.Config;
 import teamcity.api.extensions.AgentStateExtension;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
 import teamcity.api.specs.RequestSpecs;
+import teamcity.api.specs.ResponseSpecs;
 import teamcity.api.steps.*;
 
 import java.time.Duration;
@@ -26,16 +26,22 @@ import java.util.List;
 @Owner("Khava")
 @ResourceLock("teamcity-agents")
 public class AgentAndServerTest extends BaseApiTest {
-    private static final Logger LOGGER = LoggerFactory.getLogger(AgentAndServerTest.class);
     private static final String AGENT_NAME = Config.agentName();
+    private static final String AUTHORIZED_INFO_LABEL = "GET .../authorizedInfo";
+    private static final String ENABLED_INFO_LABEL = "GET .../enabledInfo";
     private static final int COMPATIBILITY_TIMEOUT_SECONDS = 20;
     private static final Duration QUEUE_OBSERVATION_WINDOW = Duration.ofSeconds(15);
     private static final Duration BUILD_FINISH_TIMEOUT = Duration.ofMinutes(2);
 
+    private final RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
+
     private final AgentSteps agentSteps = new AgentSteps();
     private final ServerSteps serverSteps = new ServerSteps();
     private final UserSteps userSteps = new UserSteps();
-    private final ProjectSteps adminProjectSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
+    private final ProjectSteps adminProjectSteps = new ProjectSteps(adminSpec);
+    private final BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
+    private final BuildSteps buildSteps = new BuildSteps(adminSpec);
+    private final BuildTypeSteps buildTypeSteps = new BuildTypeSteps(adminSpec);
 
     @Test
     @Tag("P0")
@@ -81,8 +87,6 @@ public class AgentAndServerTest extends BaseApiTest {
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("AGT-02 Авторизация агента")
     void shouldAuthorizeAgent() {
-        LOGGER.info("[AGT-02] Test started");
-
         Allure.step("Предусловие: снимаем авторизацию с агента", () -> {
             agentSteps.setAuthorized(AGENT_NAME, false);
             Assertions.assertFalse(agentSteps.isAuthorized(AGENT_NAME));
@@ -97,7 +101,7 @@ public class AgentAndServerTest extends BaseApiTest {
 
         new ModelAssertions(softly).assertThatModels("agent.authorized", expected, agent);
         softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
-                .as("GET .../authorizedInfo")
+                .as(AUTHORIZED_INFO_LABEL)
                 .isTrue();
     }
 
@@ -115,7 +119,7 @@ public class AgentAndServerTest extends BaseApiTest {
         new ModelAssertions(softly).assertThatModels(
                 "agent.authorization", new AgentStatus(false), agentSteps.getAgent(AGENT_NAME));
         softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
-                .as("GET .../authorizedInfo")
+                .as(AUTHORIZED_INFO_LABEL)
                 .isFalse();
     }
 
@@ -126,16 +130,12 @@ public class AgentAndServerTest extends BaseApiTest {
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("AGT-04 Выключенный агент не берёт билды, сборка остаётся в очереди")
     void disabledAgentDoesNotTakeBuilds() throws InterruptedException {
-        RequestSpecification adminSpec = RequestSpecs.systemAdminSpec();
-        BuildQueueSteps buildQueueSteps = new BuildQueueSteps(adminSpec);
-        BuildSteps buildSteps = new BuildSteps(adminSpec);
         String buildAgent = AgentSteps.BUILD_AGENT_NAME;
 
         agentSteps.setAuthorized(AGENT_NAME, false); // Песочница не должна подхватить сборку.
         BuildScenarioSteps.BuildFixture fixture =
                 buildScenarioSteps.createBuildWithSuccessfulStep();
-        new BuildTypeSteps(adminSpec)
-                .addAgentRequirementForAgentName(fixture.buildTypeId(), buildAgent);
+        buildTypeSteps.addAgentRequirementForAgentName(fixture.buildTypeId(), buildAgent);
 
         boolean initiallyEnabled = agentSteps.isEnabled(buildAgent);
         Assertions.assertTrue(initiallyEnabled, "Build-агент должен быть включён до теста");
@@ -184,7 +184,7 @@ public class AgentAndServerTest extends BaseApiTest {
         new ModelAssertions(softly).assertThatModels(
                 "agent.enabled", new AgentStatus(true), agentSteps.getAgent(AGENT_NAME));
         softly.assertThat(agentSteps.isEnabled(AGENT_NAME))
-                .as("GET .../enabledInfo")
+                .as(ENABLED_INFO_LABEL)
                 .isTrue();
     }
 
@@ -255,8 +255,33 @@ public class AgentAndServerTest extends BaseApiTest {
     @DisplayName("AGT-09 Негативный: пул агентов с дубликатом имени")
     void shouldRejectDuplicatePoolName() {
         AgentPoolResponse pool = poolSteps.createWithRandomName();
+        String poolName = pool.getName();
+        List<Integer> poolIdsBefore = poolSteps.getPoolIdsByName(poolName);
 
-        poolSteps.checkDuplicateRejected(pool.getName());
+        Assertions.assertEquals(
+                List.of(pool.getId()),
+                poolIdsBefore,
+                "До запроса должен быть один пул с этим именем"
+        );
+
+        Response response = poolSteps.tryCreateDuplicate(poolName);
+
+        List<Integer> poolIdsAfter =
+                poolSteps.getPoolIdsAndRegisterUnexpectedPools(poolName, poolIdsBefore);
+
+        softly.assertThat(poolIdsAfter)
+                .as("После отклонения запроса остался только исходный пул")
+                .containsExactly(pool.getId());
+
+        ErrorResponse error = response.then()
+                .spec(ResponseSpecs.badRequest())
+                .extract()
+                .as(ErrorResponse.class);
+
+        softly.assertThat(error.getErrors())
+                .as("TeamCity сообщает о дубликате имени пула %s", poolName)
+                .extracting(ErrorItem::getMessage)
+                .anyMatch(message -> ErrorMessages.isDuplicateNameError(message, poolName));
     }
 
     @Test
