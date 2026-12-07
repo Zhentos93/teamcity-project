@@ -31,6 +31,15 @@ public final class ResponseSpecs {
     }
 
     /**
+     * Успешное выполнение запроса (200) или ресурс не найден (404).
+     */
+    public static ResponseSpecification okOrNotFound() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(anyOf(is(200), is(404)))
+                .build();
+    }
+
+    /**
      * Для очистки: удалено (200/204) или уже не существует (404).
      */
     public static ResponseSpecification deletedOrNotFound() {

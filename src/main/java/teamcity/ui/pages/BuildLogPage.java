@@ -37,8 +37,20 @@ public class BuildLogPage extends BasePage<BuildLogPage> {
         return this;
     }
 
+    public BuildLogPage scrollToEnd() {
+        $("[data-test='build-log-navigation-button'][aria-label='To bottom']")
+                .shouldBe(Condition.visible, Duration.ofSeconds(30))
+                .click();
+        return this;
+    }
+
     public BuildLogPage awaitOutput(String expectedOutput, Duration timeout) {
         logMessages.findBy(Condition.exactText(expectedOutput)).shouldBe(Condition.visible, timeout);
+        return this;
+    }
+
+    public BuildLogPage awaitOutputContaining(String expectedOutput, Duration timeout) {
+        logMessages.findBy(Condition.text(expectedOutput)).shouldBe(Condition.visible, timeout);
         return this;
     }
 }

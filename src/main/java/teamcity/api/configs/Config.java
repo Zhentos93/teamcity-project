@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.util.Properties;
 
 public final class Config {
-   private static final String CONFIG_FILE = "config.properties";
+    private static final String CONFIG_FILE = "config.properties";
     private static final Properties PROPERTIES = loadProperties();
 
     private Config() {
@@ -32,6 +32,10 @@ public final class Config {
 
     public static String browserSize() {
         return optional("browser.size", "1920x1080");
+    }
+
+    public static String chromeDriverPath() {
+        return optional("webdriver.chrome.driver", "");
     }
 
     // сколько Selenide ждёт появления элемента, в миллисекундах
@@ -116,8 +120,9 @@ public final class Config {
         String value = lookup(key);
         if (value == null) {
             throw new IllegalStateException(
-                    key + " is required: set it in " + CONFIG_FILE + ", as -D" + key
-                            + " or as env " + key.toUpperCase().replace('.', '_'));
+                    key + " is required: set it in " + CONFIG_FILE + ", as -D" + key + " or as env " + key.toUpperCase()
+                            .replace('.', '_')
+            );
         }
 
         return value;

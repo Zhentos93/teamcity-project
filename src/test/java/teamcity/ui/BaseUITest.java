@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openqa.selenium.MutableCapabilities;
+import org.openqa.selenium.chrome.ChromeDriverService;
 import teamcity.api.BaseApiTest;
 import teamcity.api.configs.Config;
 
@@ -28,6 +29,10 @@ public abstract class BaseUITest extends BaseApiTest {
         Configuration.browserSize = Config.browserSize();
         Configuration.headless = Config.uiHeadless();
         Configuration.timeout = Config.uiTimeout();
+
+        if (Config.uiRemote().isBlank() && !Config.chromeDriverPath().isBlank()) {
+            System.setProperty(ChromeDriverService.CHROME_DRIVER_EXE_PROPERTY, Config.chromeDriverPath());
+        }
 
         if (!Config.uiRemote().isBlank()) {
             Configuration.remote = Config.uiRemote();

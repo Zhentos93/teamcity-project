@@ -1,21 +1,18 @@
 package teamcity.ui;
 
+import common.annotations.WithBuildType;
+import common.annotations.WithProject;
+import common.annotations.WithUser;
 import io.qameta.allure.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import teamcity.api.annotations.WithBuildType;
-import teamcity.api.annotations.WithProject;
-import teamcity.api.annotations.WithUser;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.ui.LoginMessage;
-import teamcity.api.steps.UserSteps;
+import teamcity.api.requests.steps.UserSteps;
 import teamcity.ui.components.Header;
 import teamcity.ui.pages.*;
-
-import io.qameta.allure.Epic;
-import io.qameta.allure.Owner;
 
 @Epic("TeamCity On-Premises")
 @Feature("Users and access")

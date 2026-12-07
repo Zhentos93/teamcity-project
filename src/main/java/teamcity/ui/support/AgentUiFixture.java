@@ -1,7 +1,7 @@
 package teamcity.ui.support;
 
 import teamcity.api.configs.Config;
-import teamcity.api.steps.AgentSteps;
+import teamcity.api.requests.steps.AgentSteps;
 
 public class AgentUiFixture {
     private final String agentName = Config.agentName();

@@ -1,0 +1,37 @@
+package teamcity.ui.pages;
+
+import com.codeborne.selenide.SelenideElement;
+
+import java.time.Duration;
+
+import static com.codeborne.selenide.Condition.*;
+import static com.codeborne.selenide.Selenide.$$;
+
+public class DetectedBuildStepsPage extends BasePage<DetectedBuildStepsPage> {
+    private final SelenideElement mavenRow = $$("#discoveredRunners tr").findBy(text("Maven"));
+    private final SelenideElement useSelected = $$("a.btn").findBy(exactText("Use selected"));
+
+    @Override
+    public String url() {
+        return "/admin/editBuildRunners.html";
+    }
+
+    @Override
+    public DetectedBuildStepsPage checkItIsCorrectPage() {
+        mavenRow.shouldBe(visible, Duration.ofMinutes(2));
+        mavenRow.$("[data-test='discovered-runner-name']").shouldHave(exactText("Maven"));
+        mavenRow.shouldHave(text("Path to POM: pom.xml"));
+        return this;
+    }
+
+    public BuildStepsPage useDiscoveredMavenStep() {
+        SelenideElement checkbox = mavenRow.$("input[name='runnerId']");
+        if (!checkbox.isSelected()) {
+            checkbox.click();
+        }
+        checkbox.shouldBe(selected);
+        useSelected.shouldBe(visible)
+                .click();
+        return getPage(BuildStepsPage.class).checkItIsCorrectPage();
+    }
+}
