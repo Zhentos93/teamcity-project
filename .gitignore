@@ -32,6 +32,8 @@ playwright-report/
 allure-results/
 allure-report/
 coverage/
+!src/test/java/teamcity/coverage/
+!src/test/resources/coverage/
 /target/
 
 # TeamCity local runtime data (never commit)
@@ -41,3 +43,7 @@ coverage/
 /infra/agents/
 
 /src/test/resources/config.properties
+
+# swagger-coverage
+swagger-coverage-output/
+swagger-coverage-report.html
