@@ -3,6 +3,7 @@ package teamcity.ui.pages;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import teamcity.ui.support.BuildStatus;
 
 import java.time.Duration;
 
@@ -14,7 +15,11 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     private final SelenideElement pageTitle = $("[class*='BuildTypePageHeader-module__heading']");
     private final SelenideElement runBuildButton = $("[data-test='run-build']");
     private final SelenideElement editSettingsLink = $("a[href*='/admin/editBuild.html']");
-    private final SelenideElement pageContent = $("body");
+    private final SelenideElement buildStatus = $("[data-test='build-status']");
+    private final SelenideElement failureReason =
+            $("[data-test='build-status'] [data-test='middle-ellipsis-searchable']");
+    private final SelenideElement buildStatusLink =
+            $("[data-test='build-status'] a[data-test~='build-status-link']");
     // кнопка «...» с подсказкой Actions в шапке страницы (на странице есть вторая такая кнопка, поэтому с привязкой к шапке);
     // у CSS-модулей хэш в конце класса меняется, поэтому ищем по его стабильному началу
     private final SelenideElement actionsButton =
@@ -60,13 +65,18 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     }
 
     public BuildConfigurationPage awaitStatus(BuildStatus status, Duration timeout) {
-        pageContent.shouldHave(Condition.text(status.getLabel()), timeout);
+        buildStatus.shouldHave(Condition.text(status.getLabel()), timeout);
         return this;
     }
 
     public BuildConfigurationPage awaitFailureReason(Duration timeout) {
-        pageContent.shouldHave(Condition.matchText("(?is).*(exit|code 1).*"), timeout);
+        failureReason.shouldHave(Condition.matchText("(?i).*exit code 1.*"), timeout);
         return this;
+    }
+
+    public BuildResultsPage openBuild() {
+        buildStatusLink.shouldBe(Condition.visible).click();
+        return getPage(BuildResultsPage.class);
     }
 
     public BuildConfigurationPage pause() {

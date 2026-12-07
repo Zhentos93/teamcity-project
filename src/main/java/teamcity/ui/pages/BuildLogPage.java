@@ -1,26 +1,34 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
+import com.codeborne.selenide.ElementsCollection;
+import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 
 import java.time.Duration;
 
 import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Selenide.$$;
 
 public class BuildLogPage extends BasePage<BuildLogPage> {
-    private String buildTypeId;
-    private int buildId;
-    private final SelenideElement pageContent = $("body");
+    private final SelenideElement selectedBuildLogTab =
+            $("a[data-test='ring-link'][href*='buildTab=log'][data-test-selected='true']");
     private final SelenideElement expandAllButton = $("[data-test-full-build-log='expand']");
+    private final ElementsCollection logMessages = $$("[data-test='log-message-text']");
 
     @Override
     public String url() {
-        return "/buildConfiguration/" + buildTypeId + "/" + buildId;
+        return "/buildConfiguration/";
+    }
+
+    public BuildLogPage open(String buildTypeId, int buildId) {
+        Selenide.open(url() + buildTypeId + "/" + buildId);
+        return this;
     }
 
     @Override
     public BuildLogPage checkItIsCorrectPage() {
-        pageContent.shouldHave(Condition.text("Build Log"));
+        selectedBuildLogTab.shouldBe(Condition.visible);
         return this;
     }
 
@@ -30,8 +38,7 @@ public class BuildLogPage extends BasePage<BuildLogPage> {
     }
 
     public BuildLogPage awaitOutput(String expectedOutput, Duration timeout) {
-        pageContent.shouldHave(Condition.text("Build Log"), timeout);
-        pageContent.shouldHave(Condition.text(expectedOutput), timeout);
+        logMessages.findBy(Condition.exactText(expectedOutput)).shouldBe(Condition.visible, timeout);
         return this;
     }
 }
