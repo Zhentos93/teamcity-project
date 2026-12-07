@@ -3,6 +3,7 @@ package teamcity.ui;
 import common.annotations.AdminSession;
 import io.qameta.allure.*;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import teamcity.api.models.BuildResponse;
@@ -24,6 +25,7 @@ public class BuildAndQueueTest extends BaseUITest {
 
     @Test
     @AdminSession
+    @Tag("P0")
     @Story("UI-BLD-01")
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("UI-BLD-01 Пользователь запускает сборку и видит статус Success")
@@ -41,6 +43,7 @@ public class BuildAndQueueTest extends BaseUITest {
 
     @Test
     @AdminSession
+    @Tag("P1")
     @Story("UI-BLD-02")
     @Severity(SeverityLevel.BLOCKER)
     @DisplayName("UI-BLD-02 Падающая сборка отображается со статусом Failure и причиной")
@@ -51,14 +54,16 @@ public class BuildAndQueueTest extends BaseUITest {
         new BuildConfigurationPage()
                 .open(fixture.buildTypeId())
                 .runBuild()
-                .awaitStatus(BuildStatus.FAILURE, BuildFixtureFactory.BUILD_FINISH_TIMEOUT)
-                .awaitFailureReason(BuildFixtureFactory.BUILD_FINISH_TIMEOUT);
+                .awaitFailureReason(BuildFixtureFactory.BUILD_FINISH_TIMEOUT)
+                .openBuild()
+                .awaitStatusBadge(BuildStatus.FAILURE, BuildFixtureFactory.BUILD_FINISH_TIMEOUT);
 
         assertLatestBuildState(fixture.buildTypeId(), teamcity.api.models.BuildStatus.FAILURE);
     }
 
     @Test
     @AdminSession
+    @Tag("P1")
     @Story("UI-BLD-03")
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("UI-BLD-03 Build Log показывает вывод шага")
