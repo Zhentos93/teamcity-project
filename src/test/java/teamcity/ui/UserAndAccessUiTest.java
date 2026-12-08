@@ -11,7 +11,6 @@ import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.ui.LoginMessage;
 import teamcity.api.steps.UserSteps;
-import teamcity.ui.components.Header;
 import teamcity.ui.pages.*;
 
 import io.qameta.allure.Epic;
@@ -94,7 +93,7 @@ public class UserAndAccessUiTest extends BaseUITest {
                 .enterPassword(newUser.getPassword())
                 .confirmPassword(newUser.getPassword())
                 .clickCreateUser()
-                .getPage(UsersPage.class).open()
+                .open()
                 .checkItIsCorrectPage()
                 .checkUserIsInList(newUser.getUsername());
 
