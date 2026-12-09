@@ -1,6 +1,5 @@
 package teamcity.ui.pages;
 
-import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 
@@ -10,16 +9,17 @@ import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static teamcity.ui.support.UiTimeouts.PAGE_READY;
 
 public class BuildTestsPage extends BasePage<BuildTestsPage> {
     @Override
     public String url() {
-        return "/buildConfiguration/";
+        return BuildConfigurationPage.PATH;
     }
 
     @Override
     public BuildTestsPage checkItIsCorrectPage() {
-        $("[data-test-build-tests='all-button']").shouldBe(visible, Duration.ofSeconds(30));
+        $("[data-test-build-tests='all-button']").shouldBe(visible, PAGE_READY);
         return this;
     }
 

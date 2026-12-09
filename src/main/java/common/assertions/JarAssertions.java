@@ -1,4 +1,4 @@
-package teamcity.api.models.comparison;
+package common.assertions;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

@@ -1,9 +1,6 @@
 package teamcity.ui.pages;
 
-import com.codeborne.selenide.Condition;
-import com.codeborne.selenide.Selectors;
-import com.codeborne.selenide.Selenide;
-import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.*;
 import teamcity.ui.support.BuildStatus;
 
 import java.time.Duration;
@@ -11,11 +8,12 @@ import java.util.regex.Pattern;
 
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static teamcity.ui.support.UiTimeouts.PAGE_READY;
 
 public class BuildResultsPage extends BasePage<BuildResultsPage> {
     private final SelenideElement buildLogTab =
             $$("a[aria-label='Build Log'][href*='buildTab=log']").findBy(Condition.visible);
-    private final SelenideElement statusBadge = $("[data-test='status-badge']");
+    private final SelenideElement statusBadge = $("#main-content-tag [data-test='status-badge']");
     private final String attributeToCheck = "data-test-status";
 
     public BuildResultsPage open(String buildTypeId, int buildId) {
@@ -24,7 +22,7 @@ public class BuildResultsPage extends BasePage<BuildResultsPage> {
 
     @Override
     public String url() {
-        return "/buildConfiguration/";
+        return BuildConfigurationPage.PATH;
     }
 
     @Override
@@ -45,9 +43,8 @@ public class BuildResultsPage extends BasePage<BuildResultsPage> {
     }
 
     public int getBuildId() {
-        var match = Pattern
-                .compile("/buildConfiguration/[^/]+/(\\d+)")
-                .matcher(com.codeborne.selenide.WebDriverRunner.url());
+        var match = Pattern.compile(BuildConfigurationPage.PATH + "[^/]+/(\\d+)")
+                .matcher(WebDriverRunner.url());
         if (!match.find()) {
             throw new IllegalStateException("Current UI page does not identify a build");
         }
@@ -55,10 +52,9 @@ public class BuildResultsPage extends BasePage<BuildResultsPage> {
     }
 
     public BuildResultsPage checkSuccessfulStatus() {
-        $("#main-content-tag [data-test='status-badge']")
-                .shouldBe(Condition.visible, java.time.Duration.ofSeconds(30))
-                .shouldHave(Condition.attribute("data-test-status", "success"))
-                .shouldHave(Condition.exactText("Success"));
+        statusBadge.shouldBe(Condition.visible, PAGE_READY);
+        awaitStatusBadge(BuildStatus.SUCCESS, PAGE_READY);
+        statusBadge.shouldHave(Condition.exactText(BuildStatus.SUCCESS.getLabel()));
         return this;
     }
 

@@ -2,10 +2,9 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
 
-import java.time.Duration;
-
 import static com.codeborne.selenide.Condition.*;
 import static com.codeborne.selenide.Selenide.$$;
+import static teamcity.ui.support.UiTimeouts.REPOSITORY_IMPORT;
 
 public class DetectedBuildStepsPage extends BasePage<DetectedBuildStepsPage> {
     private final SelenideElement mavenRow = $$("#discoveredRunners tr").findBy(text("Maven"));
@@ -18,7 +17,7 @@ public class DetectedBuildStepsPage extends BasePage<DetectedBuildStepsPage> {
 
     @Override
     public DetectedBuildStepsPage checkItIsCorrectPage() {
-        mavenRow.shouldBe(visible, Duration.ofMinutes(2));
+        mavenRow.shouldBe(visible, REPOSITORY_IMPORT);
         mavenRow.$("[data-test='discovered-runner-name']").shouldHave(exactText("Maven"));
         mavenRow.shouldHave(text("Path to POM: pom.xml"));
         return this;

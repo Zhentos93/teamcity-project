@@ -14,8 +14,8 @@ import teamcity.api.configs.Config;
 import java.util.Map;
 
 // Расширение входа подключено здесь и срабатывает для каждого теста наследников.
-// Аннотации на тестах (@AdminSession, @WithProject, @WithBuildType) только метки:
-// каждое расширение проверяет, есть ли его метка, и если нет, ничего не делает.
+// @AdminSession включает вход системного администратора; @WithUser(login = true) — вход созданного пользователя.
+// @WithProject и @WithBuildType подключают свои расширения подготовки через API.
 // Порядок: настройки браузера (один раз на класс) -> вход в браузере (перед каждым тестом).
 // Данные для сценария готовим через API (@WithProject, @WithBuildType), очистка в BaseApiTest.
 @ExtendWith(AdminSessionExtension.class)

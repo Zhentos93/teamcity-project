@@ -2,13 +2,9 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
-import io.restassured.specification.RequestSpecification;
-import org.openqa.selenium.Cookie;
 import teamcity.api.models.ui.LoginMessage;
-import teamcity.api.requests.steps.UserSteps;
 
 import static com.codeborne.selenide.Selenide.$;
-import static com.codeborne.selenide.WebDriverRunner.getWebDriver;
 
 public class LoginPage extends BasePage<LoginPage> {
     private final SelenideElement usernameField = $("input[name='username'], #username");
@@ -61,20 +57,6 @@ public class LoginPage extends BasePage<LoginPage> {
         enterPassword(password);
         logInButton.shouldBe(Condition.visible).click();
         usernameField.should(Condition.disappear);
-        return this;
-    }
-
-    /**
-     * Авторизует браузер сессией пользователя, полученной через API после открытия страницы.
-     */
-    public LoginPage loginBySession(RequestSpecification userSpecification) {
-        open();
-        String sessionId = new UserSteps().getSessionId(userSpecification);
-        getWebDriver()
-                .manage()
-                .addCookie(new Cookie.Builder(UserSteps.SESSION_COOKIE, sessionId)
-                        .path("/")
-                        .build());
         return this;
     }
 }

@@ -2,10 +2,9 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
 
-import java.time.Duration;
-
 import static com.codeborne.selenide.Condition.*;
 import static com.codeborne.selenide.Selenide.$;
+import static teamcity.ui.support.UiTimeouts.PAGE_READY;
 
 public class ClassicProjectCreationPage extends BasePage<ClassicProjectCreationPage> {
     private final SelenideElement manualTab = $("a[href='#createManually']");
@@ -26,7 +25,7 @@ public class ClassicProjectCreationPage extends BasePage<ClassicProjectCreationP
     public ClassicProjectCreationPage checkItIsCorrectPage() {
         manualTab.shouldBe(visible);
         repositoryTab.shouldBe(visible);
-        creationForm.shouldBe(visible, Duration.ofSeconds(30));
+        creationForm.shouldBe(visible, PAGE_READY);
         return this;
     }
 
@@ -34,7 +33,7 @@ public class ClassicProjectCreationPage extends BasePage<ClassicProjectCreationP
         manualTab.shouldBe(visible)
                 .click();
         manualTab.shouldHave(cssClass("expanded"));
-        nameInput.shouldBe(visible, Duration.ofSeconds(30));
+        nameInput.shouldBe(visible, PAGE_READY);
         return this;
     }
 
@@ -60,7 +59,7 @@ public class ClassicProjectCreationPage extends BasePage<ClassicProjectCreationP
         repositoryTab.shouldBe(visible)
                 .click();
         repositoryTab.shouldHave(cssClass("expanded"));
-        repositoryUrl.shouldBe(visible, Duration.ofSeconds(30));
+        repositoryUrl.shouldBe(visible, PAGE_READY);
         return this;
     }
 

@@ -13,6 +13,7 @@ import java.lang.annotation.Target;
  * Предусловие: перед тестом системный админ создаёт пользователя с указанной ролью или без ролей.
  * projectId ограничивает роль указанным проектом; по умолчанию используется глобальная область.
  * Получить его можно параметром теста: CreateUserRequest user (там username и пароль).
+ * login включает вход в браузере по API-сессии; по умолчанию браузер не открывается.
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
@@ -21,4 +22,6 @@ public @interface WithUser {
     Role[] role() default {};
 
     String projectId() default "";
+
+    boolean login() default false;
 }

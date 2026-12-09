@@ -1,15 +1,14 @@
 package common.extensions;
 
 import common.annotations.WithUser;
-import org.junit.jupiter.api.extension.BeforeEachCallback;
-import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.*;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
-import org.junit.jupiter.api.extension.ParameterContext;
-import org.junit.jupiter.api.extension.ParameterResolver;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.CreateUserRequest;
 import teamcity.api.models.Locator;
 import teamcity.api.requests.steps.AdminSteps;
+import teamcity.api.requests.steps.UserSteps;
+import teamcity.ui.support.BrowserSession;
 
 public class UserExtension implements BeforeEachCallback, ParameterResolver {
     private static final Namespace NAMESPACE = Namespace.create(UserExtension.class);
@@ -30,6 +29,9 @@ public class UserExtension implements BeforeEachCallback, ParameterResolver {
         }
 
         context.getStore(NAMESPACE).put(CreateUserRequest.class, user);
+        if (annotation.login()) {
+            BrowserSession.login(new UserSteps().authenticatedSpec(user));
+        }
     }
 
     @Override
@@ -39,6 +41,14 @@ public class UserExtension implements BeforeEachCallback, ParameterResolver {
 
     @Override
     public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
-        return context.getStore(NAMESPACE).get(CreateUserRequest.class);
+        return getUser(context);
+    }
+
+    public static CreateUserRequest getUser(ExtensionContext context) {
+        CreateUserRequest user = context.getStore(NAMESPACE).get(CreateUserRequest.class, CreateUserRequest.class);
+        if (user == null) {
+            throw new ExtensionConfigurationException("Для подготовки пользователя нужна аннотация @WithUser");
+        }
+        return user;
     }
 }

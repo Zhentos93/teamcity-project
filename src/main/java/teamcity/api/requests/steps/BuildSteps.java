@@ -13,11 +13,12 @@ import teamcity.api.specs.ResponseSpecs;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.function.Supplier;
 
 public class BuildSteps {
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(2);
     private static final Duration QUEUE_POLL_INTERVAL = Duration.ofSeconds(1);
-    private static final String LATEST_BUILD_LOCATOR_TEMPLATE = "buildType:(id:%s),count:1";
+    private static final Duration CLEANUP_FINISH_TIMEOUT = Duration.ofMinutes(1);
 
     private final RequestSpecification userSpecification;
 
@@ -44,12 +45,13 @@ public class BuildSteps {
                     Set<Integer> ids = new LinkedHashSet<>();
                     cleanup.collectBuildIds(
                             Endpoint.BUILD_QUEUE_ITEMS,
-                            "buildType:(id:" + buildTypeId + ")",
+                            Locator.BUILD_TYPE.of(Locator.ID, buildTypeId),
                             ids
                     );
                     cleanup.collectBuildIds(
                             Endpoint.BUILDS,
-                            "buildType:(id:" + buildTypeId + "),running:true,defaultFilter:false",
+                            String.join(",", Locator.BUILD_TYPE.of(Locator.ID, buildTypeId),
+                                    Locator.RUNNING.of("true"), Locator.DEFAULT_FILTER.of("false")),
                             ids
                     );
                     List<Throwable> failures = new ArrayList<>();
@@ -112,11 +114,11 @@ public class BuildSteps {
             new CrudRequester(userSpecification, Endpoint.BUILD, ResponseSpecs.okOrNotFound())
                     .post(locator, cancel);
         }
-        waitForFinishedState(buildId, Duration.ofMinutes(1));
+        waitForFinishedState(buildId, CLEANUP_FINISH_TIMEOUT);
     }
 
     public BuildResponse getLatestBuildForBuildType(String buildTypeId) {
-        String latestBuildLocator = LATEST_BUILD_LOCATOR_TEMPLATE.formatted(buildTypeId);
+        String latestBuildLocator = Locator.BUILD_TYPE.of(Locator.ID, buildTypeId) + ",count:1";
         BuildsResponse builds = new ValidatedCrudRequester<BuildsResponse>(
                 userSpecification, Endpoint.BUILDS, ResponseSpecs.okJson())
                 .get(
@@ -134,27 +136,8 @@ public class BuildSteps {
     }
 
     public BuildResponse waitForLatestBuildToFinish(String buildTypeId, Duration timeout) {
-        long deadline = System.nanoTime() + timeout.toNanos();
-        BuildResponse build = getLatestBuildForBuildType(buildTypeId);
-
-        while (build == null || !BuildState.FINISHED.getValue().equalsIgnoreCase(build.getState())) {
-            if (System.nanoTime() >= deadline) {
-                String lastState = build == null ? "not found" : build.getState();
-                throw new IllegalStateException("Latest build for build type " + buildTypeId
-                        + " did not finish within " + timeout + "; last state was '" + lastState + "'");
-            }
-
-            try {
-                Thread.sleep(POLL_INTERVAL.toMillis());
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Interrupted while waiting for build type " + buildTypeId, exception);
-            }
-
-            build = getLatestBuildForBuildType(buildTypeId);
-        }
-
-        return build;
+        return waitForBuildToFinish(() -> getLatestBuildForBuildType(buildTypeId), timeout,
+                "Последняя сборка конфигурации " + buildTypeId);
     }
 
     public BuildResponse getBuildWithCancellationInfo(int buildId) {
@@ -168,25 +151,27 @@ public class BuildSteps {
 
     // Опросом GET-запросов ждёт, пока билд перейдёт в состояние finished
     public BuildResponse waitForFinishedState(int buildId, Duration timeout) {
+        return waitForBuildToFinish(() -> getBuild(buildId), timeout, "Сборка " + buildId);
+    }
+
+    private BuildResponse waitForBuildToFinish(Supplier<BuildResponse> source, Duration timeout, String description) {
         long deadline = System.nanoTime() + timeout.toNanos();
-        BuildResponse build = getBuild(buildId);
-
-        while (!BuildState.FINISHED.getValue().equalsIgnoreCase(build.getState())) {
-            if (System.nanoTime() >= deadline) {
-                throw new IllegalStateException("Build " + buildId + " did not finish within " + timeout
-                        + "; last state was '" + build.getState() + "'");
+        BuildResponse build = source.get();
+        while (build == null || !BuildState.FINISHED.getValue().equalsIgnoreCase(build.getState())) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) {
+                String lastState = build == null ? "не найдена" : build.getState();
+                throw new IllegalStateException(description + " не завершилась за " + timeout
+                        + "; последнее состояние: " + lastState);
             }
-
             try {
-                Thread.sleep(POLL_INTERVAL.toMillis());
+                Thread.sleep(Duration.ofNanos(Math.min(POLL_INTERVAL.toNanos(), remaining)));
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
-                throw new IllegalStateException("Interrupted while waiting for build " + buildId, exception);
+                throw new IllegalStateException("Прервано ожидание: " + description, exception);
             }
-
-            build = getBuild(buildId);
+            build = source.get();
         }
-
         return build;
     }
 

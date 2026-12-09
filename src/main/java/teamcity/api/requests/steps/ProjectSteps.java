@@ -47,8 +47,9 @@ public class ProjectSteps {
 
     /**
      * Регистрирует очистку перед созданием проекта через UI, в том числе при сбое перехода после его создания.
+     * Проверку наличия и удаление выполняет системный администратор независимо от роли создателя.
      */
-    public void registerUiCreationCleanup(String projectName) {
+    public static void registerUiCreationCleanup(String projectName) {
         ProjectSteps cleanupSteps = new ProjectSteps(RequestSpecs.systemAdminSpec());
         if (cleanupSteps.findByName(projectName) != null) {
             throw new IllegalStateException("UI test project already exists: " + projectName);

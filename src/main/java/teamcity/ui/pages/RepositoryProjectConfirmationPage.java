@@ -2,10 +2,9 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
 
-import java.time.Duration;
-
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
+import static teamcity.ui.support.UiTimeouts.REPOSITORY_IMPORT;
 
 public class RepositoryProjectConfirmationPage extends BasePage<RepositoryProjectConfirmationPage> {
     private final SelenideElement projectName = $("#projectName");
@@ -20,7 +19,7 @@ public class RepositoryProjectConfirmationPage extends BasePage<RepositoryProjec
 
     @Override
     public RepositoryProjectConfirmationPage checkItIsCorrectPage() {
-        projectName.shouldBe(visible, Duration.ofMinutes(2));
+        projectName.shouldBe(visible, REPOSITORY_IMPORT);
         buildTypeName.shouldBe(visible);
         return this;
     }

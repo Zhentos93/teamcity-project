@@ -4,22 +4,22 @@ import teamcity.ui.support.BrowserFileDownloader;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.time.Duration;
 
 import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static teamcity.ui.support.UiTimeouts.PAGE_READY;
 
 public class BuildArtifactsPage extends BasePage<BuildArtifactsPage> {
     @Override
     public String url() {
-        return "/buildConfiguration/";
+        return BuildConfigurationPage.PATH;
     }
 
     @Override
     public BuildArtifactsPage checkItIsCorrectPage() {
-        $("[data-test='file-tree-node-heading']").shouldBe(visible, Duration.ofSeconds(30));
+        $("[data-test='file-tree-node-heading']").shouldBe(visible, PAGE_READY);
         return this;
     }
 

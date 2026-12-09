@@ -12,8 +12,10 @@ import java.util.Objects;
 
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static teamcity.ui.support.UiTimeouts.FIRST_BUILD_APPEAR;
 
 public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
+    public static final String PATH = "/buildConfiguration/";
 
     private final SelenideElement pageTitle = $("[class*='BuildTypePageHeader-module__heading']");
     private final SelenideElement runBuildButton = $("[data-test='run-build']");
@@ -34,7 +36,7 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
 
     @Override
     public String url() {
-        return "/buildConfiguration/";
+        return PATH;
     }
 
     public BuildConfigurationPage open(String buildTypeId) {
@@ -68,16 +70,14 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     }
 
     public BuildResultsPage runFirstBuildAndOpenResult(String buildTypeId) {
-        runBuildButton.shouldBe(Condition.visible).click();
-        String resultPath = "/buildConfiguration/" + buildTypeId + "/";
+        runBuild();
+        String resultPath = PATH + buildTypeId + "/";
         Selenide.Wait()
-                .withTimeout(Duration.ofMinutes(1))
+                .withTimeout(FIRST_BUILD_APPEAR)
                 .ignoring(StaleElementReferenceException.class)
                 .withMessage("New build did not appear in UI for " + buildTypeId)
-                .until(driver -> driver.getCurrentUrl()
-                        .contains(resultPath) || !$$("a[href*='" + resultPath + "']")
-                        .filter(Condition.visible)
-                        .isEmpty());
+                .until(driver -> driver.getCurrentUrl().contains(resultPath)
+                        || !$$("a[href*='" + resultPath + "']").filter(Condition.visible).isEmpty());
         if (!Objects.requireNonNull(WebDriverRunner.url()).contains(resultPath)) {
             $$("a[href*='" + resultPath + "']").findBy(Condition.visible).click();
         }
