@@ -1,0 +1,246 @@
+package teamcity.testops;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.xml.sax.SAXException;
+
+public final class P0Verifier {
+    private static final String HEADER = "stage;caseId;className;displayName";
+    private static final List<String> STAGES = List.of("api", "ui");
+
+    private P0Verifier() {
+    }
+
+    private record Key(String stage, String className, String displayName) {
+    }
+
+    private record Required(String caseId, Key key) {
+    }
+
+    private enum Status {
+        PASSED, FAILED, ERROR, SKIPPED, MISSING, DUPLICATE
+    }
+
+    private record Result(Required required, Status status) {
+    }
+
+    public static void main(String[] args) throws IOException {
+        if (args.length != 3) {
+            System.err.println("Usage: P0Verifier <registry> <testops-directory> <summary.json>");
+            System.exit(2);
+        }
+        Path output = Path.of(args[2]);
+        Files.deleteIfExists(output);
+        List<String> problems = new ArrayList<>();
+        List<Required> required = List.of();
+        try {
+            required = readRegistry(Path.of(args[0]));
+        } catch (IOException | IllegalArgumentException e) {
+            problems.add("Invalid P0 registry: " + e.getMessage());
+        }
+
+        Map<Key, List<Status>> actual = new HashMap<>();
+        for (String stage : STAGES) {
+            readReports(Path.of(args[1], stage, "surefire-reports"), stage, actual, problems);
+        }
+
+        List<Result> results = new ArrayList<>();
+        for (Required item : required) {
+            List<Status> found = actual.getOrDefault(item.key(), List.of());
+            Status status;
+            if (found.isEmpty()) {
+                status = Status.MISSING;
+            } else if (found.size() != 1) {
+                status = Status.DUPLICATE;
+            } else {
+                status = found.getFirst();
+            }
+            results.add(new Result(item, status));
+            if (status != Status.PASSED) {
+                System.out.printf("%s | %s | %s%n", status, item.caseId(), item.key().displayName());
+            }
+        }
+        long passed = results.stream().filter(r -> r.status() == Status.PASSED).count();
+        boolean success = !required.isEmpty() && passed == required.size() && problems.isEmpty();
+        writeSummary(output, results, problems, success);
+        System.out.printf("P0: %s (%d/%d passed)%n", success ? "PASS" : "FAIL", passed, required.size());
+        problems.forEach(System.err::println);
+        System.exit(success ? 0 : 1);
+    }
+
+    private static List<Required> readRegistry(Path path) throws IOException {
+        List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+        if (lines.isEmpty() || !HEADER.equals(lines.getFirst().replaceFirst("^\uFEFF", ""))) {
+            throw new IllegalArgumentException("Expected header: " + HEADER);
+        }
+        List<Required> required = new ArrayList<>();
+        Set<Key> keys = new HashSet<>();
+        Set<String> stages = new HashSet<>();
+        for (int i = 1; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (line.isBlank()) {
+                continue;
+            }
+            // Semicolon-delimited registry: quotation marks are literal, not CSV escaping.
+            String[] fields = line.split(";", -1);
+            if (fields.length != 4 || !STAGES.contains(fields[0]) || fields[1].isBlank()
+                    || !fields[2].startsWith("teamcity." + fields[0] + ".")
+                    || !fields[3].startsWith(fields[1] + " ")) {
+                throw new IllegalArgumentException("Invalid registry row " + (i + 1));
+            }
+            Key key = new Key(fields[0], fields[2], fields[3]);
+            if (!keys.add(key)) {
+                throw new IllegalArgumentException("Duplicate registry row " + (i + 1));
+            }
+            required.add(new Required(fields[1], key));
+            stages.add(fields[0]);
+        }
+        if (!stages.containsAll(STAGES)) {
+            throw new IllegalArgumentException("Registry must contain both API and UI cases");
+        }
+        return required;
+    }
+
+    private static void readReports(Path directory, String stage, Map<Key, List<Status>> actual,
+                                    List<String> problems) {
+        List<Path> reports;
+        try (var files = Files.list(directory)) {
+            reports = files.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().startsWith("TEST-"))
+                    .filter(p -> p.getFileName().toString().endsWith(".xml"))
+                    .sorted().toList();
+        } catch (IOException e) {
+            problems.add(stage + ": cannot read Surefire directory");
+            return;
+        }
+        if (reports.isEmpty()) {
+            problems.add(stage + ": no Surefire XML reports");
+        }
+        for (Path report : reports) {
+            try {
+                readReport(report, stage, actual);
+            } catch (IOException | SAXException | ParserConfigurationException | IllegalArgumentException e) {
+                problems.add(stage + ": invalid report " + report.getFileName());
+            }
+        }
+    }
+
+    private static void readReport(Path report, String stage, Map<Key, List<Status>> actual)
+            throws IOException, SAXException, ParserConfigurationException {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        factory.setXIncludeAware(false);
+        factory.setExpandEntityReferences(false);
+        Element suite = factory.newDocumentBuilder().parse(report.toFile()).getDocumentElement();
+        if (!"testsuite".equals(suite.getTagName())) {
+            throw new IllegalArgumentException("Expected testsuite root");
+        }
+        var cases = suite.getElementsByTagName("testcase");
+        for (int i = 0; i < cases.getLength(); i++) {
+            Element test = (Element) cases.item(i);
+            String className = test.getAttribute("classname");
+            String displayName = test.getAttribute("name");
+            if (!className.startsWith("teamcity." + stage + ".") || displayName.isBlank()) {
+                throw new IllegalArgumentException("Unexpected testcase identity");
+            }
+            Key key = new Key(stage, className, displayName);
+            actual.computeIfAbsent(key, ignored -> new ArrayList<>()).add(readStatus(test));
+        }
+    }
+
+    private static Status readStatus(Element test) {
+        Status status = Status.PASSED;
+        for (Node node = test.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node instanceof Element element) {
+                switch (element.getTagName()) {
+                    case "error", "rerunError", "flakyError" -> {
+                        return Status.ERROR;
+                    }
+                    case "failure", "rerunFailure", "flakyFailure" -> status = Status.FAILED;
+                    case "skipped" -> {
+                        if (status == Status.PASSED) {
+                            status = Status.SKIPPED;
+                        }
+                    }
+                    default -> {
+                    }
+                }
+            }
+        }
+        return status;
+    }
+
+    private static void writeSummary(Path output, List<Result> results, List<String> problems,
+                                     boolean success) throws IOException {
+        StringBuilder json = new StringBuilder();
+        json.append("{\n  \"status\": ").append(quote(success ? "PASS" : "FAIL"));
+        json.append(",\n  \"expected\": ").append(results.size());
+        for (Status status : Status.values()) {
+            long count = results.stream().filter(r -> r.status() == status).count();
+            json.append(",\n  ").append(quote(status.name().toLowerCase(java.util.Locale.ROOT)))
+                    .append(": ").append(count);
+        }
+        json.append(",\n  \"problems\": [");
+        for (int i = 0; i < problems.size(); i++) {
+            if (i > 0) {
+                json.append(", ");
+            }
+            json.append(quote(problems.get(i)));
+        }
+        json.append("],\n  \"results\": [");
+        for (int i = 0; i < results.size(); i++) {
+            Result result = results.get(i);
+            Required item = result.required();
+            Key key = item.key();
+            if (i > 0) {
+                json.append(',');
+            }
+            json.append("\n    {\"stage\": ").append(quote(key.stage()))
+                    .append(", \"caseId\": ").append(quote(item.caseId()))
+                    .append(", \"className\": ").append(quote(key.className()))
+                    .append(", \"displayName\": ").append(quote(key.displayName()))
+                    .append(", \"status\": ").append(quote(result.status().name())).append('}');
+        }
+        json.append("\n  ]\n}\n");
+        Files.createDirectories(output.toAbsolutePath().getParent());
+        Files.writeString(output, json.toString(), StandardCharsets.UTF_8);
+    }
+
+    private static String quote(String value) {
+        StringBuilder escaped = new StringBuilder("\"");
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            switch (ch) {
+                case '"' -> escaped.append("\\\"");
+                case '\\' -> escaped.append("\\\\");
+                case '\n' -> escaped.append("\\n");
+                case '\r' -> escaped.append("\\r");
+                case '\t' -> escaped.append("\\t");
+                default -> {
+                    if (ch < 32) {
+                        escaped.append(String.format("\\u%04x", (int) ch));
+                    } else {
+                        escaped.append(ch);
+                    }
+                }
+            }
+        }
+        return escaped.append('"').toString();
+    }
+}
