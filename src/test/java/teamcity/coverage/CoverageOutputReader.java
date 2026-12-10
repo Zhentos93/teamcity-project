@@ -1,11 +1,5 @@
 package teamcity.coverage;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.util.HashMap;
-import java.util.Set;
-import java.util.TreeSet;
-
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
