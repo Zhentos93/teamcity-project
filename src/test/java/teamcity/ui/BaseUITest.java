@@ -7,14 +7,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openqa.selenium.MutableCapabilities;
+import org.openqa.selenium.chrome.ChromeDriverService;
 import teamcity.api.BaseApiTest;
 import teamcity.api.configs.Config;
 
 import java.util.Map;
 
 // Расширение входа подключено здесь и срабатывает для каждого теста наследников.
-// Аннотации на тестах (@AdminSession, @WithProject, @WithBuildType) только метки:
-// каждое расширение проверяет, есть ли его метка, и если нет, ничего не делает.
+// @AdminSession включает вход системного администратора; @WithUser(login = true) — вход созданного пользователя.
+// @WithProject и @WithBuildType подключают свои расширения подготовки через API.
 // Порядок: настройки браузера (один раз на класс) -> вход в браузере (перед каждым тестом).
 // Данные для сценария готовим через API (@WithProject, @WithBuildType), очистка в BaseApiTest.
 @ExtendWith(AdminSessionExtension.class)
@@ -28,6 +29,10 @@ public abstract class BaseUITest extends BaseApiTest {
         Configuration.browserSize = Config.browserSize();
         Configuration.headless = Config.uiHeadless();
         Configuration.timeout = Config.uiTimeout();
+
+        if (Config.uiRemote().isBlank() && !Config.chromeDriverPath().isBlank()) {
+            System.setProperty(ChromeDriverService.CHROME_DRIVER_EXE_PROPERTY, Config.chromeDriverPath());
+        }
 
         if (!Config.uiRemote().isBlank()) {
             Configuration.remote = Config.uiRemote();

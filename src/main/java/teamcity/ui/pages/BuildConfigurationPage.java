@@ -3,14 +3,19 @@ package teamcity.ui.pages;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.WebDriverRunner;
+import org.openqa.selenium.StaleElementReferenceException;
 import teamcity.ui.support.BuildStatus;
 
 import java.time.Duration;
+import java.util.Objects;
 
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static teamcity.ui.support.UiTimeouts.FIRST_BUILD_APPEAR;
 
 public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
+    public static final String PATH = "/buildConfiguration/";
 
     private final SelenideElement pageTitle = $("[class*='BuildTypePageHeader-module__heading']");
     private final SelenideElement runBuildButton = $("[data-test='run-build']");
@@ -31,7 +36,7 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
 
     @Override
     public String url() {
-        return "/buildConfiguration/";
+        return PATH;
     }
 
     public BuildConfigurationPage open(String buildTypeId) {
@@ -64,6 +69,21 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
         return this;
     }
 
+    public BuildResultsPage runFirstBuildAndOpenResult(String buildTypeId) {
+        runBuild();
+        String resultPath = PATH + buildTypeId + "/";
+        Selenide.Wait()
+                .withTimeout(FIRST_BUILD_APPEAR)
+                .ignoring(StaleElementReferenceException.class)
+                .withMessage("New build did not appear in UI for " + buildTypeId)
+                .until(driver -> driver.getCurrentUrl().contains(resultPath)
+                        || !$$("a[href*='" + resultPath + "']").filter(Condition.visible).isEmpty());
+        if (!Objects.requireNonNull(WebDriverRunner.url()).contains(resultPath)) {
+            $$("a[href*='" + resultPath + "']").findBy(Condition.visible).click();
+        }
+        return getPage(BuildResultsPage.class).checkItIsCorrectPage();
+    }
+
     public BuildConfigurationPage awaitStatus(BuildStatus status, Duration timeout) {
         buildStatus.shouldHave(Condition.text(status.getLabel()), timeout);
         return this;
@@ -89,7 +109,8 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     // метка «Paused» в блоке статуса конфигурации
     public BuildConfigurationPage shouldBePaused() {
         pausedBadge.shouldBe(Condition.visible)
-                .find("[class*='PausedBadge-module__label']").shouldHave(Condition.exactText("Paused"));
+                .find("[class*='PausedBadge-module__label']")
+                .shouldHave(Condition.exactText("Paused"));
         return this;
     }
 }

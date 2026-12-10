@@ -8,6 +8,7 @@ import lombok.Getter;
 @Getter
 public enum StepProperty {
     GOALS("goals"),
+    RUNNER_ARGS("runnerArgs"),
     USE_CUSTOM_SCRIPT("use.custom.script"),
     SCRIPT_CONTENT("script.content");
 

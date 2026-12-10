@@ -9,7 +9,8 @@ import static com.codeborne.selenide.Selenide.$;
 public class LoginPage extends BasePage<LoginPage> {
     private final SelenideElement usernameField = $("input[name='username'], #username");
     private final SelenideElement passwordField = $("input[name='password'], #password");
-    private final SelenideElement logInButton = $("input[name='submitLogin'], button[type='submit'], input[type='submit']");
+    private final SelenideElement logInButton = $(
+            "input[name='submitLogin'], button[type='submit'], input[type='submit']");
     private final SelenideElement errorMessage = $("#errorMessage");
 
     @Override

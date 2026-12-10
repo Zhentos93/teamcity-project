@@ -6,14 +6,18 @@ admin.username=replace-me
 admin.password=replace-me
 agent.name=agent-1
 agent.build.name=replace-with-agent-name-from-your-TeamCity
-teamcity.test.git.url=https://github.com/Zhentos93/teamcity-project.git
-teamcity.test.git.branch=refs/heads/dev
+
+# Общий Maven-репозиторий для API PRJ-19/PRJ-20 и UI-PRJ-02.
+teamcity.test.git.url=https://github.com/Zhentos93/teamcity-build-fixture.git
+teamcity.test.git.branch=refs/heads/main
 
 # UI-тесты (необязательно, ниже значения по умолчанию)
 browser=chrome
 browser.size=1920x1080
 browser.headless=false
 ui.timeout=10000
+# Готовый ChromeDriver: путь позволяет запускать Chrome без сетевого подбора драйвера.
+# webdriver.chrome.driver=/absolute/path/to/chromedriver
 # browser.remote=http://localhost:4444/wd/hub
 
 # Запуск в Selenoid (контейнеры selenoid-1 и selenoid-ui-1 в Docker Desktop):

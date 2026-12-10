@@ -1,30 +1,18 @@
 package teamcity.ui;
 
 import common.annotations.AdminSession;
+import common.annotations.WithBuildType;
+import common.annotations.WithProject;
 import io.qameta.allure.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import teamcity.api.annotations.WithBuildType;
-import teamcity.api.annotations.WithProject;
 import teamcity.api.generators.RandomModelGenerator;
-import teamcity.api.models.BuildTypeResponse;
-import teamcity.api.models.BuildStepResponse;
-import teamcity.api.models.BuildStepType;
-import teamcity.api.models.BuildStepsResponse;
-import teamcity.api.models.BuildTriggerType;
-import teamcity.api.models.BuildTriggersResponse;
-import teamcity.api.models.CommandLineScript;
-import teamcity.api.models.CreateBuildTypeRequest;
-import teamcity.api.models.ProjectResponse;
+import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
+import teamcity.api.requests.steps.BuildTypeSteps;
 import teamcity.api.specs.RequestSpecs;
-import teamcity.api.steps.BuildTypeSteps;
-import teamcity.ui.pages.BuildConfigurationPage;
-import teamcity.ui.pages.BuildConfigurationSettingsPage;
-import teamcity.ui.pages.BuildStepsPage;
-import teamcity.ui.pages.ProjectPage;
-import teamcity.ui.pages.TriggersPage;
+import teamcity.ui.pages.*;
 
 import java.util.UUID;
 
