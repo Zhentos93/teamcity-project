@@ -29,9 +29,4 @@ public class Header {
         logOutItem.shouldBe(Condition.visible).click();
         return page(LoginPage.class);
     }
-
-    public Header checkUserMenuIsNotShown() {
-        userMenuButton.shouldNot(Condition.exist);
-        return this;
-    }
 }
