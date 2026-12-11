@@ -35,6 +35,7 @@ coverage/
 !src/test/java/teamcity/coverage/
 !src/test/resources/coverage/
 /target/
+/build/
 
 # TeamCity local runtime data (never commit)
 /teamcity/
