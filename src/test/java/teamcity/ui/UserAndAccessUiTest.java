@@ -11,7 +11,6 @@ import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.ui.LoginMessage;
 import teamcity.api.requests.steps.UserSteps;
-import teamcity.ui.components.Header;
 import teamcity.ui.pages.*;
 
 @Epic("TeamCity On-Premises")
