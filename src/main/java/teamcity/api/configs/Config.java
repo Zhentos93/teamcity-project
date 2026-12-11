@@ -74,11 +74,11 @@ public final class Config {
     }
 
     public static String testGitRepositoryUrl() {
-        return optional("teamcity.test.git.url", "https://github.com/Zhentos93/teamcity-build-fixture.git");
+        return required("teamcity.test.git.url");
     }
 
     public static String testGitBranch() {
-        return optional("teamcity.test.git.branch", "refs/heads/main");
+        return required("teamcity.test.git.branch");
     }
 
     private static Properties loadProperties() {
@@ -86,9 +86,11 @@ public final class Config {
 
         try (InputStream input = Config.class.getClassLoader().getResourceAsStream(CONFIG_FILE)) {
 
-            if (input != null) {
-                properties.load(input);
+            if (input == null) {
+                throw new IllegalStateException(CONFIG_FILE + " not found in resources");
             }
+
+            properties.load(input);
             return properties;
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to load " + CONFIG_FILE, exception);
