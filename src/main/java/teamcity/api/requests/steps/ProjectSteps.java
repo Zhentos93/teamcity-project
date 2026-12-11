@@ -1,6 +1,7 @@
 package teamcity.api.requests.steps;
 
 import common.storage.TestDataStorage;
+import io.qameta.allure.Allure;
 import io.restassured.specification.RequestSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,24 +26,28 @@ public class ProjectSteps {
     }
 
     public ProjectResponse create(CreateProjectRequest project) {
-        LOGGER.info("[PRJ] Creating project: {}", project.getName());
-        ProjectResponse createdProject = new ValidatedCrudRequester<ProjectResponse>(
-                userSpecification, Endpoint.PROJECTS, ResponseSpecs.okJson())
-                .post(project);
+        return Allure.step("Создать проект " + project.getName(), () -> {
+            LOGGER.info("[PRJ] Creating project: {}", project.getName());
+            ProjectResponse createdProject = new ValidatedCrudRequester<ProjectResponse>(
+                    userSpecification, Endpoint.PROJECTS, ResponseSpecs.okJson())
+                    .post(project);
 
-        // проект удалит системный админ после теста (вместе с его билд конфигурациями)
-        TestDataStorage.registerDeletion(
-                "project " + createdProject.getId(), Endpoint.PROJECT, projectLocator(createdProject.getId()));
+            // проект удалит системный админ после теста (вместе с его билд конфигурациями)
+            TestDataStorage.registerDeletion(
+                    "project " + createdProject.getId(), Endpoint.PROJECT, projectLocator(createdProject.getId()));
 
-        LOGGER.info("[PRJ] Project created: name='{}', id='{}'", createdProject.getName(), createdProject.getId());
+            LOGGER.info("[PRJ] Project created: name='{}', id='{}'", createdProject.getName(), createdProject.getId());
 
-        return createdProject;
+            return createdProject;
+        });
     }
 
     public ProjectResponse getById(String projectId) {
-        LOGGER.info("[PRJ] Getting project: {}", projectId);
-        return new ValidatedCrudRequester<ProjectResponse>(userSpecification, Endpoint.PROJECT, ResponseSpecs.okJson())
-                .get(projectLocator(projectId));
+        return Allure.step("Получить проект " + projectId, () -> {
+            LOGGER.info("[PRJ] Getting project: {}", projectId);
+            return new ValidatedCrudRequester<ProjectResponse>(userSpecification, Endpoint.PROJECT, ResponseSpecs.okJson())
+                    .get(projectLocator(projectId));
+        });
     }
 
     /**
@@ -66,24 +71,30 @@ public class ProjectSteps {
     }
 
     private ProjectResponse findByName(String projectName) {
-        var response = new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.okOrNotFound())
-                .get(Map.of(PathParam.PROJECT_LOCATOR.getValue(), Locator.NAME.of(projectName)))
-                .extract();
-        return response.statusCode() == 404 ? null : response.as(ProjectResponse.class);
+        return Allure.step("Найти проект по имени " + projectName, () -> {
+            var response = new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.okOrNotFound())
+                    .get(Map.of(PathParam.PROJECT_LOCATOR.getValue(), Locator.NAME.of(projectName)))
+                    .extract();
+            return response.statusCode() == 404 ? null : response.as(ProjectResponse.class);
+        });
     }
 
     public void delete(String projectId) {
-        LOGGER.info("[PRJ] Deleting project: {}", projectId);
-        new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.noContent())
-                .delete(projectLocator(projectId));
+        Allure.step("Удалить проект " + projectId, () -> {
+            LOGGER.info("[PRJ] Deleting project: {}", projectId);
+            new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.noContent())
+                    .delete(projectLocator(projectId));
 
-        LOGGER.info("[CLEANUP] Project deleted: {}", projectId);
+            LOGGER.info("[CLEANUP] Project deleted: {}", projectId);
+        });
     }
 
     public void checkProjectNotFound(String projectId) {
-        LOGGER.info("[PRJ] Checking project is not found: {}", projectId);
-        new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.notFound())
-                .get(projectLocator(projectId));
+        Allure.step("Проверить отсутствие проекта " + projectId, () -> {
+            LOGGER.info("[PRJ] Checking project is not found: {}", projectId);
+            new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.notFound())
+                    .get(projectLocator(projectId));
+        });
     }
 
     private static Map<String, String> projectLocator(String projectId) {
@@ -91,8 +102,10 @@ public class ProjectSteps {
     }
 
     public void checkProjectForbidden(String projectId) {
-        LOGGER.info("[PRJ] Checking access to project is forbidden: {}", projectId);
-        new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.forbidden())
-                .get(projectLocator(projectId));
+        Allure.step("Проверить запрет доступа к проекту " + projectId, () -> {
+            LOGGER.info("[PRJ] Checking access to project is forbidden: {}", projectId);
+            new CrudRequester(userSpecification, Endpoint.PROJECT, ResponseSpecs.forbidden())
+                    .get(projectLocator(projectId));
+        });
     }
 }

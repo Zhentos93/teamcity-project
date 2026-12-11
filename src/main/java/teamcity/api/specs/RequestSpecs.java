@@ -1,6 +1,7 @@
 package teamcity.api.specs;
 
 import com.github.viclovsky.swagger.coverage.SwaggerCoverageRestAssured;
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.LogConfig;
@@ -47,7 +48,8 @@ public final class RequestSpecs {
                                 Set.of(RequestSpecs.AUTHORIZATION)
                         ),
                         new ResponseLoggingFilter(),
-                        new SwaggerCoverageRestAssured()
+                        new SwaggerCoverageRestAssured(),
+                        new AllureRestAssured()
                 ));
     }
 

@@ -1,6 +1,7 @@
 package teamcity.api.requests.steps;
 
 import common.storage.TestDataStorage;
+import io.qameta.allure.Allure;
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
@@ -31,14 +32,16 @@ public class AgentPoolSteps {
     private final RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
 
     public AgentPoolResponse create(String name) {
-        LOGGER.info("Creating agent pool: {}", name);
-        AgentPoolResponse pool = new ValidatedCrudRequester<AgentPoolResponse>(
-                adminSpecification, Endpoint.AGENT_POOLS, ResponseSpecs.okJson())
-                .post(new AgentPoolRequest(name));
+        return Allure.step("Создать пул агентов " + name, () -> {
+            LOGGER.info("Creating agent pool: {}", name);
+            AgentPoolResponse pool = new ValidatedCrudRequester<AgentPoolResponse>(
+                    adminSpecification, Endpoint.AGENT_POOLS, ResponseSpecs.okJson())
+                    .post(new AgentPoolRequest(name));
 
-        // The pool is deleted by the system admin after the test
-        registerPoolDeletion(pool.getId());
-        return pool;
+            // The pool is deleted by the system admin after the test
+            registerPoolDeletion(pool.getId());
+            return pool;
+        });
     }
 
     public AgentPoolResponse createWithRandomName() {
@@ -46,58 +49,68 @@ public class AgentPoolSteps {
     }
 
     public AgentPoolResponse get(int poolId) {
-        return new ValidatedCrudRequester<AgentPoolResponse>(
-                adminSpecification, Endpoint.AGENT_POOL, ResponseSpecs.okJson())
-                .get(pool(poolId));
+        return Allure.step("Получить пул агентов " + poolId, () -> {
+            return new ValidatedCrudRequester<AgentPoolResponse>(
+                    adminSpecification, Endpoint.AGENT_POOL, ResponseSpecs.okJson())
+                    .get(pool(poolId));
+        });
     }
 
     public void delete(int poolId) {
-        LOGGER.info("Deleting agent pool: {}", poolId);
+        Allure.step("Удалить пул агентов " + poolId, () -> {
+            LOGGER.info("Deleting agent pool: {}", poolId);
 
-        new CrudRequester(adminSpecification, Endpoint.AGENT_POOL, ResponseSpecs.noContent())
-                .delete(pool(poolId));
+            new CrudRequester(adminSpecification, Endpoint.AGENT_POOL, ResponseSpecs.noContent())
+                    .delete(pool(poolId));
+        });
     }
 
     public void checkNotFound(int poolId) {
-        new CrudRequester(adminSpecification, Endpoint.AGENT_POOL, ResponseSpecs.notFound())
-                .get(pool(poolId));
+        Allure.step("Проверить отсутствие пула агентов " + poolId, () -> {
+            new CrudRequester(adminSpecification, Endpoint.AGENT_POOL, ResponseSpecs.notFound())
+                    .get(pool(poolId));
+        });
     }
 
     public Response tryCreateDuplicate(String name) {
-        LOGGER.info("Creating pool with duplicate name: {}", name);
+        return Allure.step("Отправить запрос создания пула с повторяющимся именем " + name, () -> {
+            LOGGER.info("Creating pool with duplicate name: {}", name);
 
-        return new CrudRequester(adminSpecification, Endpoint.AGENT_POOLS, new ResponseSpecBuilder().build())
-                .post(new AgentPoolRequest(name))
-                .extract()
-                .response();
+            return new CrudRequester(adminSpecification, Endpoint.AGENT_POOLS, new ResponseSpecBuilder().build())
+                    .post(new AgentPoolRequest(name))
+                    .extract()
+                    .response();
+        });
     }
 
     public List<Integer> getPoolIdsByName(String name) {
-        ValidatedCrudRequester<AgentPoolsResponse> requester = new ValidatedCrudRequester<>(
-                adminSpecification, Endpoint.AGENT_POOL_LIST, ResponseSpecs.okJson());
-        List<Integer> matchingIds = new ArrayList<>();
-        int start = 0;
-        AgentPoolsResponse page;
+        return Allure.step("Найти пулы агентов с именем " + name, () -> {
+            ValidatedCrudRequester<AgentPoolsResponse> requester = new ValidatedCrudRequester<>(
+                    adminSpecification, Endpoint.AGENT_POOL_LIST, ResponseSpecs.okJson());
+            List<Integer> matchingIds = new ArrayList<>();
+            int start = 0;
+            AgentPoolsResponse page;
 
-        do {
-            page = requester.get(
-                    Map.of(), Map.of(
-                            QueryParam.LOCATOR.getValue(), Locator.START.of(Integer.toString(start)),
-                            QueryParam.FIELDS.getValue(), AGENT_POOL_LIST_FIELDS
-                    )
-            );
-            List<AgentPoolResponse> pools = Objects.requireNonNullElse(page.getAgentPool(), List.of());
-            if (page.getNextHref() != null && pools.isEmpty()) {
-                throw new IllegalStateException("TeamCity returned an empty page with a next page at offset " + start);
-            }
-            pools.stream()
-                    .filter(pool -> name.equals(pool.getName()))
-                    .map(AgentPoolResponse::getId)
-                    .forEach(matchingIds::add);
-            start += pools.size();
-        } while (page.getNextHref() != null);
+            do {
+                page = requester.get(
+                        Map.of(), Map.of(
+                                QueryParam.LOCATOR.getValue(), Locator.START.of(Integer.toString(start)),
+                                QueryParam.FIELDS.getValue(), AGENT_POOL_LIST_FIELDS
+                        )
+                );
+                List<AgentPoolResponse> pools = Objects.requireNonNullElse(page.getAgentPool(), List.of());
+                if (page.getNextHref() != null && pools.isEmpty()) {
+                    throw new IllegalStateException("TeamCity returned an empty page with a next page at offset " + start);
+                }
+                pools.stream()
+                        .filter(pool -> name.equals(pool.getName()))
+                        .map(AgentPoolResponse::getId)
+                        .forEach(matchingIds::add);
+                start += pools.size();
+            } while (page.getNextHref() != null);
 
-        return matchingIds;
+            return matchingIds;
+        });
     }
 
     public void registerPoolDeletion(int poolId) {
@@ -105,11 +118,13 @@ public class AgentPoolSteps {
     }
 
     public void addAgent(int poolId, int agentId) {
-        LOGGER.info("Moving agent {} to pool {}", agentId, poolId);
+        Allure.step("Переместить агента " + agentId + " в пул " + poolId, () -> {
+            LOGGER.info("Moving agent {} to pool {}", agentId, poolId);
 
-        new ValidatedCrudRequester<AgentResponse>(
-                adminSpecification, Endpoint.AGENT_POOL_AGENTS, ResponseSpecs.okJson())
-                .post(pool(poolId), new AgentRef(agentId));
+            new ValidatedCrudRequester<AgentResponse>(
+                    adminSpecification, Endpoint.AGENT_POOL_AGENTS, ResponseSpecs.okJson())
+                    .post(pool(poolId), new AgentRef(agentId));
+        });
     }
 
     public void registerAgentPoolRestore(int agentId, int originalPoolId) {
@@ -120,21 +135,25 @@ public class AgentPoolSteps {
     }
 
     public void addProject(int poolId, String projectId) {
-        LOGGER.info("Attaching project {} to pool {}", projectId, poolId);
+        Allure.step("Привязать проект " + projectId + " к пулу агентов " + poolId, () -> {
+            LOGGER.info("Attaching project {} to pool {}", projectId, poolId);
 
-        new ValidatedCrudRequester<ProjectResponse>(
-                adminSpecification, Endpoint.AGENT_POOL_PROJECTS, ResponseSpecs.okJson())
-                .post(pool(poolId), new ProjectRef(projectId));
+            new ValidatedCrudRequester<ProjectResponse>(
+                    adminSpecification, Endpoint.AGENT_POOL_PROJECTS, ResponseSpecs.okJson())
+                    .post(pool(poolId), new ProjectRef(projectId));
+        });
     }
 
     public void removeProject(int poolId, String projectId) {
-        LOGGER.info("Detaching project {} from pool {}", projectId, poolId);
+        Allure.step("Отвязать проект " + projectId + " от пула агентов " + poolId, () -> {
+            LOGGER.info("Detaching project {} from pool {}", projectId, poolId);
 
-        new CrudRequester(adminSpecification, Endpoint.AGENT_POOL_PROJECT, ResponseSpecs.noContent())
-                .delete(Map.of(
-                        PathParam.POOL_LOCATOR.getValue(), idLocator(poolId),
-                        PathParam.PROJECT_LOCATOR.getValue(), Locator.ID.of(projectId)
-                ));
+            new CrudRequester(adminSpecification, Endpoint.AGENT_POOL_PROJECT, ResponseSpecs.noContent())
+                    .delete(Map.of(
+                            PathParam.POOL_LOCATOR.getValue(), idLocator(poolId),
+                            PathParam.PROJECT_LOCATOR.getValue(), Locator.ID.of(projectId)
+                    ));
+        });
     }
 
     public List<String> getProjectIds(int poolId) {

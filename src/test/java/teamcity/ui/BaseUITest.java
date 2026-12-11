@@ -2,7 +2,9 @@ package teamcity.ui;
 
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.Selenide;
+import com.codeborne.selenide.logevents.SelenideLogger;
 import common.extensions.AdminSessionExtension;
+import io.qameta.allure.selenide.AllureSelenide;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +31,7 @@ public abstract class BaseUITest extends BaseApiTest {
         Configuration.browserSize = Config.browserSize();
         Configuration.headless = Config.uiHeadless();
         Configuration.timeout = Config.uiTimeout();
+        SelenideLogger.addListener("AllureSelenide", new AllureSelenide());
 
         if (Config.uiRemote().isBlank() && !Config.chromeDriverPath().isBlank()) {
             System.setProperty(ChromeDriverService.CHROME_DRIVER_EXE_PROPERTY, Config.chromeDriverPath());

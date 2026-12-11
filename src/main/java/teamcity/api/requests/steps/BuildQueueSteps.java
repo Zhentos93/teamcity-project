@@ -1,6 +1,7 @@
 package teamcity.api.requests.steps;
 
 import common.storage.TestDataStorage;
+import io.qameta.allure.Allure;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import teamcity.api.models.*;
@@ -25,70 +26,85 @@ public class BuildQueueSteps {
     }
 
     public BuildResponse queueBuild(String buildTypeId) {
-        BuildResponse queuedBuild = new ValidatedCrudRequester<BuildResponse>(
-                userSpecification, Endpoint.BUILD_QUEUE, ResponseSpecs.okJson())
-                .post(buildQueueRequest(buildTypeId));
+        return Allure.step("Поставить сборку конфигурации " + buildTypeId + " в очередь", () -> {
+            BuildResponse queuedBuild = new ValidatedCrudRequester<BuildResponse>(
+                    userSpecification, Endpoint.BUILD_QUEUE, ResponseSpecs.okJson())
+                    .post(buildQueueRequest(buildTypeId));
 
-        registerQueuedBuildCleanup(queuedBuild);
-        return queuedBuild;
+            registerQueuedBuildCleanup(queuedBuild);
+            return queuedBuild;
+        });
     }
 
     /**
      * Queues a build using the supplied response specification; used by permission tests.
      */
     public void queueBuild(String buildTypeId, ResponseSpecification responseSpecification) {
-        var response = new CrudRequester(userSpecification, Endpoint.BUILD_QUEUE, responseSpecification)
-                .post(buildQueueRequest(buildTypeId));
+        Allure.step("Поставить сборку конфигурации " + buildTypeId + " в очередь", () -> {
+            var response = new CrudRequester(userSpecification, Endpoint.BUILD_QUEUE, responseSpecification)
+                    .post(buildQueueRequest(buildTypeId));
 
-        int statusCode = response.extract().statusCode();
+            int statusCode = response.extract().statusCode();
 
-        if (statusCode >= SUCCESS_STATUS_CODE_MIN && statusCode < REDIRECTION_STATUS_CODE_MIN) {
-            registerQueuedBuildCleanup(response.extract().as(BuildResponse.class));
-        }
+            if (statusCode >= SUCCESS_STATUS_CODE_MIN && statusCode < REDIRECTION_STATUS_CODE_MIN) {
+                registerQueuedBuildCleanup(response.extract().as(BuildResponse.class));
+            }
+        });
     }
 
     public void queueBuildExpectingNotFound(String buildTypeId) {
-        new CrudRequester(userSpecification, Endpoint.BUILD_QUEUE, ResponseSpecs.notFound())
-                .post(buildQueueRequest(buildTypeId));
+        Allure.step("Проверить отказ в запуске несуществующей конфигурации " + buildTypeId, () -> {
+            new CrudRequester(userSpecification, Endpoint.BUILD_QUEUE, ResponseSpecs.notFound())
+                    .post(buildQueueRequest(buildTypeId));
+        });
     }
 
     public BuildsResponse getQueuedBuilds() {
-        return new ValidatedCrudRequester<BuildsResponse>(
-                userSpecification, Endpoint.BUILD_QUEUE_ITEMS, ResponseSpecs.okJson())
-                .get(Map.of(), Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.QUEUE_ITEMS.getValue()));
+        return Allure.step("Получить очередь сборок", () -> {
+            return new ValidatedCrudRequester<BuildsResponse>(
+                    userSpecification, Endpoint.BUILD_QUEUE_ITEMS, ResponseSpecs.okJson())
+                    .get(Map.of(), Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.QUEUE_ITEMS.getValue()));
+        });
     }
 
     public BuildResponse getQueuedBuild(int buildId) {
-        return new ValidatedCrudRequester<BuildResponse>(
-                userSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okJson())
-                .get(
-                        PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
-                        Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.QUEUED_BUILD.getValue())
-                );
+        return Allure.step("Получить сборку " + buildId + " из очереди", () -> {
+            return new ValidatedCrudRequester<BuildResponse>(
+                    userSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okJson())
+                    .get(
+                            PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
+                            Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.QUEUED_BUILD.getValue())
+                    );
+        });
     }
 
     public BuildResponse cancelQueuedBuild(int buildId, BuildCancelRequest cancelRequest) {
-        return new ValidatedCrudRequester<BuildResponse>(
-                userSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okJson())
-                .post(PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))), cancelRequest);
+        return Allure.step("Отменить сборку " + buildId + " в очереди", () -> {
+            return new ValidatedCrudRequester<BuildResponse>(
+                    userSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okJson())
+                    .post(PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))), cancelRequest);
+        });
     }
 
     private void cancelIfStillQueued(int buildId) {
         RequestSpecification adminSpecification = RequestSpecs.systemAdminSpec();
-        BuildResponse build = new ValidatedCrudRequester<BuildResponse>(
-                adminSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
-                .get(PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))));
+        BuildResponse build = Allure.step("Проверить состояние сборки " + buildId + " перед очисткой очереди",
+                () -> new ValidatedCrudRequester<BuildResponse>(
+                        adminSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
+                        .get(PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId)))));
 
         if (BuildState.QUEUED.getValue().equalsIgnoreCase(build.getState())) {
-            new ValidatedCrudRequester<BuildResponse>(
-                    adminSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okJson())
-                    .post(
-                            PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
-                            BuildCancelRequest.builder()
-                                    .comment("Test cleanup: remove queued build")
-                                    .readdIntoQueue(false)
-                                    .build()
-                    );
+            Allure.step("Отменить сборку " + buildId + " в очереди при очистке", () -> {
+                new ValidatedCrudRequester<BuildResponse>(
+                        adminSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okJson())
+                        .post(
+                                PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
+                                BuildCancelRequest.builder()
+                                        .comment("Test cleanup: remove queued build")
+                                        .readdIntoQueue(false)
+                                        .build()
+                        );
+            });
         }
     }
 
