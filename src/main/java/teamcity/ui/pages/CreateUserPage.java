@@ -5,7 +5,7 @@ import com.codeborne.selenide.SelenideElement;
 
 import static com.codeborne.selenide.Selenide.$;
 
-public class CreateUserPage extends BasePage<CreateUserPage>{
+public class CreateUserPage extends BasePage<CreateUserPage> {
     private final SelenideElement usernameField = $("#input_teamcityUsername");
     private final SelenideElement passwordField = $("#password1");
     private final SelenideElement confirmPasswordField = $("#retypedPassword");
