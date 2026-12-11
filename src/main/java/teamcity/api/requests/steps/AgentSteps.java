@@ -1,6 +1,7 @@
 package teamcity.api.requests.steps;
 
 import common.storage.TestDataStorage;
+import io.qameta.allure.Allure;
 import io.restassured.specification.RequestSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,88 +52,108 @@ public class AgentSteps {
     }
 
     public AgentResponse getAgent(String agentName) {
-        LOGGER.info("Getting agent: {}", agentName);
-        return new ValidatedCrudRequester<AgentResponse>(
-                userSpecification, Endpoint.AGENT, ResponseSpecs.okJson())
-                .get(agentParams(agentName));
+        return Allure.step("Получить агента " + agentName, () -> {
+            LOGGER.info("Getting agent: {}", agentName);
+            return new ValidatedCrudRequester<AgentResponse>(
+                    userSpecification, Endpoint.AGENT, ResponseSpecs.okJson())
+                    .get(agentParams(agentName));
+        });
     }
 
     public boolean isAuthorized(String agentName) {
-        AgentStatus info = new ValidatedCrudRequester<AgentStatus>(
-                userSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.okJson())
-                .get(agentParams(agentName));
-        return isTrue(info.getStatus());
+        return Allure.step("Прочитать состояние авторизации агента " + agentName, () -> {
+            AgentStatus info = new ValidatedCrudRequester<AgentStatus>(
+                    userSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.okJson())
+                    .get(agentParams(agentName));
+            return isTrue(info.getStatus());
+        });
     }
 
     public void setAuthorized(String agentName, boolean authorized) {
-        LOGGER.info("Setting authorized={} for agent: {}", authorized, agentName);
-        new CrudRequester(userSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.okJson())
-                .put(agentParams(agentName), new AgentStatus(authorized));
+        Allure.step(authorized ? "Авторизовать агента " + agentName : "Снять авторизацию агента " + agentName, () -> {
+            LOGGER.info("Setting authorized={} for agent: {}", authorized, agentName);
+            new CrudRequester(userSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.okJson())
+                    .put(agentParams(agentName), new AgentStatus(authorized));
+        });
     }
 
     public boolean isEnabled(String agentName) {
-        AgentStatus info = new ValidatedCrudRequester<AgentStatus>(
-                userSpecification, Endpoint.AGENT_ENABLED_INFO, ResponseSpecs.okJson())
-                .get(agentParams(agentName));
-        return isTrue(info.getStatus());
+        return Allure.step("Прочитать состояние включения агента " + agentName, () -> {
+            AgentStatus info = new ValidatedCrudRequester<AgentStatus>(
+                    userSpecification, Endpoint.AGENT_ENABLED_INFO, ResponseSpecs.okJson())
+                    .get(agentParams(agentName));
+            return isTrue(info.getStatus());
+        });
     }
 
     public void setEnabled(String agentName, boolean enabled) {
-        LOGGER.info("Setting enabled={} for agent: {}", enabled, agentName);
-        new CrudRequester(userSpecification, Endpoint.AGENT_ENABLED_INFO, ResponseSpecs.okJson())
-                .put(agentParams(agentName), new AgentStatus(enabled));
+        Allure.step(enabled ? "Включить агента " + agentName : "Отключить агента " + agentName, () -> {
+            LOGGER.info("Setting enabled={} for agent: {}", enabled, agentName);
+            new CrudRequester(userSpecification, Endpoint.AGENT_ENABLED_INFO, ResponseSpecs.okJson())
+                    .put(agentParams(agentName), new AgentStatus(enabled));
+        });
     }
 
     // Agents that are ready to run builds
     public List<AgentResponse> findReadyAgents() {
-        LOGGER.info("Looking for ready agents");
+        return Allure.step("Найти подключённых, авторизованных и включённых агентов", () -> {
+            LOGGER.info("Looking for ready agents");
 
-        AgentListResponse response = new ValidatedCrudRequester<AgentListResponse>(
-                userSpecification, Endpoint.AGENTS, ResponseSpecs.okJson())
-                .get(Map.of(), Map.of(
-                        QueryParam.LOCATOR.getValue(), READY_AGENT_FILTER,
-                        QueryParam.FIELDS.getValue(), READY_AGENT_FIELDS));
+            AgentListResponse response = new ValidatedCrudRequester<AgentListResponse>(
+                    userSpecification, Endpoint.AGENTS, ResponseSpecs.okJson())
+                    .get(Map.of(), Map.of(
+                            QueryParam.LOCATOR.getValue(), READY_AGENT_FILTER,
+                            QueryParam.FIELDS.getValue(), READY_AGENT_FIELDS));
 
-        return response.getAgent() == null ? List.of() : response.getAgent();
+            return response.getAgent() == null ? List.of() : response.getAgent();
+        });
     }
 
     // Ids of build configurations compatible with the agent
     public List<String> getCompatibleBuildTypeIds(String agentName) {
-        LOGGER.info("Getting compatible build types for agent: {}", agentName);
-        CompatibleBuildTypesResponse response = new ValidatedCrudRequester<CompatibleBuildTypesResponse>(
-                userSpecification, Endpoint.AGENT_COMPATIBLE_BUILD_TYPES, ResponseSpecs.okJson())
-                .get(agentParams(agentName),
-                        Map.of(QueryParam.FIELDS.getValue(), COMPATIBLE_BUILD_TYPE_FIELDS));
-        if (response.getBuildType() == null) {
-            return List.of();
-        }
-        return response.getBuildType().stream()
-                .map(CompatibleBuildTypesResponse.BuildTypeRef::getId)
-                .toList();
+        return Allure.step("Получить совместимые конфигурации сборки для агента " + agentName, () -> {
+            LOGGER.info("Getting compatible build types for agent: {}", agentName);
+            CompatibleBuildTypesResponse response = new ValidatedCrudRequester<CompatibleBuildTypesResponse>(
+                    userSpecification, Endpoint.AGENT_COMPATIBLE_BUILD_TYPES, ResponseSpecs.okJson())
+                    .get(agentParams(agentName),
+                            Map.of(QueryParam.FIELDS.getValue(), COMPATIBLE_BUILD_TYPE_FIELDS));
+            if (response.getBuildType() == null) {
+                return List.of();
+            }
+            return response.getBuildType().stream()
+                    .map(CompatibleBuildTypesResponse.BuildTypeRef::getId)
+                    .toList();
+        });
     }
 
     // Compatibility is not calculated instantly, so we wait with a timeout
     public boolean waitForCompatibleBuildType(String agentName, String buildTypeId, int timeoutSeconds) {
-        return waitUntil(
-                () -> getCompatibleBuildTypeIds(agentName).contains(buildTypeId),
-                timeoutSeconds,
-                COMPATIBLE_BUILD_TYPE_WAIT_DESCRIPTION);
+        return Allure.step("Ожидать совместимости агента " + agentName + " с конфигурацией " + buildTypeId, () -> {
+            return waitUntil(
+                    () -> getCompatibleBuildTypeIds(agentName).contains(buildTypeId),
+                    timeoutSeconds,
+                    COMPATIBLE_BUILD_TYPE_WAIT_DESCRIPTION);
+        });
     }
 
     // Prepares the configured build agent and returns it
     public AgentResponse getReadyAgent() {
-        LOGGER.info("Preparing build agent: {}", BUILD_AGENT_NAME);
-        setAuthorized(BUILD_AGENT_NAME, true);
-        setEnabled(BUILD_AGENT_NAME, true);
-        waitUntilConnected();
-        return getAgent(BUILD_AGENT_NAME);
+        return Allure.step("Подготовить агента " + BUILD_AGENT_NAME + " к выполнению сборок", () -> {
+            LOGGER.info("Preparing build agent: {}", BUILD_AGENT_NAME);
+            setAuthorized(BUILD_AGENT_NAME, true);
+            setEnabled(BUILD_AGENT_NAME, true);
+            waitUntilConnected();
+            return getAgent(BUILD_AGENT_NAME);
+        });
     }
 
     public void checkChangeAuthorizationForbidden(
             RequestSpecification userSpecification, String agentName, boolean authorized) {
-        LOGGER.info("Non-admin tries to set authorized={} for agent: {}", authorized, agentName);
-        new CrudRequester(userSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.forbidden())
-                .put(agentParams(agentName), new AgentStatus(authorized));
+        Allure.step("Проверить запрет изменения авторизации агента " + agentName + " без прав администратора", () -> {
+            LOGGER.info("Non-admin tries to set authorized={} for agent: {}", authorized, agentName);
+            new CrudRequester(userSpecification, Endpoint.AGENT_AUTHORIZED_INFO, ResponseSpecs.forbidden())
+                    .put(agentParams(agentName), new AgentStatus(authorized));
+        });
     }
 
     public void registerEnabledRestore(String agentName, boolean initiallyEnabled) {

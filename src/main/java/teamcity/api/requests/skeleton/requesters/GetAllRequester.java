@@ -1,5 +1,6 @@
 package teamcity.api.requests.skeleton.requesters;
 
+import io.qameta.allure.Allure;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
@@ -20,11 +21,13 @@ public class GetAllRequester extends HttpRequest implements GetAllEndpointInterf
 
     @Override
     public ValidatableResponse getAll(Map<String, String> pathParameters) {
-        return request(pathParameters, null)
-                .get(endpoint.getUrl())
-                .then()
-                .assertThat()
-                .spec(responseSpecification);
+        return Allure.step("GET запрос на " + endpoint.getUrl(), () -> {
+            return request(pathParameters, null)
+                    .get(endpoint.getUrl())
+                    .then()
+                    .assertThat()
+                    .spec(responseSpecification);
+        });
     }
 
     // метод повторяется

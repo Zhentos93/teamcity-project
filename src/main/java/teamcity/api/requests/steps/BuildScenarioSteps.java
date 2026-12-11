@@ -1,5 +1,6 @@
 package teamcity.api.requests.steps;
 
+import io.qameta.allure.Allure;
 import io.restassured.specification.RequestSpecification;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.BuildTypeResponse;
@@ -22,11 +23,15 @@ public class BuildScenarioSteps {
     }
 
     public BuildFixture createBuildWithSuccessfulStep() {
-        return createBuild(true);
+        return Allure.step("Подготовить конфигурацию с успешным шагом сборки", () -> {
+            return createBuild(true);
+        });
     }
 
     public BuildFixture createBuildWithFailingStep() {
-        return createBuild(false);
+        return Allure.step("Подготовить конфигурацию с падающим шагом сборки", () -> {
+            return createBuild(false);
+        });
     }
 
     // проект и билд конфигурация сами попадают в TestDataStorage (через ProjectSteps / BuildTypeSteps)
