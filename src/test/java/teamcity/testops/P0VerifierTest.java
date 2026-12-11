@@ -38,8 +38,8 @@ public class P0VerifierTest {
                 + "api;USR-14;" + API_CLASS + ";" + FIRST + "\n"
                 + "api;USR-14;" + API_CLASS + ";" + SECOND + "\n"
                 + "ui;UI-USR-01;" + UI_CLASS + ";" + UI + "\n", StandardCharsets.UTF_8);
-        writeReport("api", testCase(API_CLASS, FIRST, "") + testCase(API_CLASS, SECOND, ""));
-        writeReport("ui", testCase(UI_CLASS, UI, ""));
+        writeReport("api", 2, 0, 0, 0, testCase(API_CLASS, FIRST, "") + testCase(API_CLASS, SECOND, ""));
+        writeReport("ui", 1, 0, 0, 0, testCase(UI_CLASS, UI, ""));
     }
 
     @Test
@@ -54,7 +54,7 @@ public class P0VerifierTest {
 
     @Test
     void rejectsMissingParameterizedVariantEvenWhenCountMatches() throws Exception {
-        writeReport("api", testCase(API_CLASS, FIRST, "")
+        writeReport("api", 2, 0, 0, 0, testCase(API_CLASS, FIRST, "")
                 + testCase(API_CLASS, "USR-14 Другой вариант", ""));
         JsonNode result = verifyFailure();
         assertEquals(1, result.get("missing").asInt());
@@ -63,7 +63,7 @@ public class P0VerifierTest {
 
     @Test
     void rejectsDuplicateVariant() throws Exception {
-        writeReport("api", testCase(API_CLASS, FIRST, "") + testCase(API_CLASS, FIRST, ""));
+        writeReport("api", 2, 0, 0, 0, testCase(API_CLASS, FIRST, "") + testCase(API_CLASS, FIRST, ""));
         JsonNode result = verifyFailure();
         assertEquals(1, result.get("duplicate").asInt());
         assertEquals(1, result.get("missing").asInt());
@@ -71,19 +71,19 @@ public class P0VerifierTest {
 
     @Test
     void rejectsSkippedTest() throws Exception {
-        writeReport("ui", testCase(UI_CLASS, UI, "<skipped/>"));
+        writeReport("ui", 1, 0, 0, 1, testCase(UI_CLASS, UI, "<skipped/>"));
         assertEquals(1, verifyFailure().get("skipped").asInt());
     }
 
     @Test
     void rejectsAssertionFailure() throws Exception {
-        writeReport("ui", testCase(UI_CLASS, UI, "<failure/>"));
+        writeReport("ui", 1, 1, 0, 0, testCase(UI_CLASS, UI, "<failure/>"));
         assertEquals(1, verifyFailure().get("failed").asInt());
     }
 
     @Test
     void rejectsTestError() throws Exception {
-        writeReport("ui", testCase(UI_CLASS, UI, "<error/>"));
+        writeReport("ui", 1, 0, 1, 0, testCase(UI_CLASS, UI, "<error/>"));
         assertEquals(1, verifyFailure().get("error").asInt());
     }
 
@@ -118,8 +118,67 @@ public class P0VerifierTest {
 
     @Test
     void rejectsFlakyTest() throws Exception {
-        writeReport("ui", testCase(UI_CLASS, UI, "<flakyFailure/>"));
+        writeReport("ui", 1, 0, 0, 0, testCase(UI_CLASS, UI, "<flakyFailure/>"));
         assertEquals(1, verifyFailure().get("failed").asInt());
+    }
+
+    @Test
+    void rejectsIncorrectTestCount() throws Exception {
+        writeReport("ui", 2, 0, 0, 0, testCase(UI_CLASS, UI, ""));
+        assertInvalidReport("Counter tests");
+    }
+
+    @Test
+    void rejectsIncorrectErrorCount() throws Exception {
+        writeReport("ui", 1, 0, 1, 0, testCase(UI_CLASS, UI, ""));
+        assertInvalidReport("Counter errors");
+    }
+
+    @Test
+    void rejectsIncorrectFailureCount() throws Exception {
+        writeReport("ui", 1, 0, 0, 0, testCase(UI_CLASS, UI, "<failure/>"));
+        assertInvalidReport("Counter failures");
+    }
+
+    @Test
+    void rejectsIncorrectSkippedCount() throws Exception {
+        writeReport("ui", 1, 0, 0, 1, testCase(UI_CLASS, UI, ""));
+        assertInvalidReport("Counter skipped");
+    }
+
+    @Test
+    void rejectsMissingCounter() throws Exception {
+        Files.writeString(reportPath("ui"), "<testsuite tests=\"1\" failures=\"0\" errors=\"0\">"
+                + testCase(UI_CLASS, UI, "") + "</testsuite>", StandardCharsets.UTF_8);
+        assertInvalidReport("Missing or invalid counter: skipped");
+    }
+
+    @Test
+    void rejectsNonNumericCounter() throws Exception {
+        Files.writeString(reportPath("ui"),
+                "<testsuite tests=\"invalid\" failures=\"0\" errors=\"0\" skipped=\"0\">"
+                        + testCase(UI_CLASS, UI, "") + "</testsuite>", StandardCharsets.UTF_8);
+        assertInvalidReport("Missing or invalid counter: tests");
+    }
+
+    @Test
+    void rejectsNegativeCounter() throws Exception {
+        writeReport("ui", 1, 0, -1, 0, testCase(UI_CLASS, UI, ""));
+        assertInvalidReport("Counter errors");
+    }
+
+    @Test
+    void rejectsConflictingTerminalOutcomes() throws Exception {
+        writeReport("ui", 1, 1, 1, 0, testCase(UI_CLASS, UI, "<failure/><error/>"));
+        assertInvalidReport("Multiple terminal outcomes");
+    }
+
+    private void assertInvalidReport(String message) throws Exception {
+        JsonNode result = verifyFailure();
+        assertEquals(2, result.get("passed").asInt());
+        assertEquals(1, result.get("missing").asInt());
+        assertEquals(1, result.get("problems").size());
+        assertTrue(result.get("problems").get(0).asString("").contains(message));
     }
 
     private JsonNode verifyFailure() throws Exception {
@@ -152,10 +211,13 @@ public class P0VerifierTest {
         return reports.resolve(stage).resolve("surefire-reports").resolve("TEST-example.xml");
     }
 
-    private void writeReport(String stage, String cases) throws Exception {
+    private void writeReport(String stage, int tests, int failures, int errors, int skipped, String cases)
+            throws Exception {
         Path report = reportPath(stage);
         Files.createDirectories(report.getParent());
-        Files.writeString(report, "<testsuite>" + cases + "</testsuite>", StandardCharsets.UTF_8);
+        String xml = "<testsuite tests=\"%d\" failures=\"%d\" errors=\"%d\" skipped=\"%d\">%s</testsuite>"
+                .formatted(tests, failures, errors, skipped, cases);
+        Files.writeString(report, xml, StandardCharsets.UTF_8);
     }
 
     private static String testCase(String className, String name, String content) {

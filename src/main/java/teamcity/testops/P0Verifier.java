@@ -30,6 +30,9 @@ public final class P0Verifier {
     private record Required(String caseId, Key key) {
     }
 
+    private record Reported(Key key, Status status) {
+    }
+
     private enum Status {
         PASSED, FAILED, ERROR, SKIPPED, MISSING, DUPLICATE
     }
@@ -115,7 +118,7 @@ public final class P0Verifier {
     }
 
     private static void readReports(Path directory, String stage, Map<Key, List<Status>> actual,
-                                    List<String> problems) {
+            List<String> problems) {
         List<Path> reports;
         try (var files = Files.list(directory)) {
             reports = files.filter(Files::isRegularFile)
@@ -132,7 +135,9 @@ public final class P0Verifier {
         for (Path report : reports) {
             try {
                 readReport(report, stage, actual);
-            } catch (IOException | SAXException | ParserConfigurationException | IllegalArgumentException e) {
+            } catch (IllegalArgumentException e) {
+                problems.add(stage + ": invalid report " + report.getFileName() + ": " + e.getMessage());
+            } catch (IOException | SAXException | ParserConfigurationException e) {
                 problems.add(stage + ": invalid report " + report.getFileName());
             }
         }
@@ -152,16 +157,72 @@ public final class P0Verifier {
             throw new IllegalArgumentException("Expected testsuite root");
         }
         var cases = suite.getElementsByTagName("testcase");
+        List<Reported> reported = new ArrayList<>();
+        int failures = 0;
+        int errors = 0;
+        int skipped = 0;
         for (int i = 0; i < cases.getLength(); i++) {
             Element test = (Element) cases.item(i);
             String className = test.getAttribute("classname");
             String displayName = test.getAttribute("name");
-            if (!className.startsWith("teamcity." + stage + ".") || displayName.isBlank()) {
-                throw new IllegalArgumentException("Unexpected testcase identity");
+            if (test.getParentNode() != suite || !className.startsWith("teamcity." + stage + ".")
+                    || displayName.isBlank()) {
+                throw new IllegalArgumentException("Unexpected testcase identity or location");
+            }
+            switch (readTerminalStatus(test)) {
+                case FAILED -> failures++;
+                case ERROR -> errors++;
+                case SKIPPED -> skipped++;
+                default -> {
+                }
             }
             Key key = new Key(stage, className, displayName);
-            actual.computeIfAbsent(key, ignored -> new ArrayList<>()).add(readStatus(test));
+            reported.add(new Reported(key, readStatus(test)));
         }
+        requireCount(suite, "tests", cases.getLength());
+        requireCount(suite, "failures", failures);
+        requireCount(suite, "errors", errors);
+        requireCount(suite, "skipped", skipped);
+
+        // Do not import any testcase from a report with inconsistent counters.
+        for (Reported item : reported) {
+            actual.computeIfAbsent(item.key(), ignored -> new ArrayList<>()).add(item.status());
+        }
+    }
+
+    private static void requireCount(Element suite, String attribute, int actual) {
+        int declared;
+        try {
+            declared = Integer.parseInt(suite.getAttribute(attribute));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Missing or invalid counter: " + attribute);
+        }
+        if (declared < 0 || declared != actual) {
+            throw new IllegalArgumentException("Counter " + attribute + ": declared=" + declared
+                    + ", actual=" + actual);
+        }
+    }
+
+    // Surefire counts terminal outcomes, not flaky or rerun diagnostic elements.
+    private static Status readTerminalStatus(Element test) {
+        Status status = Status.PASSED;
+        for (Node node = test.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node instanceof Element element) {
+                Status outcome = switch (element.getTagName()) {
+                    case "failure" -> Status.FAILED;
+                    case "error" -> Status.ERROR;
+                    case "skipped" -> Status.SKIPPED;
+                    default -> Status.PASSED;
+                };
+                if (outcome != Status.PASSED) {
+                    if (status != Status.PASSED) {
+                        throw new IllegalArgumentException("Multiple terminal outcomes in testcase");
+                    }
+                    status = outcome;
+                }
+            }
+        }
+        return status;
     }
 
     private static Status readStatus(Element test) {
@@ -187,7 +248,7 @@ public final class P0Verifier {
     }
 
     private static void writeSummary(Path output, List<Result> results, List<String> problems,
-                                     boolean success) throws IOException {
+            boolean success) throws IOException {
         StringBuilder json = new StringBuilder();
         json.append("{\n  \"status\": ").append(quote(success ? "PASS" : "FAIL"));
         json.append(",\n  \"expected\": ").append(results.size());
