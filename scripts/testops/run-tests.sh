@@ -5,20 +5,12 @@ cd "$(dirname "$0")/../.."
 
 STAGE="${1:-}"
 TEST_GROUPS="${2:-P0}"
+
 ROOT="target/testops"
+LOCK="target/testops.lock"
 
 case "$STAGE" in
     init)
-        rm -rf "$ROOT" target/surefire-reports target/allure-results \
-            swagger-coverage-output
-
-        rm -f target/api-coverage-report.html \
-            target/api-coverage-summary.json
-
-        mkdir -p "$ROOT"
-
-        echo "TestOps run initialized"
-        exit 0
         ;;
 
     api)
@@ -35,7 +27,38 @@ case "$STAGE" in
         ;;
 esac
 
+mkdir -p target
+
+if ! mkdir "$LOCK" 2>/dev/null; then
+    echo "Cannot acquire TestOps lock: $LOCK" >&2
+    echo "Another TestOps command may be running." >&2
+    exit 3
+fi
+
+release_lock() {
+    rmdir "$LOCK"
+}
+
+trap release_lock EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [[ "$STAGE" == "init" ]]; then
+    rm -rf "$ROOT" target/surefire-reports target/allure-results \
+        swagger-coverage-output
+
+    rm -f target/api-coverage-report.html \
+        target/api-coverage-summary.json
+
+    mkdir -p "$ROOT"
+
+    echo "TestOps run initialized"
+    exit 0
+fi
+
 OUTPUT="$ROOT/$STAGE"
+
 
 if [[ ! -d "$ROOT" || -e "$OUTPUT" ]]; then
     echo "Initialize a new run first; existing stage results will not be overwritten." >&2
