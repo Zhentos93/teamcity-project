@@ -1,6 +1,7 @@
 package teamcity.api.requests.steps;
 
 import common.storage.TestDataStorage;
+import io.qameta.allure.Allure;
 import io.restassured.specification.RequestSpecification;
 import teamcity.api.models.*;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -28,9 +29,11 @@ public class BuildSteps {
 
     // Получает билд по его ID
     public BuildResponse getBuild(int buildId) {
-        return new ValidatedCrudRequester<BuildResponse>(
-                userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
-                .get(PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))));
+        return Allure.step("Получить сборку " + buildId, () -> {
+            return new ValidatedCrudRequester<BuildResponse>(
+                    userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
+                    .get(PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))));
+        });
     }
 
     /**
@@ -73,17 +76,22 @@ public class BuildSteps {
     }
 
     private void collectBuildIds(Endpoint endpoint, String locator, Set<Integer> ids) {
-        BuildsResponse builds = new ValidatedCrudRequester<BuildsResponse>(
-                userSpecification, endpoint, ResponseSpecs.okJson())
-                .get(
-                        Map.of(),
-                        Map.of(
-                                QueryParam.LOCATOR.getValue(),
-                                locator,
-                                QueryParam.FIELDS.getValue(),
-                                "build(id,buildTypeId,state)"
-                        )
-                );
+        BuildsResponse builds = Allure.step(
+                endpoint == Endpoint.BUILD_QUEUE_ITEMS
+                        ? "Найти сборки в очереди для очистки"
+                        : "Найти выполняющиеся сборки для очистки", () -> {
+                    return new ValidatedCrudRequester<BuildsResponse>(
+                            userSpecification, endpoint, ResponseSpecs.okJson())
+                            .get(
+                                    Map.of(),
+                                    Map.of(
+                                            QueryParam.LOCATOR.getValue(),
+                                            locator,
+                                            QueryParam.FIELDS.getValue(),
+                                            "build(id,buildTypeId,state)"
+                                    )
+                            );
+                });
         if (builds.getBuild() != null) {
             builds.getBuild().forEach(build -> ids.add(build.getId()));
         }
@@ -91,9 +99,10 @@ public class BuildSteps {
 
     private void stopIfActive(int buildId) {
         Map<String, String> locator = PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId)));
-        var response = new CrudRequester(userSpecification, Endpoint.BUILD, ResponseSpecs.okOrNotFound())
-                .get(locator)
-                .extract();
+        var response = Allure.step("Проверить состояние сборки " + buildId + " перед остановкой",
+                () -> new CrudRequester(userSpecification, Endpoint.BUILD, ResponseSpecs.okOrNotFound())
+                        .get(locator)
+                        .extract());
         if (response.statusCode() == 404) {
             return;
         }
@@ -106,52 +115,64 @@ public class BuildSteps {
                 .readdIntoQueue(false)
                 .build();
         if (BuildState.QUEUED.getValue().equals(build.getState())) {
-            new CrudRequester(userSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okOrNotFound())
-                    .post(PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))), cancel);
+            Allure.step("Убрать сборку " + buildId + " из очереди при очистке", () -> {
+                new CrudRequester(userSpecification, Endpoint.QUEUED_BUILD, ResponseSpecs.okOrNotFound())
+                        .post(PathParam.QUEUED_BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))), cancel);
+            });
             build = getBuild(buildId);
         }
         if (!BuildState.FINISHED.getValue().equals(build.getState())) {
-            new CrudRequester(userSpecification, Endpoint.BUILD, ResponseSpecs.okOrNotFound())
-                    .post(locator, cancel);
+            Allure.step("Остановить незавершённую сборку " + buildId + " при очистке", () -> {
+                new CrudRequester(userSpecification, Endpoint.BUILD, ResponseSpecs.okOrNotFound())
+                        .post(locator, cancel);
+            });
         }
         waitForFinishedState(buildId, CLEANUP_FINISH_TIMEOUT);
     }
 
     public BuildResponse getLatestBuildForBuildType(String buildTypeId) {
-        String latestBuildLocator = Locator.BUILD_TYPE.of(Locator.ID, buildTypeId) + ",count:1";
-        BuildsResponse builds = new ValidatedCrudRequester<BuildsResponse>(
-                userSpecification, Endpoint.BUILDS, ResponseSpecs.okJson())
-                .get(
-                        Map.of(),
-                        Map.of(
-                                QueryParam.LOCATOR.getValue(), latestBuildLocator,
-                                QueryParam.FIELDS.getValue(), BuildFieldSet.LATEST_BUILD.getValue()
-                        )
-                );
+        return Allure.step("Получить последнюю сборку конфигурации " + buildTypeId, () -> {
+            String latestBuildLocator = Locator.BUILD_TYPE.of(Locator.ID, buildTypeId) + ",count:1";
+            BuildsResponse builds = new ValidatedCrudRequester<BuildsResponse>(
+                    userSpecification, Endpoint.BUILDS, ResponseSpecs.okJson())
+                    .get(
+                            Map.of(),
+                            Map.of(
+                                    QueryParam.LOCATOR.getValue(), latestBuildLocator,
+                                    QueryParam.FIELDS.getValue(), BuildFieldSet.LATEST_BUILD.getValue()
+                            )
+                    );
 
-        if (builds.getBuild() == null || builds.getBuild().isEmpty()) {
-            return null;
-        }
-        return builds.getBuild().get(0);
+            if (builds.getBuild() == null || builds.getBuild().isEmpty()) {
+                return null;
+            }
+            return builds.getBuild().get(0);
+        });
     }
 
     public BuildResponse waitForLatestBuildToFinish(String buildTypeId, Duration timeout) {
-        return waitForBuildToFinish(() -> getLatestBuildForBuildType(buildTypeId), timeout,
-                "Последняя сборка конфигурации " + buildTypeId);
+        return Allure.step("Дождаться завершения последней сборки конфигурации " + buildTypeId, () -> {
+            return waitForBuildToFinish(() -> getLatestBuildForBuildType(buildTypeId), timeout,
+                    "Последняя сборка конфигурации " + buildTypeId);
+        });
     }
 
     public BuildResponse getBuildWithCancellationInfo(int buildId) {
-        return new ValidatedCrudRequester<BuildResponse>(
-                userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
-                .get(
-                        PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
-                        Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.CANCELLATION_INFO.getValue())
-                );
+        return Allure.step("Получить сборку " + buildId + " со сведениями об отмене", () -> {
+            return new ValidatedCrudRequester<BuildResponse>(
+                    userSpecification, Endpoint.BUILD, ResponseSpecs.okJson())
+                    .get(
+                            PathParam.BUILD_LOCATOR.of(Locator.ID.of(String.valueOf(buildId))),
+                            Map.of(QueryParam.FIELDS.getValue(), BuildFieldSet.CANCELLATION_INFO.getValue())
+                    );
+        });
     }
 
     // Опросом GET-запросов ждёт, пока билд перейдёт в состояние finished
     public BuildResponse waitForFinishedState(int buildId, Duration timeout) {
-        return waitForBuildToFinish(() -> getBuild(buildId), timeout, "Сборка " + buildId);
+        return Allure.step("Дождаться завершения сборки " + buildId, () -> {
+            return waitForBuildToFinish(() -> getBuild(buildId), timeout, "Сборка " + buildId);
+        });
     }
 
     private BuildResponse waitForBuildToFinish(Supplier<BuildResponse> source, Duration timeout, String description) {
@@ -177,14 +198,16 @@ public class BuildSteps {
 
     public BuildResponse observeBuildInQueue(int buildId, Duration observation)
             throws InterruptedException {
-        long deadline = System.nanoTime() + observation.toNanos();
-        BuildResponse observedBuild = getBuild(buildId);
+        return Allure.step("Наблюдать состояние сборки " + buildId + " в очереди", () -> {
+            long deadline = System.nanoTime() + observation.toNanos();
+            BuildResponse observedBuild = getBuild(buildId);
 
-        while (BuildState.QUEUED.getValue().equals(observedBuild.getState()) && System.nanoTime() - deadline < 0) {
-            Thread.sleep(QUEUE_POLL_INTERVAL.toMillis());
-            observedBuild = getBuild(buildId);
-        }
+            while (BuildState.QUEUED.getValue().equals(observedBuild.getState()) && System.nanoTime() - deadline < 0) {
+                Thread.sleep(QUEUE_POLL_INTERVAL.toMillis());
+                observedBuild = getBuild(buildId);
+            }
 
-        return observedBuild;
+            return observedBuild;
+        });
     }
 }

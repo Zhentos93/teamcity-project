@@ -1,5 +1,6 @@
 package teamcity.api.requests.skeleton.requesters;
 
+import io.qameta.allure.Allure;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
@@ -27,30 +28,36 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
 
     @Override
     public ValidatableResponse post(Map<String, ?> pathParameters, BaseModel model) {
-        return request(pathParameters, model)
-                .post(endpoint.getUrl())
-                .then()
-                .assertThat()
-                .spec(responseSpecification);
+        return Allure.step("POST запрос на " + endpoint.getUrl(), () -> {
+            return request(pathParameters, model)
+                    .post(endpoint.getUrl())
+                    .then()
+                    .assertThat()
+                    .spec(responseSpecification);
+        });
     }
 
     @Override
     public ValidatableResponse get(Map<String, ?> pathParameters) {
-        return request(pathParameters, null)
-                .get(endpoint.getUrl())
-                .then()
-                .assertThat()
-                .spec(responseSpecification);
+        return Allure.step("GET запрос на " + endpoint.getUrl(), () -> {
+            return request(pathParameters, null)
+                    .get(endpoint.getUrl())
+                    .then()
+                    .assertThat()
+                    .spec(responseSpecification);
+        });
     }
 
     @Override
     public ValidatableResponse get(Map<String, ?> pathParameters, Map<String, ?> queryParameters) {
-        return request(pathParameters, null)
-                .queryParams(queryParameters)
-                .get(endpoint.getUrl())
-                .then()
-                .assertThat()
-                .spec(responseSpecification);
+        return Allure.step("GET запрос на " + endpoint.getUrl(), () -> {
+            return request(pathParameters, null)
+                    .queryParams(queryParameters)
+                    .get(endpoint.getUrl())
+                    .then()
+                    .assertThat()
+                    .spec(responseSpecification);
+        });
     }
 
     @Override
@@ -60,20 +67,24 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
 
     @Override
     public ValidatableResponse put(Map<String, ?> pathParameters, BaseModel model) {
-        return request(pathParameters, model)
-                .put(endpoint.getUrl())
-                .then()
-                .assertThat()
-                .spec(responseSpecification);
+        return Allure.step("PUT запрос на " + endpoint.getUrl(), () -> {
+            return request(pathParameters, model)
+                    .put(endpoint.getUrl())
+                    .then()
+                    .assertThat()
+                    .spec(responseSpecification);
+        });
     }
 
     @Override
     public ValidatableResponse delete(Map<String, ?> pathParameters) {
-        return request(pathParameters, null)
-                .delete(endpoint.getUrl())
-                .then()
-                .assertThat()
-                .spec(responseSpecification);
+        return Allure.step("DELETE запрос на " + endpoint.getUrl(), () -> {
+            return request(pathParameters, null)
+                    .delete(endpoint.getUrl())
+                    .then()
+                    .assertThat()
+                    .spec(responseSpecification);
+        });
     }
 
     private RequestSpecification request(Map<String, ?> pathParameters, BaseModel body) {
@@ -89,23 +100,27 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
 
     // TODO - использовать методы контрактные вместо кастомных
     public ValidatableResponse putText(Map<String, ?> pathParameters, String text) {
-        return given()
-                .spec(requestSpecification)
-                .contentType(ContentType.TEXT)   // Content-Type: text/plain
-                .accept(ContentType.ANY)         // Accept: */*  (с text/plain TeamCity даёт 406)
-                .pathParams(pathParameters)
-                .body(text)
-                .put(endpoint.getUrl())
-                .then()
-                .assertThat()
-                .spec(responseSpecification);
+        return Allure.step("PUT запрос с текстом на " + endpoint.getUrl(), () -> {
+            return given()
+                    .spec(requestSpecification)
+                    .contentType(ContentType.TEXT)   // Content-Type: text/plain
+                    .accept(ContentType.ANY)         // Accept: */*  (с text/plain TeamCity даёт 406)
+                    .pathParams(pathParameters)
+                    .body(text)
+                    .put(endpoint.getUrl())
+                    .then()
+                    .assertThat()
+                    .spec(responseSpecification);
+        });
     }
 
     public ValidatableResponse putWithoutBody(Map<String, ?> pathParameters) {
-        return request(pathParameters, null)
-                .put(endpoint.getUrl())
-                .then()
-                .assertThat()
-                .spec(responseSpecification);
+        return Allure.step("PUT запрос без тела на " + endpoint.getUrl(), () -> {
+            return request(pathParameters, null)
+                    .put(endpoint.getUrl())
+                    .then()
+                    .assertThat()
+                    .spec(responseSpecification);
+        });
     }
 }

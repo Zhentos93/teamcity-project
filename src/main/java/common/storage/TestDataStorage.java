@@ -1,5 +1,6 @@
 package common.storage;
 
+import io.qameta.allure.Allure;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import teamcity.api.requests.skeleton.Endpoint;
@@ -50,8 +51,10 @@ public final class TestDataStorage {
     public static void registerDeletion(String description, Endpoint endpoint, Map<String, ?> pathParameters) {
         register(
                 description,
-                () -> new CrudRequester(RequestSpecs.systemAdminSpec(), endpoint, ResponseSpecs.deletedOrNotFound())
-                        .delete(pathParameters)
+                () -> Allure.step("Удалить тестовые данные: " + description, () -> {
+                    new CrudRequester(RequestSpecs.systemAdminSpec(), endpoint, ResponseSpecs.deletedOrNotFound())
+                            .delete(pathParameters);
+                })
         );
     }
 
