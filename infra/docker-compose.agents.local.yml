@@ -1,0 +1,27 @@
+# Подключает только явно выбранных агентов к существующему личному серверу.
+services: # Используется вместе с основным Compose, отдельно от env.sh.
+  teamcity-agent-1: # Сохраняет конфигурацию прежнего первого агента.
+    depends_on: !reset {} # Личный сервер уже существует и не управляется этим Compose.
+    environment: # Переопределяет только адрес сервера.
+      SERVER_URL: http://teamcity-server:8111 # Существующий сервер в сети teamcity-net.
+    volumes: # Старые данные подключаются только в этом явно выбранном режиме.
+      - ./agents/agent-1/conf:/data/teamcity_agent/conf # Сохраняется идентичность прежнего агента.
+      - ./agents/agent-1/logs:/opt/buildagent/logs # Журналы личного агента.
+  teamcity-agent-2: # Сохраняет конфигурацию прежнего второго агента.
+    depends_on: !reset {} # Не запускает дополнительный сервер TeamCity.
+    environment: # Адрес личного сервера.
+      SERVER_URL: http://teamcity-server:8111 # Сервер доступен в общей локальной сети.
+    volumes: # Сохраняет прежние данные второго агента.
+      - ./agents/agent-2/conf:/data/teamcity_agent/conf # Конфигурация прежнего агента.
+      - ./agents/agent-2/logs:/opt/buildagent/logs # Журналы второго агента.
+  teamcity-agent-3: # Дополнительного агента можно подключить к личному серверу явно.
+    depends_on: !reset {} # Сервер не входит в этот сценарий запуска.
+    environment: # Подключение третьего агента к личному серверу.
+      SERVER_URL: http://teamcity-server:8111 # Адрес используется только в локальном override.
+    volumes: # Изолированные данные дополнительного локального агента.
+      - ./agents/agent-3/conf:/data/teamcity_agent/conf # Конфигурация третьего агента.
+      - ./agents/agent-3/logs:/opt/buildagent/logs # Журналы третьего агента.
+networks: # Сервисы присоединяются к существующей сети личного сервера.
+  default: # Переопределяется сеть основного Compose.
+    external: true # Compose не создаёт и не удаляет личную сеть.
+    name: teamcity-net # Имя сети существующего сервера.

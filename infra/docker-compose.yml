@@ -1,32 +1,100 @@
-# Copy .env.example to .env and set TEAMCITY_VERSION before starting the services.
-
-services:
-  teamcity:
-    image: jetbrains/teamcity-server:${TEAMCITY_VERSION}
-    ports:
-      - "8111:8111"
-    volumes:
-      - ./data_dir:/data/teamcity_server/datadir
-      - ./teamcity-server-logs:/opt/teamcity/logs
-
-  teamcity-agent-1:
-    image: jetbrains/teamcity-agent:${TEAMCITY_VERSION}-linux-sudo
-    user: "0"
-    privileged: true
-    volumes:
-      - ./agents/agent-1/conf:/data/teamcity_agent/conf
-    environment:
-      AGENT_NAME: agent-1
-      DOCKER_IN_DOCKER: start
-      SERVER_URL: http://teamcity:8111
-
-  teamcity-agent-2:
-    image: jetbrains/teamcity-agent:${TEAMCITY_VERSION}-linux-sudo
-    user: "0"
-    privileged: true
-    volumes:
-      - ./agents/agent-2/conf:/data/teamcity_agent/conf
-    environment:
-      AGENT_NAME: agent-2
-      DOCKER_IN_DOCKER: start
-      SERVER_URL: http://teamcity:8111
+name: ${COMPOSE_PROJECT_NAME:-teamcityproject} # Каждый CI-прогон переопределяет имя своей группы контейнеров.
+x-owned: &owned # Общие метки позволяют отличать свои ресурсы от личных стендов.
+  testops.owner: ${TESTOPS_OWNER:-manual} # Владелец вычисляется скриптом из пути инфраструктуры.
+  testops.project: ${COMPOSE_PROJECT_NAME:-teamcityproject} # Метка связывает ресурсы с конкретным запуском.
+x-agent: &agent # Одинаковая основа трёх агентов задаётся один раз.
+  image: teamcityproject-agent:${TEAMCITY_VERSION:-2026.2.2} # Собственный образ добавляет Maven к официальному агенту.
+  build: # Инструменты устанавливаются при сборке образа, а не вручную после запуска.
+    context: . # Контекстом сборки служит только каталог infra.
+    dockerfile: agent.Dockerfile # Dockerfile содержит установку и проверку Maven.
+    args: # Версия агента должна совпадать с сервером.
+      TEAMCITY_VERSION: ${TEAMCITY_VERSION:-2026.2.2} # Используется согласованная версия TeamCity.
+  labels: *owned # Каждый агент получает метки своего окружения.
+  profiles: [agents] # Агенты запускаются явно после первоначальной настройки сервера.
+  depends_on: # Запуск агента требует готового настроенного сервера.
+    teamcity: # Агенты обращаются к серверу по имени сервиса внутри сети.
+      condition: service_healthy # Контейнер Running ещё не означает готовность TeamCity.
+  init: true # Минимальный init корректно передаёт сигналы дочерним процессам.
+  stop_grace_period: 30s # Агенту даётся время завершить процессы при остановке.
+services: # Все постоянные компоненты одного тестового стенда.
+  teamcity: # Тестируемое приложение; основной CI выполняется в GitHub Actions.
+    image: jetbrains/teamcity-server:${TEAMCITY_VERSION:-2026.2.2} # Фиксированная версия сервера.
+    labels: *owned # Метки используются при проверке владения и очистке.
+    ports: # Доступ runner к серверу через автоматически назначенный порт.
+      - target: 8111 # Внутренний HTTP-порт TeamCity.
+        host_ip: 127.0.0.1 # Публикация ограничена локальной машиной.
+    volumes: # Каждый запуск использует отдельные данные и логи.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/data:/data/teamcity_server/datadir # Здесь хранится встроенная БД.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/server-logs:/opt/teamcity/logs # Логи доступны диагностике после сбоя.
+    healthcheck: # Готовность проверяется независимо от состояния процесса контейнера.
+      test: [CMD-SHELL, 'curl -fsS --max-time 5 http://localhost:8111/healthCheck/ready >/dev/null'] # Успех возвращает только готовый сервер.
+      interval: 2s # Интервал проверки готовности приложения.
+      timeout: 10s # Ограничение отдельного healthcheck.
+      retries: 450 # Ожидание ограничено также общим deadline команды.
+      start_period: 30s # Первоначальной загрузке даётся время на инициализацию.
+    stop_grace_period: 45s # Сервер получает время корректно закрыть встроенную БД.
+  selenoid: # Отдельный менеджер браузеров проекта TeamCity.
+    image: aerokube/selenoid:1.11.3 # Версия из согласованного референса.
+    platform: linux/amd64 # На ARM64 используется эмуляция Docker Desktop.
+    labels: *owned # Метки идентифицируют экземпляр текущего прогона.
+    ports: # Selenium-клиент подключается с runner через свободный порт.
+      - target: 4444 # Внутренний порт WebDriver и статуса Selenoid.
+        host_ip: 127.0.0.1 # Сервис доступен только с локальной машины.
+    environment: # Настройки клиента Docker внутри Selenoid.
+      DOCKER_API_VERSION: '1.45' # Совместимая версия API выбранного Selenoid и современного Docker.
+    volumes: # Selenoid создаёт временные браузерные контейнеры через Docker API.
+      - /var/run/docker.sock:/var/run/docker.sock # Сокет Docker текущей машины.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/browsers.json:/etc/selenoid/browsers.json:ro # Валидный JSON генерирует утилита.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/browser-logs:/opt/selenoid/logs # Журналы браузерных сессий.
+    command: # Каждый аргумент передаётся Selenoid без оболочки.
+      - -conf # Следующий аргумент задаёт конфигурацию браузера.
+      - /etc/selenoid/browsers.json # Файл доступен внутри контейнера только для чтения.
+      - -container-network # Следующий аргумент определяет сеть браузеров.
+      - ${TESTOPS_NETWORK:-teamcityproject_default} # Браузеры получают доступ к сети своего стенда.
+      - -limit # Следующий аргумент ограничивает суммарное число сессий.
+      - '${UI_PARALLELISM:-6}' # Значение должно совпадать с параметрами запуска JUnit.
+      - -capture-driver-logs # Включает сбор журналов драйвера.
+      - -log-output-dir # Следующий аргумент определяет каталог журналов.
+      - /opt/selenoid/logs # Каталог подключён к данным текущего запуска.
+      - -session-attempt-timeout # Ограничивает создание одной браузерной сессии.
+      - 60s # Медленный запуск ограничен общим deadline.
+      - -retry-count # Ограничивает повторные попытки создания браузера.
+      - '1' # Ошибка сессии сразу видна инфраструктурной проверке.
+  teamcity-agent-1: # Агент для тестов изменения состояния и авторизации.
+    <<: *agent # Наследует общие настройки и зависимости агентов.
+    environment: # Настройки официального образа агента.
+      AGENT_NAME: agent-1 # Соответствует переменной AGENT_NAME в тестах.
+      SERVER_URL: http://teamcity:8111 # Внутренний адрес готового сервера.
+    volumes: # Данные изолированы от соседних прогонов.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/agent-1/conf:/data/teamcity_agent/conf # Идентичность первого агента.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/agent-1/logs:/opt/buildagent/logs # Диагностика первого агента.
+  teamcity-agent-2: # Выбранный агент выполнения Maven-сборки.
+    <<: *agent # Все агенты собираются из одного образа.
+    environment: # Параметры подключения второго агента.
+      AGENT_NAME: agent-2 # Соответствует AGENT_BUILD_NAME в тестах.
+      SERVER_URL: http://teamcity:8111 # Сервер доступен через сеть Compose.
+    volumes: # Данные второго агента не пересекаются с первым.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/agent-2/conf:/data/teamcity_agent/conf # Конфигурация второго агента.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/agent-2/logs:/opt/buildagent/logs # Журналы проверочных сборок.
+  teamcity-agent-3: # Дополнительный готовый агент стенда.
+    <<: *agent # Использует тот же набор инструментов и правила запуска.
+    environment: # Параметры подключения третьего агента.
+      AGENT_NAME: agent-3 # Уникальное имя внутри тестового сервера.
+      SERVER_URL: http://teamcity:8111 # Внутренний адрес TeamCity.
+    volumes: # Отдельные конфигурация и журналы третьего агента.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/agent-3/conf:/data/teamcity_agent/conf # Идентичность третьего агента.
+      - ${TESTOPS_RUNTIME_DIR:-./.runtime/teamcityproject}/agent-3/logs:/opt/buildagent/logs # Диагностика третьего агента.
+  selenoid-ui: # Необязательный интерфейс наблюдения за браузерными сессиями.
+    image: aerokube/selenoid-ui:1.10.11 # Версия интерфейса из референса.
+    platform: linux/amd64 # Совпадает с платформой Selenoid.
+    labels: *owned # Интерфейс принадлежит своему Compose-проекту.
+    profiles: [debug] # Включается локально через COMPOSE_PROFILES=debug.
+    ports: # Интерфейс получает отдельный свободный внешний порт.
+      - target: 8080 # Внутренний порт веб-интерфейса.
+        host_ip: 127.0.0.1 # Доступ ограничен локальной машиной.
+    command: [--selenoid-uri, 'http://selenoid:4444'] # Показывает сессии Selenoid своего проекта.
+    depends_on: [selenoid] # Интерфейс запускается после менеджера браузеров.
+networks: # Общая сеть изолированного окружения.
+  default: # Все сервисы автоматически подключаются к этой сети.
+    name: ${TESTOPS_NETWORK:-teamcityproject_default} # Сеть передаётся также браузерным контейнерам Selenoid.
+    labels: *owned # По меткам проверяется право удаления сети.
