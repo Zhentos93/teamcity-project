@@ -7,8 +7,8 @@ name: Run tests
 
 on:
   pull_request:
+  # Пуш в любую ветку, чтобы проверять workflow без открытия PR
   push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       groups:
@@ -16,9 +16,10 @@ on:
         required: false
         default: ""
 
-# Новый пуш в ту же ветку отменяет прошлый прогон: стенд тяжёлый
+# Новый пуш в ту же ветку отменяет прошлый прогон: стенд тяжёлый.
+# Для PR берётся имя ветки (head_ref), для пуша ref_name, поэтому пуш и PR одной ветки не гоняются вдвое.
 concurrency:
-  group: tests-${{ github.workflow }}-${{ github.ref }}
+  group: tests-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
