@@ -1,0 +1,1 @@
+{"id":"e7bd880e398237cfe64b9443e044fe69.b0caff3d56d6fdc0fd8ce93b403a124c","fullName":"teamcity.api.UserAndAccessApiTest.roleHasExpectedPermissions","name":"USR-15 Матрица прав: роль × действие \"admin может запустить билд\"","status":"passed","testResultsByEnv":{"default":"0d10ba1c32d38da0b6c0a037f3c2457e"}}
