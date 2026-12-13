@@ -1,0 +1,1 @@
+{"id":"10f353239f25de93161bee05aada2848.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.BuildsAndQueueApiTest.shouldFinishBuildWithFailure","name":"BLD-03 Сборка с падающим шагом завершается с ошибкой","status":"passed","testResultsByEnv":{"default":"aa481c8b59257a2df2b0d9804c7cfcd7"}}

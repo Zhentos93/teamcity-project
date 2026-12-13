@@ -1,0 +1,1 @@
+{"id":"053b5b56c0b8019d2018b721c41d9f43.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.nonAdminCannotChangeAgentAuthorization","name":"AGT-10 Негативный: пользователь без прав администратора не может менять авторизацию агента","status":"passed","testResultsByEnv":{"default":"3a2d052e7915470f03028c9b37223b45"}}
