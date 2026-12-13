@@ -1,0 +1,38 @@
+stage;caseId;className;displayName
+api;AGT-01;teamcity.api.AgentAndServerApiTest;AGT-01 Есть агент, готовый выполнить тестовую конфигурацию
+api;AGT-02;teamcity.api.AgentAndServerApiTest;AGT-02 Авторизация агента
+api;BT-01;teamcity.api.BuildConfigurationApiTest;BT-01 Системный админ может создать Build Configuration
+api;BT-08;teamcity.api.BuildConfigurationApiTest;BT-08 Системный админ может добавить Maven шаг в билд-конфигурацию
+api;BLD-01;teamcity.api.BuildsAndQueueApiTest;BLD-01 Администратор может поставить сборку в очередь
+api;BLD-02;teamcity.api.BuildsAndQueueApiTest;BLD-02 Сборка успешно завершается
+api;BLD-03;teamcity.api.BuildsAndQueueApiTest;BLD-03 Сборка с падающим шагом завершается с ошибкой
+api;PRJ-01;teamcity.api.ProjectAndVcsRootApiTest;PRJ-01 Создание проекта с корректным именем проектным администратором
+api;PRJ-02;teamcity.api.ProjectAndVcsRootApiTest;PRJ-02 Получение проекта по id
+api;PRJ-06;teamcity.api.ProjectAndVcsRootApiTest;PRJ-06 Удаление проекта по id
+api;PRJ-19;teamcity.api.ProjectAndVcsRootApiTest;PRJ-19 Создание Git VCS root в проекте
+api;PRJ-20;teamcity.api.ProjectAndVcsRootApiTest;PRJ-20 Подключение Git VCS root к build configuration
+api;USR-01;teamcity.api.UserAndAccessApiTest;USR-01 Создание пользователя
+api;USR-08;teamcity.api.UserAndAccessApiTest;USR-08 Назначение пользователю роли на проекте
+api;USR-13;teamcity.api.UserAndAccessApiTest;USR-13 Негативный: запрос без авторизации
+api;USR-14;teamcity.api.UserAndAccessApiTest;USR-14 Негативный: неверный пароль "пароль с лишним символом"
+api;USR-14;teamcity.api.UserAndAccessApiTest;USR-14 Негативный: неверный пароль "пустой пароль"
+api;USR-14;teamcity.api.UserAndAccessApiTest;USR-14 Негативный: неверный пароль "пробел вместо пароля"
+api;USR-14;teamcity.api.UserAndAccessApiTest;USR-14 Негативный: неверный пароль "правильный пароль в верхнем регистре"
+api;USR-14;teamcity.api.UserAndAccessApiTest;USR-14 Негативный: неверный пароль "правильный пароль с пробелом в конце"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "viewer не может запустить билд"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "viewer не может создать конфигурацию"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "viewer не может изменить настройки"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "viewer не может удалить проект"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "developer может запустить билд"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "developer не может создать конфигурацию"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "developer не может изменить настройки"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "developer не может удалить проект"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "admin может запустить билд"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "admin может создать конфигурацию"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "admin может изменить настройки"
+api;USR-15;teamcity.api.UserAndAccessApiTest;USR-15 Матрица прав: роль × действие "admin может удалить проект"
+ui;UI-BLD-01;teamcity.ui.BuildsAndQueueUiTest;UI-BLD-01 Пользователь запускает сборку и видит статус Success
+ui;UI-PRJ-01;teamcity.ui.ProjectAndVcsRootUiTest;UI-PRJ-01 Проектный администратор создаёт проект вручную с автоматически сгенерированным ID
+ui;UI-PRJ-02;teamcity.ui.ProjectAndVcsRootUiTest;UI-PRJ-02 Проект из Git до успешной Maven-сборки, JUnit-результатов и скачивания артефакта
+ui;UI-USR-01;teamcity.ui.UserAndAccessUiTest;UI-USR-01 Вход с правильным логином и паролем
+ui;UI-USR-02;teamcity.ui.UserAndAccessUiTest;UI-USR-02 Вход с неверным паролем показывает ошибку
