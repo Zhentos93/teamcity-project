@@ -8,15 +8,26 @@
     <property name="charset" value="UTF-8"/>
     <property name="severity" value="error"/>
     <property name="fileExtensions" value="java"/>
+    <property name="tabWidth" value="4"/>
 
+    <!-- File formatting -->
     <module name="NewlineAtEndOfFile"/>
+
+    <module name="FileTabCharacter">
+        <property name="eachLine" value="true"/>
+    </module>
+
+    <module name="RegexpSingleline">
+        <property name="format" value="[ \t]+$"/>
+        <property name="maximum" value="0"/>
+        <property name="message" value="Trailing whitespace is not allowed"/>
+    </module>
 
     <module name="TreeWalker">
 
         <!-- Imports -->
         <module name="UnusedImports"/>
         <module name="RedundantImport"/>
-
 
         <!-- Naming -->
         <module name="TypeName"/>
@@ -29,6 +40,15 @@
         <module name="NeedBraces"/>
         <module name="EmptyStatement"/>
         <module name="OneStatementPerLine"/>
+
+        <!-- Braces placement -->
+        <module name="LeftCurly">
+            <property name="option" value="eol"/>
+        </module>
+
+        <module name="RightCurly">
+            <property name="option" value="same"/>
+        </module>
 
         <!-- Formatting -->
         <module name="WhitespaceAround"/>
