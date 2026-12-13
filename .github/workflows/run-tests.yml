@@ -37,7 +37,7 @@ jobs:
     name: Стенд, API и UI тесты
     runs-on: ubuntu-latest
     # Первый прогон скачивает образы и проходит мастер установки TeamCity
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       ADMIN_USERNAME: testops-admin
       # Для покрытия и гейта нужны не только P0, поэтому по умолчанию все приоритеты
@@ -110,7 +110,12 @@ jobs:
 
       - name: Collect stand logs
         if: always()
-        run: ./infra/env.sh collect-logs
+        # Логи контейнеров принадлежат UID 1000, а раннер работает под другим пользователем,
+        # поэтому сначала открываем чтение. Диагностика не должна ронять прогон.
+        continue-on-error: true
+        run: |
+          sudo chmod -R a+rX infra/.runtime || true
+          ./infra/env.sh collect-logs
 
       - name: Stop and purge stand
         if: always()

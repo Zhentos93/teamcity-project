@@ -354,7 +354,7 @@ public final class Environment { // Контроллер жизненного ц
             if (!Files.exists(root)) { continue; } // При частичном запуске некоторых журналов ещё нет.
             try (var files = Files.walk(root, 3)) { // Символические ссылки не обходятся.
                 for (Path file : files.filter(path -> !Files.isSymbolicLink(path) && Files.isRegularFile(path)).toList()) { // Выбираем обычные файлы в своём runtime.
-                    if (file.getFileName().toString().matches(".*\\.(log|txt)(\\.[0-9]+)?")) { copyLogTail(file); } // Данные БД и конфигурации с токенами не архивируются.
+                    if (file.getFileName().toString().matches(".*\\.(log|txt)(\\.[0-9]+)?")) { try { copyLogTail(file); } catch (java.io.IOException error) { System.err.println(InfraSupport.redact("Пропущен нечитаемый журнал " + file + ": " + error.getMessage())); } } // Данные БД и конфигурации с токенами не архивируются.
                 } // Конец обхода журналов одного сервиса.
             } // Поток обхода файлов закрывается независимо от результата.
         } // Конец сбора файловых журналов.
