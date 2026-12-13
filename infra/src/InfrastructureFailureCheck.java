@@ -71,7 +71,7 @@ public final class InfrastructureFailureCheck { // Проверяет реаль
             require(environment.serverAndAgentsReady(), "Сетевая настройка затронула API или агентов"); // Доказываем, что отказ ограничен доступом из браузера.
             String reason = rejectReadiness(environment, 90_000); // Обычная readiness должна дойти до настоящего Chrome и отклонить стенд.
             require(Files.exists(environment.artifacts.resolve("browser-failure.png")), "Нет снимка ошибки реального браузера"); // Ошибка создания менеджера вместо браузерной недоступности не засчитывается.
-            require(reason.contains("ERR_NAME_NOT_RESOLVED") || reason.contains("ERR_CONNECTION") || reason.contains("Chrome не открыл"), "Readiness упала по другой причине: " + reason); // Проверяем сетевую причину, а не произвольный ненулевой статус.
+            require(reason.contains("ERR_NAME_NOT_RESOLVED") || reason.contains("ERR_CONNECTION") || reason.contains("Браузер не открыл"), "Readiness упала по другой причине: " + reason); // Проверяем сетевую причину, а не произвольный ненулевой статус.
             assertCleanup(environment, volumes); // Основные сервисы и анонимные тома должны удалиться автоматически.
             String members = checked(environment, "network", "inspect", "--format", "{{range $id, $v := .Containers}}{{$id}} {{end}}", isolated); // Проверяем также закрытие Chrome в приёмочной сети.
             require(members.isBlank(), "После отказа в изолированной сети остались браузеры"); // Ручной финализатор не должен скрывать дефект штатной очистки.
@@ -81,7 +81,7 @@ public final class InfrastructureFailureCheck { // Проверяет реаль
             var network = environment.docker("network", "inspect", "--format", "{{index .Labels \"testops.owner\"}}", isolated); // Дополнительная сеть удаляется только после проверки владельца.
             if (network.code() == 0 && environment.owner.equals(network.output().strip())) { // Чужая сеть не должна попасть под очистку.
                 String ids = checked(environment, "network", "inspect", "--format", "{{range $id, $v := .Containers}}{{$id}} {{end}}", isolated); // Остатки выбираются только в собственной приёмочной сети.
-                for (String id : ids.strip().split("\\s+")) { if (!id.isBlank()) { require(Environment.BROWSER_IMAGE.equals(checked(environment, "inspect", "--format", "{{.Config.Image}}", id)), "В тестовой сети найден посторонний контейнер"); checked(environment, "rm", "--force", "--volumes", id); } } // Удаляются только Chrome-контейнеры согласованного профиля своей приёмочной сети.
+                for (String id : ids.strip().split("\\s+")) { if (!id.isBlank()) { require(BrowserCatalog.ownedImage(checked(environment, "inspect", "--format", "{{.Config.Image}}", id)), "В тестовой сети найден посторонний контейнер"); checked(environment, "rm", "--force", "--volumes", id); } } // Удаляются только известные браузерные контейнеры своей приёмочной сети.
                 checked(environment, "network", "rm", isolated); // Пустая собственная сеть больше не нужна.
             } // При уже удалённой сети повторная очистка безопасна.
         } // Конец обязательной очистки дополнительной сети.

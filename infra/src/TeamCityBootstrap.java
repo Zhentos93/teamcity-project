@@ -11,23 +11,23 @@ import org.openqa.selenium.JavascriptExecutor; // Очистка паролей 
 import org.openqa.selenium.OutputType; // Получение PNG без неочищенного временного файла.
 import org.openqa.selenium.WebDriverException; // Временные ошибки перезагрузки мастера.
 import org.openqa.selenium.WebElement; // Поля и кнопки TeamCity.
-import org.openqa.selenium.chrome.ChromeOptions; // Настройки согласованного Chrome.
+import org.openqa.selenium.MutableCapabilities; // Каталог выбирает настройки настоящего браузера.
 import org.openqa.selenium.remote.RemoteWebDriver; // Браузер создаётся в Docker через свой Selenoid.
 import org.openqa.selenium.remote.http.ClientConfig; // Ограничение соединения и команд Selenium.
 import org.openqa.selenium.support.ui.Select; // Выбор встроенной БД в мастере настройки.
 final class TeamCityBootstrap { // Эта программа не является регрессионным JUnit-тестом.
     private TeamCityBootstrap() {} // Класс содержит только операции инфраструктурной подготовки.
     static RemoteWebDriver browser(String remote, long deadline) throws Exception { // Создаёт реальную сессию согласованной версии Chrome.
+        return browser(remote, BrowserCatalog.CHROME, deadline); // Первоначальная настройка всегда выполняется в Chrome.
+    } // Конец совместимого вызова для мастера настройки.
+    static RemoteWebDriver browser(String remote, BrowserCatalog.Browser profile, long deadline) throws Exception { // Создаёт сессию конкретного профиля каталога.
         long remaining = deadline - System.currentTimeMillis(); // Оставшийся бюджет нельзя продлевать отдельной сессией.
-        if (remaining <= 0) { throw new IllegalStateException("Истёк общий deadline до создания Chrome"); } // Не начинаем новую операцию после срока.
+        if (remaining <= 0) { throw new IllegalStateException("Истёк общий deadline до создания " + profile.name()); } // Не начинаем новую операцию после срока.
         Duration timeout = Duration.ofMillis(Math.min(60_000, remaining)); // Создание и команды ограничены минутой или остатком срока.
-        ChromeOptions options = new ChromeOptions(); // Chrome запускается в контейнере с собственной файловой системой.
-        options.setBrowserVersion("128.0"); // Версия должна существовать в сгенерированном browsers.json.
-        options.addArguments("--no-sandbox", "--window-size=1440,1000"); // Контейнерный Chrome использует предсказуемое окно.
-        options.setCapability("selenoid:options", Map.of("name", "TestOps environment verification", "sessionTimeout", "15m")); // Первые сессии остаются живы во время медленного создания остальных, но имеют конечный срок.
+        MutableCapabilities options = BrowserCatalog.options(profile); // Выбираем отдельные настройки Chrome и Firefox.
         ClientConfig config = ClientConfig.defaultConfig().connectionTimeout(Duration.ofSeconds(10)).readTimeout(timeout); // Не используем неограниченные стандартные ожидания Selenium.
         RemoteWebDriver driver = (RemoteWebDriver) RemoteWebDriver.builder().address(URI.create(remote)).config(config).oneOf(options).build(); // Современный API Selenium создаёт сессию только в своём Selenoid.
-        try { driver.manage().timeouts().pageLoadTimeout(timeout).scriptTimeout(Duration.ofSeconds(10)); return driver; } // Навигация также ограничена оставшимся сроком.
+        try { driver.manage().timeouts().pageLoadTimeout(timeout).scriptTimeout(Duration.ofSeconds(10)); BrowserCatalog.observe(profile, driver); return driver; } // Проверка фактической версии предшествует работе с TeamCity.
         catch (RuntimeException failure) { try { driver.quit(); } catch (Exception close) { failure.addSuppressed(close); } throw failure; } // Ошибка настройки таймаутов не оставляет уже созданный браузер.
     } // Конец создания браузера.
     static WebElement visible(RemoteWebDriver driver, String selector) { // Возвращает первый доступный элемент, не используя длительные implicit waits.
@@ -90,22 +90,21 @@ final class TeamCityBootstrap { // Эта программа не являетс
         try { ((JavascriptExecutor) driver).executeScript("document.querySelectorAll('input[type=password]').forEach(e => e.value = '')"); Files.createDirectories(file.getParent()); Files.write(file, driver.getScreenshotAs(OutputType.BYTES)); } catch (Exception ignored) { /* Недоступный браузер не должен скрыть исходную ошибку. */ } // Снимок является необязательной частью диагностики.
     } // Конец безопасного снимка экрана.
     interface Observer { void observe() throws Exception; } // Контроллер может измерить ресурсы до закрытия браузеров.
-    static void checkBrowsers(String remote, int count, Path artifacts, long deadline) throws Exception { // Обычная readiness использует один браузер без отдельного измерения пика.
-        checkBrowsers(remote, count, artifacts, deadline, () -> {}); // Публичная сигнатура readiness остаётся простой.
-    } // Конец варианта без измерения ресурсов.
-    static void checkBrowsers(String remote, int count, Path artifacts, long deadline, Observer observer) throws Exception { // Все созданные сессии удерживаются одновременно.
+    static void checkBrowsers(String remote, List<BrowserCatalog.Browser> profiles, Path artifacts, long deadline, Observer observer) throws Exception { // Набор явно задаёт нужный браузер для каждой сессии.
+        int count = profiles.size(); // Проверяем именно переданный общий набор.
+        List<Map<String, Object>> observed = new ArrayList<>(); // Фактические версии собираются отдельно для каждой сессии.
         List<RemoteWebDriver> drivers = new ArrayList<>(); // Реестр принадлежит только этой инфраструктурной проверке.
         Exception failure = null; // Ошибка очистки добавляется к исходной ошибке, а не заменяет её.
         try { // Частично созданный набор также будет закрыт.
-            for (int index = 0; index < count; index++) { drivers.add(browser(remote, deadline)); } // К моменту проверки открыты все count браузеров.
-            for (RemoteWebDriver driver : drivers) { driver.get("http://teamcity:8111/login.html"); if (visible(driver, "#username, #input_teamcityUsername, input[name=username]") == null) { throw new IllegalStateException("Chrome не открыл форму входа TeamCity: " + driver.getTitle()); } } // Проверяем доступность приложения из каждой сессии.
-            for (RemoteWebDriver driver : drivers) { if (Boolean.TRUE.equals(driver.executeScript("return CSS.supports('anchor-name: --testops') && !CSS.supports('position-area: bottom')"))) { throw new IllegalStateException("Chrome имеет неполную CSS Anchor Positioning; выполните up для применения browser.Dockerfile перед UI-тестами"); } } // Неполная поддержка API выводит меню TeamCity за пределы окна, поэтому одна открытая страница ещё не доказывает совместимость.
+            for (BrowserCatalog.Browser profile : profiles) { RemoteWebDriver driver = browser(remote, profile, deadline); drivers.add(driver); observed.add(BrowserCatalog.observe(profile, driver)); } // Все сессии удерживаются одновременно; частично созданный набор также будет закрыт.
+            for (RemoteWebDriver driver : drivers) { driver.get("http://teamcity:8111/login.html"); if (visible(driver, "#username, #input_teamcityUsername, input[name=username]") == null) { throw new IllegalStateException("Браузер не открыл форму входа TeamCity: " + driver.getTitle()); } } // Проверяем доступность приложения из каждой сессии.
+            for (RemoteWebDriver driver : drivers) { if (Boolean.TRUE.equals(driver.executeScript("return CSS.supports('anchor-name: --testops') && !CSS.supports('position-area: bottom')"))) { throw new IllegalStateException("Браузер имеет неполную CSS Anchor Positioning; проверьте фактическую версию и выполните up"); } } // Неполная поддержка API выводит меню TeamCity за пределы окна, поэтому одна открытая страница ещё не доказывает совместимость.
             var status = InfraSupport.request(remote.replace("/wd/hub", ""), "/status", "GET", null, false); // Selenoid должен видеть одновременно открытые сессии.
             Object used = InfraSupport.object(status.body()).get("used"); // Число активных сессий берётся из фактической статистики.
             if (status.statusCode() != 200 || !(used instanceof Number number) || number.intValue() < count) { throw new IllegalStateException("Selenoid не подтвердил " + count + " одновременно открытых сессий"); } // Счётчик настроек сам по себе не доказывает параллельность.
             observer.observe(); // CPU и память измеряются до закрытия проверяемого набора.
-            InfraSupport.writeJson(artifacts.resolve("browser-check.json"), Map.of("requested", count, "active", used, "status", "passed")); // Результат доступен для приёмки.
-        } catch (Exception error) { failure = error; if (!drivers.isEmpty()) { snapshot(drivers.getFirst(), artifacts.resolve("browser-failure.png")); } } // Сохраняем исходную причину до очистки.
+            InfraSupport.writeJson(artifacts.resolve("browser-check.json"), Map.of("requested", count, "active", used, "sessions", observed, "status", "passed")); // Результат доступен для приёмки.
+        } catch (Exception error) { failure = error; if (!drivers.isEmpty()) { snapshot(drivers.getLast(), artifacts.resolve("browser-failure.png")); } } // Сохраняем исходную причину до очистки.
         finally { // Закрываются также браузеры, созданные до ошибки последней сессии.
             for (RemoteWebDriver driver : drivers) { try { driver.quit(); } catch (Exception closeError) { if (failure == null) { failure = closeError; } else { failure.addSuppressed(closeError); } } } // Ошибка одной сессии не мешает закрыть остальные.
         } // Конец гарантированного закрытия браузеров.
