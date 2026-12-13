@@ -1,0 +1,261 @@
+name: Run tests
+
+# Стенд (TeamCity + агенты + Selenoid) поднимает infra/env.sh (Женя).
+# Запуск тестов и проверку P0 выполняют скрипты scripts/testops (Хава), как и локально.
+# Все шаги стенда и тесты идут в одном job: контейнеры живут только на этом runner.
+# Отчёты и проверка покрытия вынесены во второй job и не требуют Docker.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      groups:
+        description: "JUnit-теги, например P0 или P0 | P1. Пусто = P0 | P1 | P2"
+        required: false
+        default: ""
+
+# Новый пуш в ту же ветку отменяет прошлый прогон: стенд тяжёлый
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_ARGS: "-B -ntp -Dmaven.wagon.http.retryHandler.count=5"
+  # Если покрытие API по Swagger ниже порога, workflow падает
+  COVERAGE_MIN: "50"
+  SWAGGER_COVERAGE_VERSION: "1.5.0"
+  ALLURE_VERSION: "3.34.1"
+
+jobs:
+  tests:
+    name: Стенд, API и UI тесты
+    runs-on: ubuntu-latest
+    # Первый прогон скачивает образы и проходит мастер установки TeamCity
+    timeout-minutes: 90
+    env:
+      ADMIN_USERNAME: testops-admin
+      # Для покрытия и гейта нужны не только P0, поэтому по умолчанию все приоритеты
+      TEST_GROUPS: ${{ inputs.groups || 'P0 | P1 | P2' }}
+      # Файл с адресами стенда; project = teamcityproject-<run_id>-<attempt> (см. infra/README.md)
+      STAND_ENV: infra/.runtime/teamcityproject-${{ github.run_id }}-${{ github.run_attempt }}/environment.env
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compile and Checkstyle
+        run: |
+          mvn clean test-compile
+          mvn checkstyle:check
+
+      # Тесты самого верификатора P0: быстрые, стенд не нужен
+      - name: P0Verifier unit tests
+        run: mvn -Dtest=P0VerifierTest test
+
+      # Config требует файл, даже когда значения приходят из окружения (окружение приоритетнее)
+      - name: Prepare config.properties
+        run: cp src/main/resources/config.properties.example src/main/resources/config.properties
+
+      # Стенд одноразовый, поэтому пароль админа генерируется на каждый прогон и в секреты не пишется
+      - name: Generate one-off admin password
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Start TeamCity stand
+        run: |
+          ./infra/env.sh up
+          ./infra/env.sh bootstrap
+          ./infra/env.sh wait-ready
+
+      - name: Init TestOps run
+        run: bash scripts/testops/run-tests.sh init
+
+      # continue-on-error: упавший этап не должен отменять следующие шаги, отчёты и очистку.
+      # Итог проверяется в последнем шаге job. Результаты скрипт сохраняет в target/testops/<этап>.
+      - name: API tests
+        id: api
+        continue-on-error: true
+        run: |
+          set -a; source "$STAND_ENV"; set +a
+          bash scripts/testops/run-tests.sh api "$TEST_GROUPS"
+
+      - name: UI tests
+        id: ui
+        continue-on-error: true
+        run: |
+          set -a; source "$STAND_ENV"; set +a
+          bash scripts/testops/run-tests.sh ui "$TEST_GROUPS"
+
+      # Полнота обязательного P0: после обоих этапов, пока ни один из них не выполняется
+      - name: Verify P0
+        id: p0
+        if: always()
+        continue-on-error: true
+        run: bash scripts/testops/verify-p0.sh
+
+      - name: Collect stand logs
+        if: always()
+        run: ./infra/env.sh collect-logs
+
+      - name: Stop and purge stand
+        if: always()
+        run: ./infra/env.sh down --purge
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: testops-results
+          path: |
+            target/testops
+            infra/artifacts
+          if-no-files-found: ignore
+
+      - name: Fail if API, UI or P0 check failed
+        if: always()
+        run: |
+          echo "API: ${{ steps.api.outcome }}, UI: ${{ steps.ui.outcome }}, P0: ${{ steps.p0.outcome }}"
+          test "${{ steps.api.outcome }}" = success
+          test "${{ steps.ui.outcome }}" = success
+          test "${{ steps.p0.outcome }}" = success
+
+  reports:
+    name: Отчёты и проверка покрытия
+    needs: tests
+    # Отчёты нужны и после упавших тестов; только отмену прогона пропускаем
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # публикация в ветку gh-pages
+    # Две публикации не должны писать в gh-pages одновременно
+    concurrency:
+      group: publish-reports
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download results
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: testops-results
+          path: .
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      # Один отчёт по обоим этапам; Allure 3 принимает несколько каталогов результатов
+      - name: Allure report
+        continue-on-error: true
+        run: |
+          mkdir -p site
+          dirs=()
+          for stage in api ui; do
+            if [ -d "target/testops/$stage/allure-results" ]; then dirs+=("target/testops/$stage/allure-results"); fi
+          done
+          npx --yes allure@${ALLURE_VERSION} generate --clean --output site/allure-report "${dirs[@]}"
+
+      # Покрытие считается только по API-этапу: UI-запросы подготовки в него не входят
+      - name: Swagger coverage report
+        id: coverage
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          wget -q "https://github.com/viclovsky/swagger-coverage/releases/download/${SWAGGER_COVERAGE_VERSION}/swagger-coverage-${SWAGGER_COVERAGE_VERSION}.zip"
+          unzip -q "swagger-coverage-${SWAGGER_COVERAGE_VERSION}.zip"
+          cli="swagger-coverage-commandline-${SWAGGER_COVERAGE_VERSION}/bin/swagger-coverage-commandline"
+          chmod +x "$cli"
+          "$cli" \
+            -s swagger/teamcity-test-plan.swagger.json \
+            -i target/testops/api/swagger-coverage-output \
+            -c swagger-coverage-config.json | tee swagger-coverage.log
+          mkdir -p site/swagger-coverage
+          cp swagger-coverage-report.html site/swagger-coverage/index.html
+          # В логе CLI: "... Full coverage 38.682 %"
+          percent="$(grep -oE 'Full coverage [0-9.]+' swagger-coverage.log | grep -oE '[0-9.]+$')"
+          echo "percent=$percent" >> "$GITHUB_OUTPUT"
+
+      # Собственный отчёт проекта по тест-плану (ApiCoverageReport) и сводка P0, если они созданы
+      - name: Add API coverage by test plan and P0 summary
+        run: |
+          if [ -f target/testops/api/api-coverage-report.html ]; then
+            mkdir -p site/api-coverage
+            cp target/testops/api/api-coverage-report.html site/api-coverage/index.html
+          fi
+          if [ -f target/testops/p0-summary.json ]; then
+            mkdir -p site
+            cp target/testops/p0-summary.json site/p0-summary.json
+          fi
+
+      - name: Create index page
+        run: |
+          mkdir -p site
+          {
+            echo "<!doctype html><meta charset=utf-8><title>Прогон ${{ github.run_number }}</title>"
+            echo "<h1>Прогон ${{ github.run_number }}</h1><ul>"
+            echo "<li><a href=allure-report/>Allure Report</a></li>"
+            echo "<li><a href=swagger-coverage/>Swagger Coverage</a></li>"
+            echo "<li><a href=api-coverage/>API coverage по тест-плану</a></li>"
+            echo "<li><a href=p0-summary.json>Сводка P0 (JSON)</a></li>"
+            echo "</ul>"
+          } > site/index.html
+
+      # Для PR из форков токен только на чтение, публикацию пропускаем
+      - name: Publish to GitHub Pages
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: site
+          destination_dir: test-report/${{ github.run_number }}
+          keep_files: true
+
+      - name: Report links
+        if: ${{ !cancelled() }}
+        run: |
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/test-report/${{ github.run_number }}"
+          {
+            echo "### Отчёты прогона ${{ github.run_number }}"
+            echo "- Allure: $base/allure-report/"
+            echo "- Swagger Coverage: $base/swagger-coverage/ (${{ steps.coverage.outputs.percent }} %)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Quality gate
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          if [ "${{ needs.tests.result }}" != success ]; then
+            echo "::error::Тесты или проверка P0 не прошли (job tests: ${{ needs.tests.result }})"
+            status=1
+          fi
+          percent="${{ steps.coverage.outputs.percent }}"
+          if [ -z "$percent" ]; then
+            echo "::error::Не удалось рассчитать покрытие API"
+            status=1
+          elif ! awk -v p="$percent" -v m="$COVERAGE_MIN" 'BEGIN { exit !(p >= m) }'; then
+            echo "::error::Покрытие API $percent % ниже порога $COVERAGE_MIN %"
+            status=1
+          else
+            echo "Покрытие API $percent % (порог $COVERAGE_MIN %)"
+          fi
+          exit $status
