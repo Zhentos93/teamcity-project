@@ -170,10 +170,19 @@ jobs:
         with:
           node-version: "22"
 
+      # История Allure хранится одним файлом history.jsonl в ветке gh-pages (history/allure-history.jsonl).
+      # Раннер каждый раз чистый, поэтому перед отчётом достаём файл, а после публикуем обновлённый.
+      - name: Load Allure history
+        continue-on-error: true
+        run: |
+          git fetch --depth=1 origin gh-pages
+          git show FETCH_HEAD:history/allure-history.jsonl > history.jsonl || rm -f history.jsonl
+
       # Один отчёт по обоим этапам; Allure 3 принимает несколько каталогов результатов
       - name: Allure report
         continue-on-error: true
         run: |
+          echo '{"name": "Allure Report", "historyPath": "./history.jsonl", "appendHistory": true}' > allurerc.json
           mkdir -p site
           dirs=()
           for stage in api ui; do
@@ -242,6 +251,13 @@ jobs:
             echo "</ul>"
           } > site/index.html
 
+      # Сводим в одну папку отчёт прогона и общую историю Allure
+      - name: Prepare publish directory
+        run: |
+          mkdir -p "publish/test-report/${{ github.run_number }}" publish/history
+          cp -r site/. "publish/test-report/${{ github.run_number }}/"
+          if [ -f history.jsonl ]; then cp history.jsonl publish/history/allure-history.jsonl; fi
+
       # Для PR из форков токен только на чтение, публикацию пропускаем
       - name: Publish to GitHub Pages
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
@@ -249,8 +265,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: site
-          destination_dir: test-report/${{ github.run_number }}
+          publish_dir: publish
           keep_files: true
 
       - name: Report links
