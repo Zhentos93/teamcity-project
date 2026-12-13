@@ -190,14 +190,22 @@ jobs:
           unzip -q "swagger-coverage-${SWAGGER_COVERAGE_VERSION}.zip"
           cli="swagger-coverage-commandline-${SWAGGER_COVERAGE_VERSION}/bin/swagger-coverage-commandline"
           chmod +x "$cli"
+          # Вывод CLI огромный (DEBUG с полным Swagger), поэтому пишем его в файл
+          # и показываем в логе шага только итоговые строки
           "$cli" \
             -s swagger/teamcity-test-plan.swagger.json \
             -i target/testops/api/swagger-coverage-output \
-            -c swagger-coverage-config.json | tee swagger-coverage.log
+            -c swagger-coverage-config.json > swagger-coverage.log 2>&1 \
+            || { echo "::error::swagger-coverage завершился с ошибкой"; tail -n 40 swagger-coverage.log; exit 1; }
+          echo "--- Итог swagger-coverage ---"
+          grep -E '^[0-9]{2}:[0-9]{2}:[0-9]{2}' swagger-coverage.log | grep -v ' DEBUG ' | tail -n 30 || true
+          tail -n 5 swagger-coverage.log
+          ls -la swagger-coverage-report.html swagger-coverage-results.json target/testops/api/swagger-coverage-output | head -n 20 || true
           mkdir -p site/swagger-coverage
           cp swagger-coverage-report.html site/swagger-coverage/index.html
-          # В логе CLI: "... Full coverage 38.682 %"
-          percent="$(grep -oE 'Full coverage [0-9.]+' swagger-coverage.log | grep -oE '[0-9.]+$')"
+          # В логе CLI: "... Full coverage 38.682 %" (допускаем запятую и двоеточие)
+          percent="$(grep -ioE 'full coverage[^0-9]*[0-9]+([.,][0-9]+)?' swagger-coverage.log | grep -oE '[0-9]+([.,][0-9]+)?$' | tail -n 1 | tr , . || true)"
+          echo "Покрытие, распознанное из лога: '${percent}'"
           echo "percent=$percent" >> "$GITHUB_OUTPUT"
 
       # Собственный отчёт проекта по тест-плану (ApiCoverageReport) и сводка P0, если они созданы
