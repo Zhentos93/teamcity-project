@@ -1,0 +1,1 @@
+{"id":"e7bd880e398237cfe64b9443e044fe69.7bdfa11ef8574baf538538de18051cbb","fullName":"teamcity.api.UserAndAccessApiTest.roleHasExpectedPermissions","name":"USR-15 Матрица прав: роль × действие \"viewer не может изменить настройки\"","status":"passed","testResultsByEnv":{"default":"5c8f0a6d4331c7b63fff4b04192d896d"}}
