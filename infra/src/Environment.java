@@ -117,7 +117,7 @@ public final class Environment { // Контроллер жизненного ц
             try { // Исходная ошибка команды не подменяется ошибкой очистки.
                 armed = !Set.of("collect-logs", "down").contains(operation); // Для остановки повторный shutdown hook не нужен.
                 diskGuardEnabled = armed; // Остановка и диагностика должны работать даже на почти полном диске.
-                if (managed) { state.setProperty("lastStage", operation); state.setProperty("lastStatus", "running"); state.setProperty("status." + operation, "running"); state.setProperty("startedAt." + operation, Instant.now().toString()); if (Set.of("bootstrap", "wait-ready").contains(operation)) { state.setProperty("ready", "false"); } save(); } // Текущий этап виден до завершения и не сохраняет прежнюю зелёную readiness.
+                if (managed) { prepareReadinessRetry(operation); state.setProperty("lastStage", operation); state.setProperty("lastStatus", "running"); state.setProperty("status." + operation, "running"); state.setProperty("startedAt." + operation, Instant.now().toString()); if (Set.of("bootstrap", "wait-ready").contains(operation)) { state.setProperty("ready", "false"); } save(); } // Предыдущее состояние проверяется до записи running; завершённый отказ не отнимает срок новой попытки.
                 switch (operation) { // Каждая публичная команда имеет одну ответственность.
                     case "up" -> up(); // Запускаем только сервер и браузерный менеджер.
                     case "bootstrap" -> bootstrap(); // Настраиваем сервер и запускаем агентов.
@@ -132,6 +132,7 @@ public final class Environment { // Контроллер жизненного ц
                 System.out.println("ГОТОВО: " + operation + " · " + project); // Понятное сообщение для локального запуска и CI.
             } catch (Exception failure) { // Ошибка любого подготовительного этапа сохраняется в артефактах.
                 Thread.interrupted(); // Сбрасываем флаг прерывания, чтобы диагностические Docker-команды смогли завершиться.
+                if (Set.of("bootstrap", "wait-ready").contains(operation)) { state.remove("deadline"); } // После завершившейся ошибки новая попытка получает собственный бюджет, в том числе после collect-logs.
                 if (managed && owned()) { String reason = shuttingDown ? "Команда прервана сигналом" : failure.getClass().getSimpleName() + ": " + failure.getMessage(); state.setProperty("lastStage", operation); state.setProperty("lastStatus", "failed"); state.setProperty("lastError", InfraSupport.redact(reason)); state.setProperty("lastDurationMs", Long.toString(System.currentTimeMillis() - started)); state.setProperty("durationMs." + operation, state.getProperty("lastDurationMs")); state.setProperty("status." + operation, "failed"); try { save(); } catch (Exception secondary) { failure.addSuppressed(secondary); } if (armed) { emergencyCleanup(reason); } } // Ошибка записи диагностики не отменяет остановку и не подменяет исходный отказ.
                 throw failure; // Вызывающая оболочка получает ненулевой код.
             } finally { armed = false; try { Runtime.getRuntime().removeShutdownHook(hook); } catch (IllegalStateException ignored) { /* JVM уже завершает работу. */ } } // Успешная команда не останавливает стенд при выходе Java.
@@ -145,9 +146,12 @@ public final class Environment { // Контроллер жизненного ц
     Map<String, String> composeEnvironment() { // Служебные значения имеют приоритет над .env Compose.
         return Map.of("COMPOSE_PROJECT_NAME", project, "TESTOPS_OWNER", owner, "TESTOPS_RUNTIME_DIR", runtime.toString(), "TESTOPS_NETWORK", project + "_default", "TEAMCITY_VERSION", state.getProperty("version", "2026.2.2"), "UI_PARALLELISM", state.getProperty("parallelism", "6")); // Секреты в Compose не передаются как настройки сервисов.
     } // Конец окружения Docker Compose.
+    Path commandFailureLog() throws Exception { // Каждый аварийный запуск получает отдельный журнал внутри своего проекта.
+        return safe(artifacts.resolve("command-failure-" + java.util.UUID.randomUUID() + ".log")); // Повторные попытки не перезаписывают уже сохранённые сообщения.
+    } // Конец выбора пути аварийного вывода команды.
     InfraSupport.Result docker(String... arguments) throws Exception { // Команды Docker получают отдельный timeout.
         List<String> all = new ArrayList<>(List.of("docker")); all.addAll(List.of(arguments)); // Аргументы передаются без shell.
-        return InfraSupport.process(all, composeEnvironment(), infra, Duration.ofMinutes(5), () -> { if (diskGuardEnabled) { checkDiskSpace(); } }); // Длительные загрузки останавливаются при расходовании резерва.
+        return InfraSupport.process(all, composeEnvironment(), infra, Duration.ofMinutes(5), () -> { if (diskGuardEnabled) { checkDiskSpace(); } }, commandFailureLog()); // Длительные загрузки контролируют резерв и сохраняют вывод при аварийной остановке.
     } // Конец вызова Docker.
     InfraSupport.Result compose(String... arguments) throws Exception { // Все вызовы явно используют один файл и проект.
         return composeWithin(System.currentTimeMillis() + 10 * 60_000L, arguments); // Долгая сборка образа ограничена десятью минутами.
@@ -155,7 +159,7 @@ public final class Environment { // Контроллер жизненного ц
     InfraSupport.Result composeWithin(long deadline, String... arguments) throws Exception { // Bootstrap и readiness передают общий оставшийся бюджет.
         long remaining = deadline - System.currentTimeMillis(); if (remaining <= 0) { throw new IllegalStateException("Истёк deadline до команды Compose"); } // Не начинаем новый долгий шаг после общего срока.
         List<String> all = new ArrayList<>(List.of("docker", "compose", "--project-name", project, "--file", infra.resolve("docker-compose.yml").toString())); all.addAll(List.of(arguments)); // Не подхватываем случайный override из рабочей директории.
-        return InfraSupport.process(all, composeEnvironment(), infra, Duration.ofMillis(Math.min(remaining, 10 * 60_000L)), () -> { if (diskGuardEnabled) { checkDiskSpace(); } }); // Проверка диска действует во время build/up/exec, но не мешает down.
+        return InfraSupport.process(all, composeEnvironment(), infra, Duration.ofMillis(Math.min(remaining, 10 * 60_000L)), () -> { if (diskGuardEnabled) { checkDiskSpace(); } }, commandFailureLog()); // Вывод build/up/exec сохраняется и при таймауте или отказе дискового guard.
     } // Конец вызова Compose.
     void preflight() throws Exception { // Проверяем среду до создания контейнеров.
         if (Runtime.version().feature() < 21) { throw new IllegalStateException("Нужна Java 21 или новее"); } // Утилита использует API Java 21.
@@ -221,6 +225,14 @@ public final class Environment { // Контроллер жизненного ц
         if (!binding.matches("127\\.0\\.0\\.1:[0-9]+")) { throw new IllegalStateException("Неожиданная публикация порта: " + binding); } // Не передаём тестам случайный внешний адрес.
         return "http://" + binding; // Корневой адрес без API-суффикса.
     } // Конец определения опубликованного адреса.
+    void prepareReadinessRetry(String operation) { // Поддерживаем также неуспешное состояние, сохранённое прежней версией утилиты.
+        if (!operation.equals("wait-ready")) { return; } // Начало других стадий не меняет общий бюджет готовности.
+        boolean failed = "failed".equals(state.getProperty("lastStatus")) && Set.of("bootstrap", "wait-ready").contains(state.getProperty("lastStage", "")); // Непосредственный повтор совместим и со старым сохранённым состоянием.
+        Instant bootstrapStart = Instant.parse(state.getProperty("startedAt.bootstrap", Instant.MIN.toString())); // Учитываем новое успешное bootstrap после старой ошибки readiness.
+        Instant readinessStart = Instant.parse(state.getProperty("startedAt.wait-ready", Instant.MIN.toString())); // Диагностические команды не стирают время последней попытки подготовки.
+        String latest = readinessStart.isBefore(bootstrapStart) ? "bootstrap" : "wait-ready"; // Сравниваем только стадии, которым принадлежит общий бюджет.
+        if (failed || "failed".equals(state.getProperty("status." + latest))) { state.remove("deadline"); } // После collect-logs повтор ошибки тоже получает новый бюджет; успешный bootstrap его сохраняет.
+    } // Конец подготовки самостоятельной попытки readiness.
     long deadline(boolean restart) throws Exception { // Bootstrap и первый wait-ready используют общий срок.
         if (restart || !state.containsKey("deadline")) { state.setProperty("deadline", Long.toString(System.currentTimeMillis() + 15 * 60_000L)); save(); } // Бюджет составляет пятнадцать минут.
         return Long.parseLong(state.getProperty("deadline")); // Отдельные повторные попытки бюджет не продлевают.
@@ -325,7 +337,7 @@ public final class Environment { // Контроллер жизненного ц
         preflight(); assertOwnership(); // Адреса и агент относятся только к собственному стенду.
         if (!"true".equals(state.getProperty("ready"))) { throw new IllegalStateException("Перед проверочной сборкой выполните wait-ready"); } // Не запускаем тесты на неподготовленном окружении.
         if (!Files.isRegularFile(infra.resolve("../src/main/resources/config.properties"))) { throw new IllegalStateException("Хава должна подготовить ресурс config.properties из example перед тестами"); } // Личный файл не читается и не перезаписывается инфраструктурой.
-        var result = InfraSupport.process(List.of("mvn", "--batch-mode", "--no-transfer-progress", "-Dtest=teamcity.ui.ProjectAndVcsRootUiTest#adminCanBuildProjectFromGitAndInspectResults", "test"), exports(), infra.getParent(), Duration.ofMinutes(10), this::checkDiskSpace); // Диск контролируется также во время существующего Maven UI-сценария.
+        var result = InfraSupport.process(List.of("mvn", "--batch-mode", "--no-transfer-progress", "-Dtest=teamcity.ui.ProjectAndVcsRootUiTest#adminCanBuildProjectFromGitAndInspectResults", "test"), exports(), infra.getParent(), Duration.ofMinutes(10), this::checkDiskSpace, commandFailureLog()); // При аварийном завершении Maven сохраняется очищенный вывод вместе с исходной ошибкой.
         InfraSupport.write(artifacts.resolve("ui-build-test.log"), result.output()); // Тестовые пароли и заголовки маскируются перед публикацией полного лога.
         if (result.code() != 0) { throw new IllegalStateException("Существующий UI-PRJ-02 завершился с кодом " + result.code() + "; подробности: " + artifacts.resolve("ui-build-test.log")); } // Ошибка продуктового сценария сохраняется отдельно от готовности инфраструктуры.
     } // Конец совместной проверки с тестовой частью.
