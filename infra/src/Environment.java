@@ -20,7 +20,6 @@ public final class Environment { // Контроллер жизненного ц
     static volatile boolean shutdownRequested; // Не вызываем System.exit повторно во время уже начавшегося завершения JVM.
     static final List<String> AGENTS = List.of("agent-1", "agent-2", "agent-3"); // Только эти агенты принадлежат ожидаемому стенду.
     static final long GIB = 1024L * 1024 * 1024; // Дисковый резерв задаётся в двоичных гигабайтах.
-    static final String BROWSER_IMAGE = "teamcityproject-browser:128.0"; // Отдельный профиль Chrome 128 не изменяет общий образ NoBugsProject.
     static final Set<String> COMMANDS = Set.of("up", "bootstrap", "wait-ready", "check-parallel", "check-ui-build", "collect-logs", "down"); // Проверочная Maven-сборка запускает существующий тест без его изменения.
     final Path infra; // Корневой каталог всей инфраструктурной реализации.
     final String project; // Уникальное имя Compose-проекта.
@@ -176,28 +175,38 @@ public final class Environment { // Контроллер жизненного ц
         InfraSupport.Result network = docker("network", "inspect", "--format", "{{index .Labels \"testops.owner\"}}", project + "_default"); // Проверяем также одноимённую сеть.
         if (network.code() == 0 && !network.output().strip().equals(owner)) { throw new IllegalStateException("Сеть принадлежит другому владельцу: " + project + "_default"); } // Не подключаемся к чужой сети.
     } // Конец проверки владельца Docker-ресурсов.
+    List<BrowserCatalog.Browser> browsers() { // Последующие команды используют сохранённый набор, а не случайные переменные текущей оболочки.
+        return BrowserCatalog.selected(state.getProperty("browsers", "chrome")); // Старый локальный стенд мигрирует на Chrome через явный up.
+    } // Конец чтения выбранного набора.
+    void prepareBrowsers() throws Exception { // Загружаем только выбранные образы после общей проверки дискового резерва.
+        for (BrowserCatalog.Browser browser : browsers()) { // Оба браузера используют готовые официальные образы.
+            if (docker("image", "inspect", browser.image()).code() != 0) { // Существующий полный тег используется из кеша Docker.
+                InfraSupport.write(artifacts.resolve(browser.name() + "-pull.log"), InfraSupport.checked(docker("pull", browser.image()), "Не удалось скачать " + browser.name())); // Выбираем архитектуру текущего Docker Engine.
+            } // Конец подготовки одного браузерного образа.
+        } // После завершения каждый включённый профиль имеет доступный образ.
+    } // Конец подготовки образов.
     void up() throws Exception { // Подготовка отдельного окружения начинается с проверки настроек.
         state.setProperty("minFreeBytes", Long.toString(minimumFreeBytes(setting("TESTOPS_MIN_FREE_GIB", state.getProperty("minFreeGiB", "8"))))); state.setProperty("minFreeGiB", Long.toString(Long.parseLong(state.getProperty("minFreeBytes")) / GIB)); checkDiskSpace(); // Проверяем резерв до любых записывающих операций Docker.
         int sessions = parallelism(setting("UI_PARALLELISM", state.getProperty("parallelism", "6"))); // Новый лимит применяется только через явный up.
         if (InfraSupport.env("GITHUB_ACTIONS", "false").equals("true") && sessions != 6) { throw new IllegalArgumentException("Канонический CI-прогон требует UI_PARALLELISM=6"); } // Локальное уменьшение не переносится незаметно в CI.
         String release = setting("TEAMCITY_VERSION", state.getProperty("version", "2026.2.2")); // Поддерживаем также локальный .env.example с комментариями.
         if (!release.matches("[a-zA-Z0-9._-]+")) { throw new IllegalArgumentException("Недопустимый TEAMCITY_VERSION"); } // Исключаем подстановки и неожиданные имена образов.
+        List<BrowserCatalog.Browser> chosen = BrowserCatalog.selected(setting("TESTOPS_BROWSERS", state.getProperty("browsers", "chrome"))); // Проверяем набор до создания или загрузки ресурсов.
         preflight(); // Существующее состояние также проверяется относительно Docker daemon.
         state.setProperty("owner", owner); state.setProperty("project", project); state.setProperty("version", release); state.setProperty("parallelism", Integer.toString(sessions)); state.setProperty("ready", "false"); // Фиксируем только несекретные параметры.
         assertOwnership(); // Проверяем отсутствие конфликтующих контейнеров и сети до их запуска.
         Files.createDirectories(runtime); Files.createDirectories(artifacts); // Каталоги принадлежат только этому запуску.
         for (String dir : List.of("data", "server-logs", "browser-logs", "agent-1/conf", "agent-1/logs", "agent-2/conf", "agent-2/logs", "agent-3/conf", "agent-3/logs")) { Path path = safe(runtime.resolve(dir)); Files.createDirectories(path); Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rwxrwxrwx")); } // Только свежие bind-каталоги доступны пользователям официальных образов с UID 1000.
-        state.setProperty("browserImage", BROWSER_IMAGE); // Несекретная сводка явно указывает используемый профиль совместимости.
-        InfraSupport.writeJson(runtime.resolve("browsers.json"), Map.of("chrome", Map.of("default", "128.0", "versions", Map.of("128.0", Map.of("image", BROWSER_IMAGE, "port", "4444", "path", "/", "shmSize", 1073741824, "tmpfs", Map.of("/tmp", "size=512m")))))); // Комментарии остаются в генераторе, JSON соответствует Selenoid.
+        state.setProperty("browsers", String.join(",", chosen.stream().map(BrowserCatalog.Browser::name).toList())); state.setProperty("browserImage", BrowserCatalog.CHROME.image()); // Версии и выбранный набор попадут в несекретную сводку.
+        InfraSupport.writeJson(runtime.resolve("browsers.json"), BrowserCatalog.configuration(chosen)); // Комментарии находятся в генераторе, JSON остаётся валидным.
         save(); // Маркер владельца появляется до первой мутации Docker.
         InfraSupport.checked(compose("config", "--quiet"), "Некорректный Compose"); // Проверка конфигурации предшествует загрузке образов.
-        Map<String, Long> estimates = new LinkedHashMap<>(); estimates.put("jetbrains/teamcity-server:" + release, 5 * GIB); estimates.put("jetbrains/teamcity-agent:" + release + "-linux-sudo", 4 * GIB); estimates.put("selenoid/vnc:chrome_128.0", 2 * GIB); estimates.put("aerokube/selenoid:1.11.3", GIB / 8); // Оценка отсутствующих фиксированных образов учитывает распаковку и округлена вверх.
+        Map<String, Long> estimates = new LinkedHashMap<>(); estimates.put("jetbrains/teamcity-server:" + release, 5 * GIB); estimates.put("jetbrains/teamcity-agent:" + release + "-linux-sudo", 4 * GIB); estimates.put("aerokube/selenoid:1.11.3", GIB / 8); // Оценка отсутствующих фиксированных образов учитывает распаковку и округлена вверх.
+        for (BrowserCatalog.Browser browser : chosen) { estimates.put(browser.image(), browser.budgetGiB() * GIB); } // Консервативная оценка учитывает только выбранные браузеры; общий резерв не снижается.
         if (List.of(InfraSupport.env("COMPOSE_PROFILES", "").split(",")).contains("debug")) { estimates.put("aerokube/selenoid-ui:1.10.11", GIB / 8); } // Необязательный интерфейс тоже учитывается до загрузки.
         long missing = 0; for (var image : estimates.entrySet()) { if (docker("image", "inspect", image.getKey()).code() != 0) { missing += image.getValue(); } } // Уже закешированные образы не считаются повторной полной копией.
         state.setProperty("missingImagesBudgetBytes", Long.toString(missing)); requireDiskSpace(Files.getFileStore(infra).getUsableSpace(), Long.parseLong(state.getProperty("minFreeBytes")), missing); // Недостаток места обнаруживается до частичной загрузки гигабайтов.
-        InfraSupport.Result browser = docker("image", "inspect", "selenoid/vnc:chrome_128.0"); // Selenoid не скачивает браузер самостоятельно.
-        if (browser.code() != 0) { InfraSupport.checked(docker("pull", "--platform", "linux/amd64", "selenoid/vnc:chrome_128.0"), "Не удалось скачать Chrome"); } // Образ браузера должен существовать до первой сессии.
-        InfraSupport.write(artifacts.resolve("browser-build.log"), InfraSupport.checked(docker("build", "--platform", "linux/amd64", "--file", infra.resolve("browser.Dockerfile").toString(), "--tag", BROWSER_IMAGE, infra.toString()), "Не удалось собрать профиль Chrome")); // Тонкий слой добавляет только флаг совместимости, сохраняя исходные версии браузера и драйвера.
+        prepareBrowsers(); // Новые Chrome и Firefox не требуют собственного слоя Dockerfile.
         String oldSelenoid = InfraSupport.checked(compose("ps", "-q", "selenoid"), "Не удалось определить прежний Selenoid"); // Только уже работающий менеджер мог закешировать прежний browsers.json.
         InfraSupport.write(artifacts.resolve("compose-up.log"), InfraSupport.checked(compose("up", "--detach", "teamcity", "selenoid"), "Не удалось запустить сервер и Selenoid")); // Агенты пока не запускаются, чтобы не ждать настройки сервера циклически.
         String currentSelenoid = InfraSupport.checked(compose("ps", "-q", "selenoid"), "Не удалось определить текущий Selenoid"); // Новый контейнер читает конфигурацию при старте самостоятельно.
@@ -284,7 +293,10 @@ public final class Environment { // Контроллер жизненного ц
         state.setProperty("remote", published("selenoid", "4444") + "/wd/hub"); // Адрес менеджера браузеров также мог измениться при обычном Start без пересоздания контейнеров.
         if (state.containsKey("selenoidUi")) { state.setProperty("selenoidUi", published("selenoid-ui", "8080")); } // Обновляем адрес включённого локального интерфейса наблюдения.
         save(); // Следующие команды и environment.env используют текущие адреса, сохраняя прежнюю БД и имена агентов.
-        TeamCityBootstrap.checkBrowsers(state.getProperty("remote"), 1, artifacts, end); // Реальный Chrome должен открыть страницу входа внутри Docker-сети.
+        for (BrowserCatalog.Browser browser : browsers()) { // Последовательная readiness работает даже с локальным лимитом одной сессии.
+            TeamCityBootstrap.checkBrowsers(state.getProperty("remote"), List.of(browser), artifacts, end, () -> {}); // Один отсутствующий профиль блокирует готовность всего выбранного набора.
+            Files.copy(artifacts.resolve("browser-check.json"), artifacts.resolve(browser.name() + "-check.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING); // Отдельный отчёт сохраняет фактические версии каждого браузера.
+        } // Сессия предыдущего профиля закрыта до создания следующего.
         state.setProperty("ready", "true"); state.remove("deadline"); save(); // Последующий самостоятельный wait-ready получает новый бюджет.
     } // Конец проверки готовности.
     boolean serverAndAgentsReady() throws Exception { // Одна итерация проверки без изменения сервера и агентов.
@@ -306,7 +318,7 @@ public final class Environment { // Контроллер жизненного ц
     void checkParallel() throws Exception { // Приёмочная проверка фактической параллельности браузеров.
         preflight(); assertOwnership(); // Сессии создаются только в своём окружении.
         int sessions = parallelism(state.getProperty("parallelism")); // Проверяется сохранённый лимит, применённый при up.
-        TeamCityBootstrap.checkBrowsers(state.getProperty("remote"), sessions, artifacts, System.currentTimeMillis() + 15 * 60_000L, this::recordResources); // Измеряем ресурсы, пока все браузеры ещё открыты.
+        TeamCityBootstrap.checkBrowsers(state.getProperty("remote"), BrowserCatalog.sessions(browsers(), sessions), artifacts, System.currentTimeMillis() + 15 * 60_000L, this::recordResources); // В смешанном наборе лимит распределяется между браузерами, а ресурсы измеряются до их закрытия.
         InfraSupport.writeJson(artifacts.resolve("parallel-check.json"), Map.of("sessions", sessions, "status", "passed", "at", Instant.now().toString())); // Машинное подтверждение приёмочной проверки.
     } // Конец проверки параллельных браузеров.
     void checkUiBuild() throws Exception { // Не создаёт новый продуктовый тест, а запускает существующий UI-PRJ-02.
@@ -329,11 +341,12 @@ public final class Environment { // Контроллер жизненного ц
         summary(exported); // Мария включает эту сводку в архив прогона.
     } // Конец передачи результатов.
     Map<String, String> exports() { // Несекретный контракт отделён от записи удаляемого runtime.
-        Map<String, String> values = new LinkedHashMap<>(); values.put("COMPOSE_PROJECT_NAME", project); values.put("TEAMCITY_BASEURL", state.getProperty("baseUrl", "")); values.put("TEAMCITY_UIBASEURL", "http://teamcity:8111"); values.put("BROWSER_REMOTE", state.getProperty("remote", "")); values.put("AGENT_NAME", "agent-1"); values.put("AGENT_BUILD_NAME", "agent-2"); values.put("UI_PARALLELISM", state.getProperty("parallelism", "6")); // Ключи соответствуют фактическому Config.java.
+        Map<String, String> values = new LinkedHashMap<>(); values.put("COMPOSE_PROJECT_NAME", project); values.put("TEAMCITY_BASEURL", state.getProperty("baseUrl", "")); values.put("TEAMCITY_UIBASEURL", "http://teamcity:8111"); values.put("BROWSER_REMOTE", state.getProperty("remote", "")); values.put("AGENT_NAME", "agent-1"); values.put("AGENT_BUILD_NAME", "agent-2"); values.put("UI_PARALLELISM", state.getProperty("parallelism", "6")); values.put("TESTOPS_BROWSERS", state.getProperty("browsers", "chrome")); // Выбор инфраструктурных профилей отделён от параметра BROWSER тестового раннера.
         return values; // Учётные данные администратора сюда не включаются.
     } // Конец формирования переменных тестов.
     void summary(Map<String, String> exported) throws Exception { // Работает также после успешного удаления runtime.
         safe(artifacts); Map<String, Object> result = new LinkedHashMap<>(); for (String key : state.stringPropertyNames()) { if (!key.equals("deadline")) { result.put(key, state.getProperty(key)); } } result.put("environment", exported); result.put("agents", AGENTS); result.put("updatedAt", Instant.now().toString()); // Статусы и длительности остаются доступны после purge.
+        result.put("browserProfiles", browsers().stream().map(browser -> Map.of("name", browser.name(), "version", browser.version(), "driver", browser.driver(), "image", browser.image())).toList()); // Ожидаемые версии всех выбранных профилей доступны даже при отказе создания сессии.
         InfraSupport.writeJson(artifacts.resolve("environment.json"), result); // JSON создаётся только из выбранных несекретных данных.
     } // Конец публикации машинной сводки.
     void recordResources() throws Exception { // Включает также временные Chrome-контейнеры без Compose-имени.
@@ -381,7 +394,7 @@ public final class Environment { // Контроллер жизненного ц
         preflight(); assertOwnership(); // Сверяем Docker daemon и метки перед удалением.
         String network = project + "_default"; // Только сеть своего запуска может содержать его браузеры.
         InfraSupport.Result members = docker("network", "inspect", "--format", "{{range $id, $v := .Containers}}{{$id}} {{end}}", network); // Браузерные контейнеры создаются Selenoid вне Compose.
-        if (members.code() == 0) { for (String id : members.output().strip().split("\\s+")) { if (!id.isBlank()) { String image = InfraSupport.checked(docker("inspect", "--format", "{{.Config.Image}}", id), "Не удалось проверить браузер"); if (Set.of(BROWSER_IMAGE, "selenoid/vnc:chrome_128.0").contains(image)) { InfraSupport.checked(docker("rm", "--force", "--volumes", id), "Не удалось удалить свой браузер"); } } } } // Удаляем свой профиль и прежние браузеры той же сети, включая их анонимные тома.
+        if (members.code() == 0) { for (String id : members.output().strip().split("\\s+")) { if (!id.isBlank()) { String image = InfraSupport.checked(docker("inspect", "--format", "{{.Config.Image}}", id), "Не удалось проверить браузер"); if (BrowserCatalog.ownedImage(image)) { InfraSupport.checked(docker("rm", "--force", "--volumes", id), "Не удалось удалить свой браузер"); } } } } // Удаляем Chrome, Firefox и прежний профиль только в собственной сети, включая анонимные тома.
         InfraSupport.checked(compose("--profile", "agents", "--profile", "debug", "down", "--volumes", "--timeout", "45"), "Не удалось остановить свой Compose-проект"); // --volumes удаляет анонимные тома образов TeamCity; bind-данные и внешние тома остаются.
         state.setProperty("ready", "false"); state.setProperty("stoppedAt", Instant.now().toString()); save(); // Сводка сохраняется до удаления runtime.
         if (purge) { // В CI данные временного запуска удаляются только по явному флагу.

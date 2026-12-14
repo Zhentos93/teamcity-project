@@ -17,6 +17,7 @@ public final class InfrastructureSelfTest { // Самопроверка не и�
         throw new AssertionError("Ожидалась ошибка " + expected); // Отсутствие отказа означает дефект защиты.
     } // Конец проверки ошибочного сценария.
     public static void main(String[] args) throws Exception { // Все проверки используют отдельные временные каталоги.
+        BrowserCatalogSelfTest.run(); // Проверяем выбор профилей, настоящую идентичность и закрытие ошибочной W3C-сессии.
         require(Environment.projectName("").equals("teamcityproject"), "Неверное локальное имя"); // Локальная группа имеет согласованное название.
         require(!Environment.projectName("123-1").equals(Environment.projectName("123-2")), "Попытки CI должны быть изолированы"); // Повторная попытка не использует старые данные.
         for (String invalid : new String[]{"../personal", "x/y", "$(id)", "UPPER", "-bad"}) { fails(IllegalArgumentException.class, () -> Environment.projectName(invalid)); } // Запрещены пути, подстановки и неподходящие Docker-имена.
@@ -89,6 +90,6 @@ public final class InfrastructureSelfTest { // Самопроверка не и�
                 fails(IllegalStateException.class, () -> environment.agents(true)); require(updates.equals(List.of("/app/rest/agents/id:1/authorized")), "Bootstrap изменил лишние агенты или параметры"); // Изменение ограничено конкретным ожидаемым агентом.
             } finally { try (var files = Files.walk(agentRoot)) { for (Path file : files.sorted(java.util.Comparator.reverseOrder()).toList()) { Files.deleteIfExists(file); } } } // Удаляем только собственные диагностические файлы проверок ролей и временный корень.
         } finally { server.stop(0); } // Не оставляем порт и потоки после проверки.
-        System.out.println("Самопроверки пройдены: имена, лимиты, symlink, владелец, JSON, секреты, 503, 401, deadline и состояния агентов."); // Итог пригоден для проверки PR без Docker.
+        System.out.println("Самопроверки пройдены: браузерные профили и закрытие W3C-сессии, имена, лимиты, symlink, владелец, JSON, секреты, 503, 401, deadline и состояния агентов."); // Итог пригоден для проверки PR без Docker.
     } // Конец самопроверок инфраструктуры.
 } // Конец программы проверки.
