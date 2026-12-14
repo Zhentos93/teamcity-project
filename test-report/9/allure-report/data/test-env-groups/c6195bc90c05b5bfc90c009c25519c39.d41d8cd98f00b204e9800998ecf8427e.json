@@ -1,0 +1,1 @@
+{"id":"c6195bc90c05b5bfc90c009c25519c39.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.ui.BuildConfigurationUiTest.adminCanAddCommandLineStep","name":"UI-BT-02 Админ добавляет шаг Command Line, шаг виден в списке","status":"passed","testResultsByEnv":{"default":"85bba3b792a304f4d3428f77bfc639dc"}}

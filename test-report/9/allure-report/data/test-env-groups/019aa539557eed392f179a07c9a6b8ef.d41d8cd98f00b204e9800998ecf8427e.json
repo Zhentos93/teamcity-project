@@ -1,0 +1,1 @@
+{"id":"019aa539557eed392f179a07c9a6b8ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.BuildsAndQueueApiTest.shouldCancelQueuedBuild","name":"BLD-05 Поставленную в очередь сборку можно отменить","status":"passed","testResultsByEnv":{"default":"e4d5cb510d8793f1468d116df0db69bd"}}

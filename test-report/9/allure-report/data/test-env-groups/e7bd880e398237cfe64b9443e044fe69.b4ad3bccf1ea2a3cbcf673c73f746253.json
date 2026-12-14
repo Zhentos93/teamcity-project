@@ -1,0 +1,1 @@
+{"id":"e7bd880e398237cfe64b9443e044fe69.b4ad3bccf1ea2a3cbcf673c73f746253","fullName":"teamcity.api.UserAndAccessApiTest.roleHasExpectedPermissions","name":"USR-15 Матрица прав: роль × действие \"admin может удалить проект\"","status":"passed","testResultsByEnv":{"default":"c0cc9c811cabe30dcf0ec4cf899ecb1b"}}
