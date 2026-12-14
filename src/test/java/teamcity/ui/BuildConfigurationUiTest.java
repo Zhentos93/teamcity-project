@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
+import teamcity.api.models.comparison.ModelComparisonRule;
 import teamcity.api.requests.steps.BuildTypeSteps;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.ui.pages.*;
@@ -41,7 +42,7 @@ public class BuildConfigurationUiTest extends BaseUITest {
         BuildTypeResponse fromServer = new BuildTypeSteps(RequestSpecs.systemAdminSpec())
                 .getBuildConfigurationByBuildTypeId(settings.getBuildTypeId());
         softly.assertThat(fromServer.getName()).as("name").isEqualTo(name);
-        new ModelAssertions(softly).assertThatModels("buildType.project", project, fromServer);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.BUILD_TYPE_PROJECT, project, fromServer);
     }
 
     @Test

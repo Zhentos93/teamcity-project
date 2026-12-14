@@ -13,6 +13,7 @@ import teamcity.api.configs.Config;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
+import teamcity.api.models.comparison.ModelComparisonRule;
 import teamcity.api.requests.steps.*;
 import teamcity.ui.annotations.WithReadyBuildAgent;
 import teamcity.ui.annotations.WithUiProjectData;
@@ -62,7 +63,7 @@ public class ProjectAndVcsRootUiTest extends BaseUITest {
 
         ProjectResponse saved = new ProjectSteps(new UserSteps().authenticatedSpec(user)).getById(expectedProjectId);
         softly.assertThat(saved.getId()).isEqualTo(expectedProjectId);
-        new ModelAssertions(softly).assertThatModels("project.created", projectRequest, saved);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.PROJECT_CREATED, projectRequest, saved);
     }
 
     @Test
@@ -128,8 +129,8 @@ public class ProjectAndVcsRootUiTest extends BaseUITest {
                 .getBuildConfigurationByBuildTypeId(buildTypeId);
         ProjectResponse saved = new ProjectSteps(userSpecification).getById(configuration.getProjectId());
         ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("project.created", projectRequest, saved);
-        comparison.assertThatModels("buildType.project", saved, configuration);
+        comparison.assertThatModels(ModelComparisonRule.PROJECT_CREATED, projectRequest, saved);
+        comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_PROJECT, saved, configuration);
 
         VcsRootSteps vcsRoots = new VcsRootSteps(userSpecification);
         List<VcsRootEntry> entries = vcsRoots.getBuildTypeVcsRoots(buildTypeId).getEntries();

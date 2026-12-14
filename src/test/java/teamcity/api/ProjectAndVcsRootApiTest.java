@@ -10,6 +10,7 @@ import teamcity.api.configs.Config;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
+import teamcity.api.models.comparison.ModelComparisonRule;
 import teamcity.api.requests.steps.BuildTypeSteps;
 import teamcity.api.requests.steps.ProjectSteps;
 import teamcity.api.requests.steps.UserSteps;
@@ -54,11 +55,11 @@ public class ProjectAndVcsRootApiTest extends BaseApiTest {
         assertThat(projectId).as("ID созданного проекта").isNotBlank();
 
         ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("project.created", request, createdProject);
-        comparison.assertThatModels("project.parent", new ProjectRef(ProjectIds.ROOT_PROJECT_ID), createdProject);
+        comparison.assertThatModels(ModelComparisonRule.PROJECT_CREATED, request, createdProject);
+        comparison.assertThatModels(ModelComparisonRule.PROJECT_PARENT, new ProjectRef(ProjectIds.ROOT_PROJECT_ID), createdProject);
 
         ProjectResponse savedProject = projectSteps.getById(projectId);
-        comparison.assertThatModels("project.saved", createdProject, savedProject);
+        comparison.assertThatModels(ModelComparisonRule.PROJECT_SAVED, createdProject, savedProject);
     }
 
     @Test
@@ -71,7 +72,7 @@ public class ProjectAndVcsRootApiTest extends BaseApiTest {
 
         ProjectResponse foundProject = projectSteps.getById(createdProject.getId());
 
-        new ModelAssertions(softly).assertThatModels("project.saved", createdProject, foundProject);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.PROJECT_SAVED, createdProject, foundProject);
         softly.assertThat(foundProject.getHref()).as("href").isNotBlank();
         softly.assertThat(parentIdOf(foundProject)).as("parentProject.id").isNotBlank();
     }
@@ -106,14 +107,14 @@ public class ProjectAndVcsRootApiTest extends BaseApiTest {
         expectedCreated.setVcsName(VcsRootSteps.GIT_VCS_NAME);
 
         ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("vcsRoot.created", expectedCreated, created);
+        comparison.assertThatModels(ModelComparisonRule.VCS_ROOT_CREATED, expectedCreated, created);
         softly.assertThat(created.getHref()).as("ссылка на VCS root").isNotBlank();
 
         VcsRootResponse saved = vcsRootSteps.getById(created.getId());
         VcsRootResponse expectedSaved = new VcsRootResponse();
         expectedSaved.setId(created.getId());
         expectedSaved.setProject(new ProjectRef(project.getId()));
-        comparison.assertThatModels("vcsRoot.saved", expectedSaved, saved);
+        comparison.assertThatModels(ModelComparisonRule.VCS_ROOT_SAVED, expectedSaved, saved);
 
         List<Property> savedProperties = Optional.ofNullable(saved.getProperties())
                 .map(PropertiesDto::getProperty)
@@ -144,7 +145,7 @@ public class ProjectAndVcsRootApiTest extends BaseApiTest {
         VcsRootEntry attached = vcsRootSteps.attachToBuildType(buildType.getId(), root.getId());
 
         softly.assertThat(attached.getId()).as("ID связи из POST").isNotBlank();
-        new ModelAssertions(softly).assertThatModels("vcsRoot.attached", root, attached);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.VCS_ROOT_ATTACHED, root, attached);
 
         List<VcsRootEntry> entries = Optional.ofNullable(
                 vcsRootSteps.getBuildTypeVcsRoots(buildType.getId()).getEntries()).orElseGet(List::of);

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
+import teamcity.api.models.comparison.ModelComparisonRule;
 import teamcity.api.requests.steps.BuildTypeSteps;
 import teamcity.api.specs.RequestSpecs;
 
@@ -36,13 +37,13 @@ public class BuildConfigurationApiTest extends BaseApiTest {
         softly.assertThat(createdBuildConfiguration.getId()).as("id билд конфигурации").isNotBlank();
         ModelAssertions comparison = new ModelAssertions(softly);
         // ответ на создание: то, что отправили, и проект из предусловия
-        comparison.assertThatModels("buildType.created", buildTypeRequest, createdBuildConfiguration);
-        comparison.assertThatModels("buildType.project", createdProject, createdBuildConfiguration);
+        comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_CREATED, buildTypeRequest, createdBuildConfiguration);
+        comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_PROJECT, createdProject, createdBuildConfiguration);
 
         // сохранённое на сервере совпадает с ответом на создание
         BuildTypeResponse fromServer =
                 buildTypeSteps.getBuildConfigurationByBuildTypeId(createdBuildConfiguration.getId());
-        comparison.assertThatModels("buildType.saved", createdBuildConfiguration, fromServer);
+        comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_SAVED, createdBuildConfiguration, fromServer);
     }
 
     @Test
@@ -76,6 +77,6 @@ public class BuildConfigurationApiTest extends BaseApiTest {
                 .filter(step -> created.getId().equals(step.getId()))
                 .findFirst()
                 .orElse(null);
-        new ModelAssertions(softly).assertThatModels("buildStep.saved", created, fromServer);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.BUILD_STEP_SAVED, created, fromServer);
     }
 }
