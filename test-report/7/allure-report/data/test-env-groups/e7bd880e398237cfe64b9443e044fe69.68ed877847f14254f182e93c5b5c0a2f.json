@@ -1,0 +1,1 @@
+{"id":"e7bd880e398237cfe64b9443e044fe69.68ed877847f14254f182e93c5b5c0a2f","fullName":"teamcity.api.UserAndAccessApiTest.roleHasExpectedPermissions","name":"USR-15 Матрица прав: роль × действие \"viewer не может создать конфигурацию\"","status":"passed","testResultsByEnv":{"default":"f633d8a401f6ee60e9ea492b07ec8f51"}}
