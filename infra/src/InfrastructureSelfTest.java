@@ -17,6 +17,7 @@ public final class InfrastructureSelfTest { // Самопроверка не и�
         throw new AssertionError("Ожидалась ошибка " + expected); // Отсутствие отказа означает дефект защиты.
     } // Конец проверки ошибочного сценария.
     public static void main(String[] args) throws Exception { // Все проверки используют отдельные временные каталоги.
+        InfrastructureRecoverySelfTest.run(); // Проверяем сохранение аварийного вывода и новый бюджет readiness после ошибки.
         BrowserCatalogSelfTest.run(); // Проверяем выбор профилей, настоящую идентичность и закрытие ошибочной W3C-сессии.
         require(Environment.projectName("").equals("teamcityproject"), "Неверное локальное имя"); // Локальная группа имеет согласованное название.
         require(!Environment.projectName("123-1").equals(Environment.projectName("123-2")), "Попытки CI должны быть изолированы"); // Повторная попытка не использует старые данные.

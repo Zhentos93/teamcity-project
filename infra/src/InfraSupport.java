@@ -78,6 +78,9 @@ final class InfraSupport { // Общие механизмы отдельной �
         return process(arguments, environment, directory, timeout, () -> {}); // Диагностика и очистка не блокируются нехваткой свободного места.
     } // Конец запуска без проверки дискового резерва.
     static Result process(List<String> arguments, Map<String, String> environment, Path directory, Duration timeout, Guard guard) throws Exception { // Долгие операции периодически контролируют свободное место.
+        return process(arguments, environment, directory, timeout, guard, null); // Без отдельного файла очищенный вывод остаётся в исключении.
+    } // Конец запуска без пути аварийного журнала.
+    static Result process(List<String> arguments, Map<String, String> environment, Path directory, Duration timeout, Guard guard, Path failureLog) throws Exception { // При аварийном завершении сохраняем также накопленный вывод.
         guard.verify(); // Не запускаем новую записывающую команду при уже исчерпанном резерве.
         ProcessBuilder builder = new ProcessBuilder(arguments).directory(directory.toFile()).redirectErrorStream(true); // stderr сохраняется вместе со stdout.
         builder.environment().putAll(environment); // Передаём только явные инфраструктурные переопределения.
@@ -92,6 +95,7 @@ final class InfraSupport { // Общие механизмы отдельной �
                 } // Конец чтения вывода.
             } catch (IOException ignored) { /* Закрытие потока после принудительной остановки ожидаемо. */ } // Исходная ошибка процесса сохраняется в его коде.
         }); // Виртуальный поток не требует отдельного пула.
+        Exception failure = null; // Исходный тип ошибки должен сохраниться для вызывающего кода.
         try { // Прерывание Java также должно остановить дочерние Docker-команды.
             long end = System.nanoTime() + timeout.toNanos(); // Монотонные часы не зависят от изменения системного времени.
             while (!child.waitFor(Math.min(2000, Math.max(1, (end - System.nanoTime()) / 1_000_000)), TimeUnit.MILLISECONDS)) { // Проверяем ресурсы до двух секунд между опросами.
@@ -101,8 +105,25 @@ final class InfraSupport { // Общие механизмы отдельной �
             guard.verify(); // Быстрая завершившаяся команда тоже могла израсходовать дисковый резерв.
             reader.join(5000); // Даём потоку дочитать последние сообщения.
             synchronized (output) { return new Result(child.exitValue(), output.toString(StandardCharsets.UTF_8)); } // Маскирование выполняется перед публикацией результата.
-        } finally { // Выполняется и при InterruptedException.
-            if (child.isAlive()) { child.descendants().forEach(ProcessHandle::destroyForcibly); child.destroyForcibly(); } // Не оставляем зависшие фоновые процессы.
+        } catch (Exception aborted) { failure = aborted; throw aborted; } // Не подменяем InterruptedException или PermanentFailure другим типом.
+        finally { // Выполняется и при InterruptedException.
+            if (child.isAlive()) { // Ошибка перечисления потомков не должна помешать остановке самой команды.
+                try { child.descendants().forEach(ProcessHandle::destroyForcibly); } // Останавливаем дочерние процессы команды, когда ОС разрешает их перечислить.
+                catch (RuntimeException cleanup) { if (failure != null) { failure.addSuppressed(cleanup); } else { throw cleanup; } } // Ошибка очистки не подменяет исходный отказ команды.
+                finally { child.destroyForcibly(); } // Сам процесс останавливается также при недоступном списке потомков.
+            } // Конец остановки зависшей команды.
+            if (failure != null) { // После остановки дочитываем вывод прежде, чем передать ошибку вызывающему коду.
+                boolean interrupted = Thread.interrupted() || failure instanceof InterruptedException; // Временно снимаем флаг для завершения чтения и записи журнала.
+                try { child.waitFor(5, TimeUnit.SECONDS); reader.join(5000); } // Оба ожидания ограничены и не запускают команду повторно.
+                catch (InterruptedException stopped) { interrupted = true; failure.addSuppressed(stopped); } // Повторное прерывание не скрывает исходную причину.
+                try { // Ошибка публикации журнала не должна подменять ошибку команды.
+                    String diagnostic; // Неочищенный буфер не выходит из этого метода.
+                    synchronized (output) { diagnostic = redact("Команда: " + String.join(" ", arguments) + "\nВывод перед остановкой:\n" + output.toString(StandardCharsets.UTF_8)); } // Маскируем аргументы и накопленные stdout/stderr.
+                    failure.addSuppressed(new IOException(diagnostic)); // Вызывающий код получает вывод даже без отдельного файла или при ошибке его записи.
+                    if (failureLog != null) { write(failureLog, diagnostic); } // Журнал сохраняется до возможной повторной попытки внешнего polling.
+                } catch (IOException logging) { failure.addSuppressed(logging); } // Исходная ошибка остаётся основной и сохраняет ненулевой статус.
+                finally { if (interrupted) { Thread.currentThread().interrupt(); } } // Восстанавливаем прерывание для вызывающего кода после записи диагностики.
+            } // Конец сохранения вывода аварийно завершённой команды.
         } // Конец жизненного цикла процесса.
     } // Конец запуска команды.
     static String checked(Result result, String stage) { // Ненулевой код не превращается в успех.
