@@ -1,0 +1,1 @@
+{"id":"1a66e81fb39b3d1e5e5e8db9ace4f753.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.ui.ProjectAndVcsRootUiTest.adminCanBuildProjectFromGitAndInspectResults","name":"UI-PRJ-02 Проект из Git до успешной Maven-сборки, JUnit-результатов и скачивания артефакта","status":"passed","testResultsByEnv":{"default":"6628ba8d313109df25f76f342f521f95"}}
