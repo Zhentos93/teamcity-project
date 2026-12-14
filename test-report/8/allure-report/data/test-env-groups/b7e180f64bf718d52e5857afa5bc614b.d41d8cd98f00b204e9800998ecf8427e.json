@@ -1,0 +1,1 @@
+{"id":"b7e180f64bf718d52e5857afa5bc614b.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.ProjectAndVcsRootApiTest.projectAdminShouldAttachVcsRootToBuildConfiguration","name":"PRJ-20 Подключение Git VCS root к build configuration","status":"passed","testResultsByEnv":{"default":"eb1134712ac18425e11626aeeae0d7eb"}}

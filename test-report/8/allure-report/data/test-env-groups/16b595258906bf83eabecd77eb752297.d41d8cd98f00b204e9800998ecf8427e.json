@@ -1,0 +1,1 @@
+{"id":"16b595258906bf83eabecd77eb752297.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.UserAndAccessApiTest.adminCannotCreateUserWithTheSameName","name":"USR-03 Негативный: дубликат username","status":"passed","testResultsByEnv":{"default":"9843259812082803d85d8855d5b6295f"}}
