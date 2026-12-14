@@ -34,7 +34,7 @@ env:
 
 jobs:
   tests:
-    name: Стенд, API и UI тесты
+    name: Stand, API and UI tests
     runs-on: ubuntu-latest
     # Первый прогон скачивает образы и проходит мастер установки TeamCity
     timeout-minutes: 30
@@ -132,7 +132,7 @@ jobs:
             build/reports/tests
           if-no-files-found: ignore
 
-      - name: Fail if API, UI or P0 check failed
+      - name: Final check of API, UI and P0
         if: always()
         run: |
           echo "API: ${{ steps.api.outcome }}, UI: ${{ steps.ui.outcome }}, P0: ${{ steps.p0.outcome }}"
@@ -141,7 +141,7 @@ jobs:
           test "${{ steps.p0.outcome }}" = success
 
   reports:
-    name: Отчёты и проверка покрытия
+    name: Reports and coverage check
     needs: tests
     # Отчёты нужны и после упавших тестов; только отмену прогона пропускаем
     if: ${{ !cancelled() }}
@@ -227,7 +227,7 @@ jobs:
           echo "percent=$percent" >> "$GITHUB_OUTPUT"
 
       # Собственный отчёт проекта по тест-плану (ApiCoverageReport) и сводка P0, если они созданы
-      - name: Add API coverage by test plan and P0 summary
+      - name: Add test plan coverage and P0 summary
         run: |
           if [ -f target/testops/api/api-coverage-report.html ]; then
             mkdir -p site/api-coverage
