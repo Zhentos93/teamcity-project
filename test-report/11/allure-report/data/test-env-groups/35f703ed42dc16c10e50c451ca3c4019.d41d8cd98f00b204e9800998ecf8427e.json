@@ -1,0 +1,1 @@
+{"id":"35f703ed42dc16c10e50c451ca3c4019.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.UserAndAccessApiTest.userWithRoleInProjectACannotAccessProjectB","name":"USR-16 Пользователь с ролью в проекте A не видит проект B","status":"passed","testResultsByEnv":{"default":"cf936cb3cd0741703a369bdaab556c88"}}
