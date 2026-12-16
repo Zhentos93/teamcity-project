@@ -1,0 +1,1 @@
+{"id":"507aad0a7df8c6c9b735a95c3c38c279.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.UserAndAccessApiTest.adminCanDeleteUser","name":"USR-02c Удаление пользователя, после удаления GET возвращает 404","status":"passed","testResultsByEnv":{"default":"1439ab9bb8c9954437f21a40c08957c6"}}
