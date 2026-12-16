@@ -11,7 +11,7 @@ import static com.codeborne.selenide.Selenide.page;
  * Окно «Add New Trigger».
  */
 public class TriggerDialog extends BaseElement {
-    private static final String VCS_TRIGGER = "VCS Trigger";
+    public static final String VCS_TRIGGER = "VCS Trigger";
 
     // поле выбора триггера: настоящий <select> скрыт плагином ufd, пользователь кликает по его полю
     private final SelenideElement triggerSelect = $("[id='-ufd-teamcity-ui-triggerNameSelector']");
