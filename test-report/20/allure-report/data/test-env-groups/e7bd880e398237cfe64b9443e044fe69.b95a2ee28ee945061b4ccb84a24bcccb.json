@@ -1,0 +1,1 @@
+{"id":"e7bd880e398237cfe64b9443e044fe69.b95a2ee28ee945061b4ccb84a24bcccb","fullName":"teamcity.api.UserAndAccessApiTest.roleHasExpectedPermissions","name":"USR-15 Матрица прав: роль × действие \"developer может запустить билд\"","status":"passed","testResultsByEnv":{"default":"4e3904faac409d110dcd2ff7085ea028"}}
