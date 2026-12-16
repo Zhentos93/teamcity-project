@@ -26,6 +26,7 @@
 - [`testops-plan.md`](testops-plan.md) — распределение на пятерых, текущее состояние, зависимости, история и критерии
   приёмки;
 - [`testops-diagram.md`](testops-diagram.md) — параллельная подготовка и передача результатов API/UI в CI.
+- [`testops-telegram.md`](testops-telegram.md) — настройка бота, GitHub Secrets и отдельной job Notify.
 
 ## База знаний TeamCity
 

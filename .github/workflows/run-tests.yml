@@ -36,6 +36,12 @@ jobs:
     runs-on: ubuntu-latest
     # Первый прогон скачивает образы и проходит мастер установки TeamCity
     timeout-minutes: 30
+    # Только передача результатов в Notify; команды и условия tests не меняются.
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      results_attempt: ${{ github.run_attempt }}
+      api: ${{ steps.api.outcome }}
+      ui: ${{ steps.ui.outcome }}
     env:
       ADMIN_USERNAME: testops-admin
       # Для покрытия и гейта нужны не только P0, поэтому по умолчанию все приоритеты
@@ -120,6 +126,7 @@ jobs:
         run: ./infra/env.sh down --purge
 
       - name: Upload results
+        id: upload
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -145,6 +152,15 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Notify читает статусы готового процесса; публикация и Gates остаются прежними.
+    outputs:
+      base_url: ${{ format('https://{0}.github.io/{1}/test-report/{2}', github.repository_owner, github.event.repository.name, github.run_number) }}
+      report_attempt: ${{ github.run_attempt }}
+      allure: ${{ steps.allure.outcome }}
+      api_coverage: ${{ steps.api_coverage.outcome }}
+      coverage: ${{ steps.coverage.outcome }}
+      coverage_percent: ${{ steps.coverage.outputs.percent }}
+      published: ${{ steps.publish.outcome }}
     permissions:
       contents: write # публикация в ветку gh-pages
     # Две публикации не должны писать в gh-pages одновременно
@@ -178,6 +194,7 @@ jobs:
 
       # Один отчёт по обоим этапам; Allure 3 принимает несколько каталогов результатов
       - name: Allure report
+        id: allure
         continue-on-error: true
         run: |
           echo '{"name": "Allure Report", "historyPath": "./history.jsonl", "appendHistory": true}' > allurerc.json
@@ -226,6 +243,7 @@ jobs:
 
       # Собственный отчёт проекта по тест-плану (ApiCoverageReport) и сводка P0, если они созданы
       - name: Add test plan coverage and P0 summary
+        id: api_coverage
         run: |
           if [ -f target/testops/api/api-coverage-report.html ]; then
             mkdir -p site/api-coverage
@@ -258,6 +276,7 @@ jobs:
 
       # Для PR из форков токен только на чтение, публикацию пропускаем
       - name: Publish to GitHub Pages
+        id: publish
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: peaceiris/actions-gh-pages@v4
         with:
@@ -306,3 +325,70 @@ jobs:
             exit 1
           fi
           echo "Quality gate пройден: все P0-кейсы выполнены успешно"
+
+  notify:
+    name: Notify
+    needs: [tests, reports]
+    # У форков нет секретов. Устаревшие прогоны, отменённые новым коммитом, не рассылаем.
+    if: ${{ always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # ID берём у tests: это также работает при повторе только упавших jobs.
+      - name: Download test statistics
+        if: ${{ needs.tests.outputs.artifact_id != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.tests.outputs.artifact_id }}
+          path: .
+
+      - name: Prepare Telegram message
+        env:
+          TESTS_RESULT: ${{ needs.tests.result }}
+          REPORTS_RESULT: ${{ needs.reports.result }}
+          API_RESULT: ${{ needs.tests.outputs.api }}
+          UI_RESULT: ${{ needs.tests.outputs.ui }}
+          TESTS_ATTEMPT: ${{ needs.tests.outputs.results_attempt }}
+          BASE_URL: ${{ needs.reports.outputs.base_url }}
+          REPORT_ATTEMPT: ${{ needs.reports.outputs.report_attempt }}
+          ALLURE_RESULT: ${{ needs.reports.outputs.allure }}
+          API_COVERAGE_RESULT: ${{ needs.reports.outputs.api_coverage }}
+          COVERAGE_RESULT: ${{ needs.reports.outputs.coverage }}
+          COVERAGE_PERCENT: ${{ needs.reports.outputs.coverage_percent }}
+          PUBLISH_RESULT: ${{ needs.reports.outputs.published }}
+          CI_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: bash scripts/testops/prepare-telegram-message.sh
+
+      - name: Check Telegram settings
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::error::Добавьте TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID в Settings → Secrets and variables → Actions. См. docs/testops-telegram.md."
+            exit 1
+          fi
+
+      - name: Send Telegram notification
+        timeout-minutes: 1
+        uses: appleboy/telegram-action@68ac04bda0e0f4755e24649161566b4b6732cc83 # v1.1.2
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          message_file: target/telegram/message.txt
+          disable_web_page_preview: true
+
+      - name: Save notification summary
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: telegram-summary-${{ github.run_attempt }}
+          path: target/telegram/
+          retention-days: 90
+          if-no-files-found: warn

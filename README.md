@@ -133,8 +133,9 @@
   для [отчёта API Coverage](swagger/README.md).
 - GitHub Actions выполняет [Repository checks](.github/workflows/repository-checks.yml): проверку синтаксиса MCP,
   JSON-файлов и пустых placeholders секретов. Этот workflow не запускает Java-автотесты.
-- Полный CI/CD с readiness, автотестами, Quality Gates, публикацией отчётов и Telegram описан в
-  [плане TestOps](docs/testops-plan.md) и остаётся следующим этапом реализации.
+- Workflow [Run tests](.github/workflows/run-tests.yml) запускает стенд, API/UI и P0-проверки, публикует отчёты
+  и подготавливает Telegram-уведомление. Для доставки выполните [настройку бота и GitHub Secrets](docs/testops-telegram.md).
+  Требования и распределение ответственности описаны в [плане TestOps](docs/testops-plan.md).
 
 ## Структура
 
