@@ -1,0 +1,1 @@
+{"id":"e7bd880e398237cfe64b9443e044fe69.f5cf228eb0ab2a93e16a6c7340434ec2","fullName":"teamcity.api.UserAndAccessApiTest.roleHasExpectedPermissions","name":"USR-15 Матрица прав: роль × действие \"admin может изменить настройки\"","status":"passed","testResultsByEnv":{"default":"8ab4924dea17cc5261a50c47ca95a42c"}}
