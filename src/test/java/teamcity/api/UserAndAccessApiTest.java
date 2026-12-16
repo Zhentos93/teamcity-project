@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
+import teamcity.api.models.comparison.ModelComparisonRule;
 import teamcity.api.requests.steps.BuildTypeSteps;
 import teamcity.api.requests.steps.ProjectSteps;
 import teamcity.api.requests.steps.UserSteps;
@@ -48,8 +49,8 @@ public class UserAndAccessApiTest extends BaseApiTest {
 
         softly.assertThat(created.getId()).as("id созданного пользователя").isNotNull();
         ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("user.created", request, created);
-        comparison.assertThatModels("user.identity", created, fromServer);
+        comparison.assertThatModels(ModelComparisonRule.USER_CREATED, request, created);
+        comparison.assertThatModels(ModelComparisonRule.USER_IDENTITY, created, fromServer);
     }
 
     @Test
@@ -65,8 +66,8 @@ public class UserAndAccessApiTest extends BaseApiTest {
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
         ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("user.created", request, fromServer);
-        comparison.assertThatModels("user.identity", created, fromServer);
+        comparison.assertThatModels(ModelComparisonRule.USER_CREATED, request, fromServer);
+        comparison.assertThatModels(ModelComparisonRule.USER_IDENTITY, created, fromServer);
     }
 
     @Test
@@ -95,7 +96,7 @@ public class UserAndAccessApiTest extends BaseApiTest {
         UserResponse fromServer = adminSteps.getUser(request.getUsername());
 
         softly.assertThat(updatedValue).as("ответ PUT").isEqualTo(newName.getName());
-        new ModelAssertions(softly).assertThatModels("user.name", newName, fromServer);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.USER_NAME, newName, fromServer);
     }
 
     @Test
@@ -267,7 +268,7 @@ public class UserAndAccessApiTest extends BaseApiTest {
         ProjectSteps userProjectSteps = new ProjectSteps(
                 RequestSpecs.basicAuth(user.getUsername(), user.getPassword()));
         ProjectResponse accessibleProject = userProjectSteps.getById(projectA.getId());
-        new ModelAssertions(softly).assertThatModels("project.accessible", projectA, accessibleProject);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.PROJECT_ACCESSIBLE, projectA, accessibleProject);
         userProjectSteps.checkProjectForbidden(projectB.getId());
     }
 
@@ -282,7 +283,7 @@ public class UserAndAccessApiTest extends BaseApiTest {
 
         TokenResponse token = userSteps.createToken(user, tokenRequest);
 
-        new ModelAssertions(softly).assertThatModels("token.created", tokenRequest, token);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.TOKEN_CREATED, tokenRequest, token);
         softly.assertThat(token.getValue()).as("значение токена").isNotBlank();
         softly.assertThat(token.getCreationTime()).as("время создания").isNotNull();
     }

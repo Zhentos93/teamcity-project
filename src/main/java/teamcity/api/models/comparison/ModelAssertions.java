@@ -7,19 +7,36 @@ import java.util.Objects;
 
 public final class ModelAssertions {
 
-    private static final ModelComparisonConfigLoader RULES = new ModelComparisonConfigLoader();
+    private static final ModelComparisonConfigLoader RULES =
+            new ModelComparisonConfigLoader();
 
     private final SoftAssertions softly;
 
     public ModelAssertions(SoftAssertions softly) {
-        this.softly = Objects.requireNonNull(softly, "soft assertions are required");
+        this.softly = Objects.requireNonNull(
+                softly,
+                "soft assertions are required"
+        );
     }
 
-    public void assertThatModels(String ruleName, Object expected, Object actual) {
-        List<String> differences = ModelComparator.compare(RULES.getRule(ruleName), expected, actual);
+    public void assertThatModels(
+            ModelComparisonRule rule,
+            Object expected,
+            Object actual
+    ) {
+        String ruleName = rule.getValue();
+
+        List<String> differences = ModelComparator.compare(
+                RULES.getRule(ruleName),
+                expected,
+                actual
+        );
+
         if (!differences.isEmpty()) {
-            softly.fail("[%s] Model comparison failed:%n%s", ruleName, String.join(System.lineSeparator(),
-                    differences)
+            softly.fail(
+                    "[%s] Model comparison failed:%n%s",
+                    ruleName,
+                    String.join(System.lineSeparator(), differences)
             );
         }
     }
