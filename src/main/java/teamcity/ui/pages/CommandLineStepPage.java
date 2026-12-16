@@ -27,10 +27,6 @@ public class CommandLineStepPage extends BasePage<CommandLineStepPage> {
         return this;
     }
 
-    boolean isOpened() {
-        return stepNameInput.is(Condition.visible);
-    }
-
     // Run по умолчанию «Custom script», поэтому достаточно имени и скрипта
     public CommandLineStepPage fill(String stepName, String script) {
         stepNameInput.setValue(stepName);
