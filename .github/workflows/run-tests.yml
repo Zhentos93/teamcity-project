@@ -329,6 +329,10 @@ jobs:
           COVERAGE_PERCENT: ${{ needs.reports.outputs.coverage_percent }}
           PUBLISH_RESULT: ${{ needs.reports.outputs.published }}
           CI_BRANCH: ${{ github.head_ref || github.ref_name }}
+          CI_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CI_PR_NUMBER: ${{ github.event.pull_request.number }}
+          CI_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          CI_ACTOR: ${{ github.triggering_actor || github.actor }}
         run: bash scripts/testops/prepare-telegram-message.sh
 
       - name: Check Telegram settings
