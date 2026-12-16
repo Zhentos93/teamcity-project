@@ -1,0 +1,1 @@
+{"id":"7fbc260540939350bda02bc02fbe62ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.BuildsAndQueueApiTest.shouldGetQueuedBuildById","name":"BLD-04 Поставленную в очередь сборку можно получить по ID","status":"passed","testResultsByEnv":{"default":"1a3ad288a3075608a4a7927c9337adf8"}}
