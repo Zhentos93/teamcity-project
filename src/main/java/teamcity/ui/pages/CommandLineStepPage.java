@@ -5,6 +5,7 @@ import com.codeborne.selenide.SelenideElement;
 
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.executeJavaScript;
+import static teamcity.ui.support.UiTimeouts.PAGE_READY;
 
 /**
  * Форма шага «New Build Step: Command Line».
@@ -22,7 +23,7 @@ public class CommandLineStepPage extends BasePage<CommandLineStepPage> {
 
     @Override
     public CommandLineStepPage checkItIsCorrectPage() {
-        stepNameInput.shouldBe(Condition.visible);
+        stepNameInput.shouldBe(Condition.visible, PAGE_READY);
         return this;
     }
 
