@@ -1,0 +1,1 @@
+{"id":"0ff13bac8a576bb3f32d933f0c1d53cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.BuildConfigurationApiTest.shouldAddMavenStepToBuildConfiguration","name":"BT-08 Системный админ может добавить Maven шаг в билд-конфигурацию","status":"passed","testResultsByEnv":{"default":"b9edd0803fb866923f9040088fd7893f"}}
