@@ -1,1 +1,1 @@
-{"id":"07b3d2718b304e4a1755133dc9b5d895.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.ProjectAndVcsRootApiTest.projectAdminShouldDeleteProjectById","name":"PRJ-06 Удаление проекта по id","status":"passed","testResultsByEnv":{"default":"790acd995dd0e591155fefe8c27e8f26"}}
+{"id":"07b3d2718b304e4a1755133dc9b5d895.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.ProjectAndVcsRootApiTest.projectAdminShouldDeleteProjectById","name":"PRJ-06 Удаление проекта по id","status":"passed","testResultsByEnv":{"default":"89f651fcb240a33c7993d59c4674ba9a"}}

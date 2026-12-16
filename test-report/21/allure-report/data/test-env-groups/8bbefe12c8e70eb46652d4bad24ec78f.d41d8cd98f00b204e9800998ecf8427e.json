@@ -1,1 +1,1 @@
-{"id":"8bbefe12c8e70eb46652d4bad24ec78f.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldAuthorizeAgent","name":"AGT-02 Авторизация агента","status":"passed","testResultsByEnv":{"default":"de8560f33b0cc6284a27c67f62791291"}}
+{"id":"8bbefe12c8e70eb46652d4bad24ec78f.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldAuthorizeAgent","name":"AGT-02 Авторизация агента","status":"passed","testResultsByEnv":{"default":"6eaa3478819de50b69a8bfa4a76a24a4"}}
