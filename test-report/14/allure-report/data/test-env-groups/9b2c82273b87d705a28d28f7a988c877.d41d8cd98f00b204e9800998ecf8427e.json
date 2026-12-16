@@ -1,0 +1,1 @@
+{"id":"9b2c82273b87d705a28d28f7a988c877.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.UserAndAccessApiTest.adminCannotCreateUserWithEmptyUsername","name":"USR-04 Негативный: пустой username","status":"passed","testResultsByEnv":{"default":"e6055f0ee56adb49ae70a6d25aa2e0a8"}}
