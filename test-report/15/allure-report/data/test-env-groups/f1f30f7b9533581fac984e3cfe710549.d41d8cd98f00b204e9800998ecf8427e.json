@@ -1,0 +1,1 @@
+{"id":"f1f30f7b9533581fac984e3cfe710549.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.disabledAgentDoesNotTakeBuilds","name":"AGT-04 Выключенный агент не берёт билды, сборка остаётся в очереди","status":"passed","testResultsByEnv":{"default":"0f2e22de8297b1b5504d4338eed9c15b"}}
