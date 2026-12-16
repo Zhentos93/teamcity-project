@@ -7,6 +7,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
+import teamcity.api.models.comparison.ModelComparisonRule;
 import teamcity.api.requests.steps.*;
 import teamcity.api.specs.RequestSpecs;
 
@@ -167,7 +168,7 @@ public class BuildsAndQueueApiTest extends BaseApiTest {
         BuildResponse cancellationResponse = buildQueueSteps.cancelQueuedBuild(queuedBuild.getId(), cancelRequest);
 
         ModelAssertions comparison = new ModelAssertions(softly);
-        comparison.assertThatModels("build.identity", queuedBuild, cancellationResponse);
+        comparison.assertThatModels(ModelComparisonRule.BUILD_IDENTITY, queuedBuild, cancellationResponse);
 
         BuildResponse canceledBuild = new BuildSteps(adminSpec).getBuildWithCancellationInfo(queuedBuild.getId());
 
@@ -175,7 +176,7 @@ public class BuildsAndQueueApiTest extends BaseApiTest {
                 .isEqualTo(BuildState.FINISHED.getValue());
         softly.assertThat(canceledBuild.getStatus()).as("статус отменённой сборки")
                 .isEqualTo(BuildStatus.UNKNOWN.getValue());
-        comparison.assertThatModels("build.cancelComment", cancelRequest, canceledBuild);
+        comparison.assertThatModels(ModelComparisonRule.BUILD_CANCEL_COMMENT, cancelRequest, canceledBuild);
 
         BuildsResponse queuedBuilds = buildQueueSteps.getQueuedBuilds();
         List<BuildResponse> buildsInQueue = queuedBuilds.getBuild() == null ? List.of() : queuedBuilds.getBuild();

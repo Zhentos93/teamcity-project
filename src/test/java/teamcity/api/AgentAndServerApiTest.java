@@ -14,6 +14,7 @@ import teamcity.api.configs.Config;
 import teamcity.api.generators.RandomModelGenerator;
 import teamcity.api.models.*;
 import teamcity.api.models.comparison.ModelAssertions;
+import teamcity.api.models.comparison.ModelComparisonRule;
 import teamcity.api.requests.steps.*;
 import teamcity.api.specs.RequestSpecs;
 import teamcity.api.specs.ResponseSpecs;
@@ -69,7 +70,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
 
         ModelAssertions comparison = new ModelAssertions(softly);
         readyAgents.forEach(agent ->
-                comparison.assertThatModels("agent.ready", expectedReadyAgent, agent));
+                comparison.assertThatModels(ModelComparisonRule.AGENT_READY, expectedReadyAgent, agent));
 
         softly.assertThat(agentSteps.waitForCompatibleBuildType(
                         buildAgentName, fixture.buildTypeId(), COMPATIBILITY_TIMEOUT_SECONDS))
@@ -77,7 +78,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
                 .isTrue();
 
         AgentResponse buildAgent = agentSteps.getAgent(buildAgentName);
-        comparison.assertThatModels("agent.ready", expectedReadyAgent, buildAgent);
+        comparison.assertThatModels(ModelComparisonRule.AGENT_READY, expectedReadyAgent, buildAgent);
     }
 
     @Test
@@ -99,7 +100,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
         expected.setName(AGENT_NAME);
         expected.setAuthorized(true);
 
-        new ModelAssertions(softly).assertThatModels("agent.authorized", expected, agent);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.AGENT_AUTHORIZED, expected, agent);
         softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
                 .as(AUTHORIZED_INFO_LABEL)
                 .isTrue();
@@ -117,7 +118,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
         agentSteps.setAuthorized(AGENT_NAME, false);
 
         new ModelAssertions(softly).assertThatModels(
-                "agent.authorization", new AgentStatus(false), agentSteps.getAgent(AGENT_NAME));
+                ModelComparisonRule.AGENT_AUTHORIZATION, new AgentStatus(false), agentSteps.getAgent(AGENT_NAME));
         softly.assertThat(agentSteps.isAuthorized(AGENT_NAME))
                 .as(AUTHORIZED_INFO_LABEL)
                 .isFalse();
@@ -157,7 +158,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
         BuildResponse expectedQueued = BuildResponse.builder()
                 .state(BuildState.QUEUED.getValue())
                 .build();
-        comparison.assertThatModels("build.state", expectedQueued, observedBuild);
+        comparison.assertThatModels(ModelComparisonRule.BUILD_STATE, expectedQueued, observedBuild);
 
         agentSteps.setEnabled(buildAgent, initiallyEnabled);
         BuildResponse finished = buildSteps.waitForFinishedState(buildId, BUILD_FINISH_TIMEOUT);
@@ -166,7 +167,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
                 .state(BuildState.FINISHED.getValue())
                 .status(BuildStatus.SUCCESS.getValue())
                 .build();
-        comparison.assertThatModels("build.finished", expectedFinished, finished);
+        comparison.assertThatModels(ModelComparisonRule.BUILD_FINISHED, expectedFinished, finished);
     }
 
     @Test
@@ -182,7 +183,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
         agentSteps.setEnabled(AGENT_NAME, true);
 
         new ModelAssertions(softly).assertThatModels(
-                "agent.enabled", new AgentStatus(true), agentSteps.getAgent(AGENT_NAME));
+                ModelComparisonRule.AGENT_ENABLED, new AgentStatus(true), agentSteps.getAgent(AGENT_NAME));
         softly.assertThat(agentSteps.isEnabled(AGENT_NAME))
                 .as(ENABLED_INFO_LABEL)
                 .isTrue();
@@ -199,7 +200,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
         Assertions.assertNotNull(poolId, "В ответе на создание пула должен быть ID");
 
         AgentPoolResponse savedPool = poolSteps.get(poolId);
-        new ModelAssertions(softly).assertThatModels("pool.saved", pool, savedPool);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.POOL_SAVED, pool, savedPool);
 
         poolSteps.delete(poolId);
         poolSteps.checkNotFound(poolId);
@@ -222,7 +223,7 @@ public class AgentAndServerApiTest extends BaseApiTest {
         poolSteps.addAgent(pool.getId(), agentId);
 
         AgentResponse movedAgent = agentSteps.getAgent(AGENT_NAME);
-        new ModelAssertions(softly).assertThatModels("agent.pool", pool, movedAgent);
+        new ModelAssertions(softly).assertThatModels(ModelComparisonRule.AGENT_POOL, pool, movedAgent);
     }
 
     @Test
