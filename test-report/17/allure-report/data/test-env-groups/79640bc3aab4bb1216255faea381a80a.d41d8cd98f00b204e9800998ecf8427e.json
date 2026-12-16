@@ -1,0 +1,1 @@
+{"id":"79640bc3aab4bb1216255faea381a80a.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldRejectDuplicatePoolName","name":"AGT-09 Негативный: пул агентов с дубликатом имени","status":"passed","testResultsByEnv":{"default":"c3a554c43862ab5833ea788a08945024"}}
