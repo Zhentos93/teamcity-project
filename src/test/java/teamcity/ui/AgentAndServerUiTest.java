@@ -1,5 +1,6 @@
 package teamcity.ui;
 
+import common.annotations.AdminSession;
 import common.extensions.TestDataCleanupExtension;
 import io.qameta.allure.*;
 import org.junit.jupiter.api.DisplayName;
@@ -9,9 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import teamcity.api.configs.Config;
 import teamcity.api.requests.steps.AgentSteps;
-import teamcity.ui.pages.LoginPage;
 import teamcity.ui.pages.ProjectsPage;
 import teamcity.ui.support.AgentUiFixture;
 
@@ -23,11 +22,13 @@ import java.util.UUID;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("teamcity-agents")
 public class AgentAndServerUiTest extends BaseUITest {
+
     private static final String DISABLE_COMMENT_PREFIX = "Disabled by UI-AGT-03 ";
 
     private final AgentSteps agentSteps = new AgentSteps();
 
     @Test
+    @AdminSession
     @Tag("P1")
     @Story("UI-AGT-01")
     @Severity(SeverityLevel.CRITICAL)
@@ -35,10 +36,8 @@ public class AgentAndServerUiTest extends BaseUITest {
     void adminCanSeeBuildAgent() {
         String agentName = AgentSteps.BUILD_AGENT_NAME;
 
-        new LoginPage()
+        new ProjectsPage()
                 .open()
-                .login(Config.adminUsername(), Config.adminPassword())
-                .getPage(ProjectsPage.class)
                 .openAgents()
                 .shouldShowAgent(agentName)
                 .openAgentDetails(agentName)
@@ -50,6 +49,7 @@ public class AgentAndServerUiTest extends BaseUITest {
     }
 
     @Test
+    @AdminSession
     @ExtendWith(TestDataCleanupExtension.class)
     @Tag("P1")
     @Story("UI-AGT-02")
@@ -58,10 +58,8 @@ public class AgentAndServerUiTest extends BaseUITest {
     void adminCanAuthorizeAgent() {
         String agentName = new AgentUiFixture().prepareUnauthorizedAgent();
 
-        new LoginPage()
+        new ProjectsPage()
                 .open()
-                .login(Config.adminUsername(), Config.adminPassword())
-                .getPage(ProjectsPage.class)
                 .openAgents()
                 .openUnauthorizedAgent(agentName)
                 .authorize()
@@ -76,6 +74,7 @@ public class AgentAndServerUiTest extends BaseUITest {
     }
 
     @Test
+    @AdminSession
     @ExtendWith(TestDataCleanupExtension.class)
     @Tag("P2")
     @Story("UI-AGT-03")
@@ -85,10 +84,8 @@ public class AgentAndServerUiTest extends BaseUITest {
         String agentName = new AgentUiFixture().prepareAuthorizedAndEnabledAgent();
         String comment = DISABLE_COMMENT_PREFIX + UUID.randomUUID();
 
-        new LoginPage()
+        new ProjectsPage()
                 .open()
-                .login(Config.adminUsername(), Config.adminPassword())
-                .getPage(ProjectsPage.class)
                 .openAgents()
                 .openAgentDetails(agentName)
                 .disableWithComment(comment)
