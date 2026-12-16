@@ -1,1 +1,1 @@
-{"id":"d9bdc2217ce39c10cb92b2ca82b10332.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldCreateAndDeleteAgentPool","name":"AGT-06 Создание и удаление пула агентов","status":"passed","testResultsByEnv":{"default":"b367e9c3363596e58ecaf597e8da49a8"}}
+{"id":"d9bdc2217ce39c10cb92b2ca82b10332.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldCreateAndDeleteAgentPool","name":"AGT-06 Создание и удаление пула агентов","status":"passed","testResultsByEnv":{"default":"d589238fac94af81533d3af9ebdd170d"}}
