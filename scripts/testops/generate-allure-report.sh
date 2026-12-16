@@ -4,7 +4,7 @@ set -e
 
 cd "$(dirname "$0")/../.."
 
-echo '{"name": "Allure Report", "historyPath": "./history.jsonl", "appendHistory": true}' > allurerc.json
+# allurerc.mjs добавляет контекст окружения из сохранённой диагностики стенда.
 mkdir -p site
 dirs=()
 for stage in api ui; do

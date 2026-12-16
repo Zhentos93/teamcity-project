@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -18,31 +19,41 @@ public class CreateUserPage extends BasePage<CreateUserPage> {
 
     @Override
     public CreateUserPage checkItIsCorrectPage() {
-        usernameField.shouldBe(Condition.visible);
-        passwordField.shouldBe(Condition.visible);
-        confirmPasswordField.shouldBe(Condition.visible);
-        createUserButton.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: создание пользователя", () -> {
+            usernameField.shouldBe(Condition.visible);
+            passwordField.shouldBe(Condition.visible);
+            confirmPasswordField.shouldBe(Condition.visible);
+            createUserButton.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public CreateUserPage enterUsername(String username) {
-        usernameField.shouldBe(Condition.visible).setValue(username);
-        return this;
+        return Allure.step("Ввести логин нового пользователя", () -> {
+            usernameField.shouldBe(Condition.visible).setValue(username);
+            return this;
+        });
     }
 
     public CreateUserPage enterPassword(String password) {
-        passwordField.shouldBe(Condition.visible).setValue(password);
-        return this;
+        return Allure.step("Ввести пароль нового пользователя", () -> {
+            passwordField.shouldBe(Condition.visible).setValue(password);
+            return this;
+        });
     }
 
     public CreateUserPage confirmPassword(String password) {
-        confirmPasswordField.shouldBe(Condition.visible).setValue(password);
-        return this;
+        return Allure.step("Подтвердить пароль нового пользователя", () -> {
+            confirmPasswordField.shouldBe(Condition.visible).setValue(password);
+            return this;
+        });
     }
 
     public UsersPage clickCreateUser() {
-        createUserButton.shouldBe(Condition.visible).click();
-        createUserButton.should(Condition.disappear);
-        return getPage(UsersPage.class);
+        return Allure.step("Создать пользователя", () -> {
+            createUserButton.shouldBe(Condition.visible).click();
+            createUserButton.should(Condition.disappear);
+            return getPage(UsersPage.class);
+        });
     }
 }

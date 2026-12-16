@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
@@ -19,21 +20,27 @@ public class RepositoryProjectConfirmationPage extends BasePage<RepositoryProjec
 
     @Override
     public RepositoryProjectConfirmationPage checkItIsCorrectPage() {
-        projectName.shouldBe(visible, REPOSITORY_IMPORT);
-        buildTypeName.shouldBe(visible);
-        return this;
+        return Allure.step("Проверить страницу: параметры импорта проекта из Git", () -> {
+            projectName.shouldBe(visible, REPOSITORY_IMPORT);
+            buildTypeName.shouldBe(visible);
+            return this;
+        });
     }
 
     public RepositoryProjectConfirmationPage confirmNamesAndBranch(String project, String buildType, String gitBranch) {
-        projectName.setValue(project);
-        buildTypeName.setValue(buildType);
-        branch.setValue(gitBranch);
-        return this;
+        return Allure.step("Указать имена проекта и конфигурации и Git-ветку", () -> {
+            projectName.setValue(project);
+            buildTypeName.setValue(buildType);
+            branch.setValue(gitBranch);
+            return this;
+        });
     }
 
     public DetectedBuildStepsPage proceed() {
-        proceedButton.shouldBe(visible)
-                .click();
-        return getPage(DetectedBuildStepsPage.class).checkItIsCorrectPage();
+        return Allure.step("Подтвердить импорт проекта из Git", () -> {
+            proceedButton.shouldBe(visible)
+                    .click();
+            return getPage(DetectedBuildStepsPage.class).checkItIsCorrectPage();
+        });
     }
 }

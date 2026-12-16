@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 import teamcity.ui.elements.BuildStepRow;
 import teamcity.ui.elements.ParametersTable;
 
@@ -22,13 +23,17 @@ public class BuildStepsPage extends BuildSettingsTabPage<BuildStepsPage> {
 
     @Override
     public BuildStepsPage checkItIsCorrectPage() {
-        addBuildStepButton.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: Build Steps", () -> {
+            addBuildStepButton.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public NewBuildStepPage addBuildStep() {
-        addBuildStepButton.click();
-        return getPage(NewBuildStepPage.class);
+        return Allure.step("Открыть форму добавления шага сборки", () -> {
+            addBuildStepButton.click();
+            return getPage(NewBuildStepPage.class);
+        });
     }
 
     // шаг по названию

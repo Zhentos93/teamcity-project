@@ -29,6 +29,8 @@ env:
   COVERAGE_MIN: "50"
   SWAGGER_COVERAGE_VERSION: "1.5.0"
   ALLURE_VERSION: "3.34.1"
+  # Один выбор браузера для Config тестов и контекста Allure.
+  BROWSER: chrome
 
 jobs:
   tests:
@@ -198,6 +200,10 @@ jobs:
       - name: Allure report
         id: allure
         continue-on-error: true
+        env:
+          ALLURE_ENVIRONMENT: CI / Docker Compose
+          # При повторе только reports берём диагностику той попытки, где выполнялись tests.
+          ALLURE_INFRA_ARTIFACTS: infra/artifacts/teamcityproject-${{ github.run_id }}-${{ needs.tests.outputs.results_attempt }}
         run: bash scripts/testops/generate-allure-report.sh
 
       # Покрытие считается только по API-этапу: UI-запросы подготовки в него не входят
