@@ -5,6 +5,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 
 public class MetricsWriter {
     private final String jdbcUrl;
@@ -13,11 +14,16 @@ public class MetricsWriter {
         this.jdbcUrl = jdbcUrl;
     }
 
-    public void write(RunMetadata run, List<AllureResult> results) throws SQLException {
+    public void write(
+            RunMetadata run, List<AllureResult> results,
+            Optional<P0Summary> p0, Double swaggerPercent) throws SQLException {
         try (Connection c = DriverManager.getConnection(jdbcUrl)) {
             c.setAutoCommit(false);
             insertRun(c, run);
             insertResults(c, run.runId(), results);
+            if (p0.isPresent()) {
+                insertCoverage(c, run.runId(), p0.get(), swaggerPercent);
+            }
             c.commit();
         }
     }
@@ -56,6 +62,20 @@ public class MetricsWriter {
                 ps.addBatch();
             }
             ps.executeBatch();
+        }
+    }
+
+    private void insertCoverage(Connection c, long runId, P0Summary p0, Double swaggerPercent) throws SQLException {
+        String sql = """
+                INSERT INTO coverage (run_id, swagger_percent, p0_covered, p0_total)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (run_id) DO NOTHING""";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, runId);
+            ps.setObject(2, swaggerPercent);
+            ps.setInt(3, p0.passedOrZero());
+            ps.setInt(4, p0.expected());
+            ps.executeUpdate();
         }
     }
 }
