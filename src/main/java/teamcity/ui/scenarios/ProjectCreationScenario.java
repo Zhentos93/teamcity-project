@@ -72,7 +72,9 @@ public final class ProjectCreationScenario {
     }
 
     public ProjectCreationScenario createProject() {
-        Allure.step("Создать проект через UI", () -> {projectSettings = manualForm.create();});
+        Allure.step("Создать проект через UI", () -> {
+            projectSettings = manualForm.create();
+        });
         return this;
     }
 
