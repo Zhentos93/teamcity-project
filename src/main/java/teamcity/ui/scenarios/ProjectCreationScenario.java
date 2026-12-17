@@ -65,197 +65,158 @@ public final class ProjectCreationScenario {
     }
 
     public ProjectCreationScenario enterManualProjectName(CreateProjectRequest request) {
-        Allure.step(
-                "Открыть ручное создание проекта и ввести имя",
-                () -> {
-                    projectRequest = request;
-                    // Формат имени из UiProjectDataGenerator даёт такой же автоматически сформированный ID.
-                    projectId = request.getName();
-                    manualForm = openClassicWizard().chooseManually().enterName(request.getName());
-                }
-        );
+        projectRequest = request;
+        // Формат имени из UiProjectDataGenerator даёт такой же автоматически сформированный ID.
+        projectId = request.getName();
+        manualForm = openClassicWizard().chooseManually().enterName(request.getName());
         return this;
     }
 
     public ProjectCreationScenario checkGeneratedProjectId() {
-        Allure.step(
-                "Проверить автоматически сформированный ID проекта",
-                () -> manualForm.checkGeneratedId(projectId)
-        );
+        manualForm.checkGeneratedId(projectId);
         return this;
     }
 
     public ProjectCreationScenario createProject() {
-        Allure.step("Создать проект через UI", () -> {
-            projectSettings = manualForm.create();
-        });
+        projectSettings = manualForm.create();
         return this;
     }
 
     public ProjectCreationScenario checkProjectBreadcrumb() {
-        Allure.step(
-                "Проверить проект в хлебных крошках",
-                () -> projectSettings.checkProjectBreadcrumb(projectId, projectRequest.getName())
-        );
+        projectSettings.checkProjectBreadcrumb(projectId, projectRequest.getName());
         return this;
     }
 
     public ProjectCreationScenario checkSavedProjectViaApi() {
-        Allure.step(
-                "Проверить сохранённые ID, имя и родителя проекта через GET",
-                () -> {
-                    ProjectResponse saved = new ProjectSteps(userSpecification).getById(projectId);
-                    softly.assertThat(saved.getId()).as(CREATED_PROJECT_ID_LABEL).isEqualTo(projectId);
-                    checkProject(saved, new ModelAssertions(softly));
-                }
-        );
+        ProjectResponse saved = new ProjectSteps(userSpecification).getById(projectId);
+
+        Allure.step("Проверить ID, имя и родителя созданного проекта", () -> {
+            softly.assertThat(saved.getId()).as(CREATED_PROJECT_ID_LABEL).isEqualTo(projectId);
+            checkProject(saved, new ModelAssertions(softly));
+        });
         return this;
     }
 
     public ProjectCreationScenario importProjectFromGit(
             CreateProjectRequest request, CreateBuildTypeRequest buildType, String gitRepositoryUrl, String gitBranch) {
-        Allure.step(
-                "Импортировать проект из Git и выбрать обнаруженный Maven-шаг",
-                () -> {
-                    projectRequest = request;
-                    buildTypeRequest = buildType;
-                    repositoryUrl = gitRepositoryUrl;
-                    branch = gitBranch;
-                    buildTypeId = openClassicWizard()
-                            .chooseFromRepositoryUrl()
-                            .connectRepository(repositoryUrl)
-                            .confirmNamesAndBranch(request.getName(), buildType.getName(), branch)
-                            .proceed()
-                            .useDiscoveredMavenStep()
-                            .getPage(BuildConfigurationSettingsPage.class)
-                            .checkName(buildType.getName())
-                            .getBuildTypeId();
-                }
-        );
+        projectRequest = request;
+        buildTypeRequest = buildType;
+        repositoryUrl = gitRepositoryUrl;
+        branch = gitBranch;
+        buildTypeId = openClassicWizard()
+                .chooseFromRepositoryUrl()
+                .connectRepository(repositoryUrl)
+                .confirmNamesAndBranch(request.getName(), buildType.getName(), branch)
+                .proceed()
+                .useDiscoveredMavenStep()
+                .getPage(BuildConfigurationSettingsPage.class)
+                .checkName(buildType.getName())
+                .getBuildTypeId();
         return this;
     }
 
     public ProjectCreationScenario prepareMavenBuild(String agentName, String artifactRules) {
-        Allure.step(
-                "Подготовить Maven-сборку и зарегистрировать очистку до Run",
-                () -> new MavenBuildPreparation(userSpecification)
-                        .prepareMavenArtifactBuild(buildTypeId, agentName, artifactRules)
-        );
+        new MavenBuildPreparation(userSpecification)
+                .prepareMavenArtifactBuild(buildTypeId, agentName, artifactRules);
         return this;
     }
 
     public ProjectCreationScenario runFirstBuild() {
-        Allure.step(
-                "Запустить первую сборку через UI и открыть её результат",
-                () -> {
-                    buildResult = new BuildConfigurationPage()
-                            .open(buildTypeId)
-                            .checkItIsCorrectPage()
-                            .checkBuildTypeNameIs(buildTypeRequest.getName())
-                            .runFirstBuildAndOpenResult(buildTypeId);
-                    buildId = buildResult.getBuildId();
-                }
-        );
+        buildResult = new BuildConfigurationPage()
+                .open(buildTypeId)
+                .checkItIsCorrectPage()
+                .checkBuildTypeNameIs(buildTypeRequest.getName())
+                .runFirstBuildAndOpenResult(buildTypeId);
+        buildId = buildResult.getBuildId();
         return this;
     }
 
     public ProjectCreationScenario checkFinishedBuildViaApi(Duration timeout) {
-        Allure.step(
-                "Дождаться конкретной сборки и проверить FINISHED/SUCCESS через GET",
-                () -> {
-                    BuildResponse completed = new BuildSteps(userSpecification).waitForFinishedState(buildId, timeout);
-                    softly.assertThat(completed.getId()).as(BUILD_ID_LABEL).isEqualTo(buildId);
-                    softly.assertThat(completed.getBuildTypeId()).as(BUILD_TYPE_ID_LABEL).isEqualTo(buildTypeId);
-                    softly.assertThat(completed.getState())
-                            .as(BUILD_STATE_LABEL)
-                            .isEqualTo(BuildState.FINISHED.getValue());
-                    softly.assertThat(completed.getStatus())
-                            .as(BUILD_STATUS_LABEL)
-                            .isEqualTo(BuildStatus.SUCCESS.getValue());
-                }
-        );
+        BuildResponse completed = new BuildSteps(userSpecification).waitForFinishedState(buildId, timeout);
+
+        Allure.step("Проверить ID сборки и конфигурации, состояние и результат сборки", () -> {
+            softly.assertThat(completed.getId()).as(BUILD_ID_LABEL).isEqualTo(buildId);
+            softly.assertThat(completed.getBuildTypeId()).as(BUILD_TYPE_ID_LABEL).isEqualTo(buildTypeId);
+            softly.assertThat(completed.getState())
+                    .as(BUILD_STATE_LABEL)
+                    .isEqualTo(BuildState.FINISHED.getValue());
+            softly.assertThat(completed.getStatus())
+                    .as(BUILD_STATUS_LABEL)
+                    .isEqualTo(BuildStatus.SUCCESS.getValue());
+        });
         return this;
     }
 
     public ProjectCreationScenario checkSuccessfulBuildInUi() {
-        Allure.step("Проверить успешный статус сборки через UI", () -> buildResult.checkSuccessfulStatus());
+        buildResult.checkSuccessfulStatus();
         return this;
     }
 
     public ProjectCreationScenario checkBuildLogContains(String expectedOutput) {
-        Allure.step(
-                "Проверить результат Maven в логе сборки",
-                () -> buildResult.openBuildLog()
-                        .getPage(BuildLogPage.class)
-                        .expandAllMessages()
-                        .scrollToEnd()
-                        .awaitOutputContaining(expectedOutput, PAGE_READY)
-        );
+        buildResult.openBuildLog()
+                .getPage(BuildLogPage.class)
+                .expandAllMessages()
+                .scrollToEnd()
+                .awaitOutputContaining(expectedOutput, PAGE_READY);
         return this;
     }
 
     public ProjectCreationScenario checkPassedTests(String suite, List<String> methods) {
-        Allure.step(
-                "Проверить успешные JUnit-тесты через UI",
-                () -> buildResult.openTests().checkPassedTests(suite, methods)
-        );
+        buildResult.openTests().checkPassedTests(suite, methods);
         return this;
     }
 
     public ProjectCreationScenario downloadAndCheckArtifact(
             String artifactName, String entryName, String expectedContent, Path downloads) throws IOException {
-        Allure.step(
-                "Скачать артефакт из UI и проверить содержимое JAR",
-                () -> {
-                    Path artifact = buildResult.openArtifacts().downloadArtifact(artifactName, downloads);
-                    JarAssertions.assertContainsTextEntry(artifact, entryName, expectedContent);
-                });
+        Path artifact = buildResult.openArtifacts().downloadArtifact(artifactName, downloads);
+
+        Allure.step("Проверить содержимое скачанного JAR", () -> {
+            JarAssertions.assertContainsTextEntry(artifact, entryName, expectedContent);
+        });
         return this;
     }
 
     public ProjectCreationScenario checkImportedProjectViaApi() {
-        Allure.step(
-                "Проверить импортированные проект, конфигурацию и VCS-привязку через GET",
-                () -> {
-                    BuildTypeResponse configuration = new BuildTypeSteps(userSpecification)
-                            .getBuildConfigurationByBuildTypeId(buildTypeId);
-                    assertThat(configuration.getProjectId()).as(CONFIGURATION_PROJECT_ID_LABEL).isNotBlank();
-                    ProjectResponse saved = new ProjectSteps(userSpecification).getById(configuration.getProjectId());
+        BuildTypeResponse configuration = new BuildTypeSteps(userSpecification)
+                .getBuildConfigurationByBuildTypeId(buildTypeId);
+        assertThat(configuration.getProjectId()).as(CONFIGURATION_PROJECT_ID_LABEL).isNotBlank();
+        ProjectResponse saved = new ProjectSteps(userSpecification).getById(configuration.getProjectId());
 
-                    VcsRootSteps vcsRoots = new VcsRootSteps(userSpecification);
-                    List<VcsRootEntry> entries = vcsRoots.getBuildTypeVcsRoots(buildTypeId).getEntries();
-                    assertThat(entries).as(VCS_ATTACHMENT_LABEL).hasSize(1);
-                    String rootId = entries.getFirst().vcsRootId();
-                    assertThat(rootId).as(ATTACHED_VCS_ROOT_ID_LABEL).isNotBlank();
-                    VcsRootResponse root = vcsRoots.getById(rootId);
-                    assertThat(root.getProject()).as(VCS_ROOT_PROJECT_LABEL, rootId).isNotNull();
-                    assertThat(root.getProperties()).as(VCS_ROOT_PROPERTIES_LABEL, rootId).isNotNull();
+        VcsRootSteps vcsRoots = new VcsRootSteps(userSpecification);
+        List<VcsRootEntry> entries = vcsRoots.getBuildTypeVcsRoots(buildTypeId).getEntries();
+        assertThat(entries).as(VCS_ATTACHMENT_LABEL).hasSize(1);
+        String rootId = entries.getFirst().vcsRootId();
+        assertThat(rootId).as(ATTACHED_VCS_ROOT_ID_LABEL).isNotBlank();
+        VcsRootResponse root = vcsRoots.getById(rootId);
 
-                    SoftAssertions.assertSoftly(checks -> {
-                        ModelAssertions comparison = new ModelAssertions(checks);
-                        checks.assertThat(configuration.getId())
-                                .as(IMPORTED_CONFIGURATION_ID_LABEL)
-                                .isEqualTo(buildTypeId);
-                        comparison.assertThatModels(
-                                ModelComparisonRule.BUILD_TYPE_CREATED,
-                                buildTypeRequest,
-                                configuration);
-                        checkProject(saved, comparison);
-                        comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_PROJECT, saved, configuration);
+        Allure.step("Проверить данные импортированного проекта, конфигурации и VCS Root", () -> {
+            assertThat(root.getProject()).as(VCS_ROOT_PROJECT_LABEL, rootId).isNotNull();
+            assertThat(root.getProperties()).as(VCS_ROOT_PROPERTIES_LABEL, rootId).isNotNull();
 
-                        checks.assertThat(root.getId()).as(RETURNED_VCS_ROOT_ID_LABEL).isEqualTo(rootId);
-                        checks.assertThat(root.getProject().getId())
-                                .as(VCS_ROOT_PROJECT_ID_LABEL)
-                                .isEqualTo(saved.getId());
-                        checks.assertThat(root.getProperties().getProperty())
-                                .as(VCS_ROOT_URL_AND_BRANCH_LABEL, rootId)
-                                .contains(
-                                        new Property(GitVcsPropertyName.URL.getValue(), repositoryUrl),
-                                        new Property(GitVcsPropertyName.BRANCH.getValue(), branch)
-                                );
-                    });
-                }
-        );
+            SoftAssertions.assertSoftly(checks -> {
+                ModelAssertions comparison = new ModelAssertions(checks);
+                checks.assertThat(configuration.getId())
+                        .as(IMPORTED_CONFIGURATION_ID_LABEL)
+                        .isEqualTo(buildTypeId);
+                comparison.assertThatModels(
+                        ModelComparisonRule.BUILD_TYPE_CREATED,
+                        buildTypeRequest,
+                        configuration);
+                checkProject(saved, comparison);
+                comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_PROJECT, saved, configuration);
+
+                checks.assertThat(root.getId()).as(RETURNED_VCS_ROOT_ID_LABEL).isEqualTo(rootId);
+                checks.assertThat(root.getProject().getId())
+                        .as(VCS_ROOT_PROJECT_ID_LABEL)
+                        .isEqualTo(saved.getId());
+                checks.assertThat(root.getProperties().getProperty())
+                        .as(VCS_ROOT_URL_AND_BRANCH_LABEL, rootId)
+                        .contains(
+                                new Property(GitVcsPropertyName.URL.getValue(), repositoryUrl),
+                                new Property(GitVcsPropertyName.BRANCH.getValue(), branch)
+                        );
+            });
+        });
         return this;
     }
 
