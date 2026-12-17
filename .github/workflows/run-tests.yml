@@ -225,30 +225,6 @@ jobs:
             cp target/testops/p0-summary.json site/p0-summary.json
           fi
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-
-      # Метрики прогона в базу (Neon) для Grafana. Сбой записи не должен ронять отчёты
-      - name: Push metrics to DB
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        env:
-          METRICS_DB_URL: ${{ secrets.METRICS_DB_URL }}
-          SWAGGER_COVERAGE_PERCENT: ${{ steps.coverage.outputs.percent }}
-          ALLURE_REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/test-report/${{ github.run_number }}/allure-report/
-        run: |
-          mkdir -p target/metrics-allure
-          for stage in api ui; do
-            if [ -d "target/testops/$stage/allure-results" ]; then
-              cp target/testops/$stage/allure-results/*-result.json target/metrics-allure/ 2>/dev/null || true
-            fi
-          done
-          mvn -q compile exec:java -Dexec.args="target/metrics-allure target/testops/p0-summary.json"
-
       - name: Create index page
         run: |
           mkdir -p site
@@ -317,6 +293,52 @@ jobs:
           ALLURE_RESULT: ${{ steps.allure.outcome }}
           COVERAGE_RESULT: ${{ steps.coverage.outcome }}
         run: bash scripts/testops/check-reports-and-history.sh
+
+  # Метрики прогона в базу (Neon) для Grafana. Отдельный job: сбой записи не влияет на отчёты
+  metrics:
+    name: Push metrics to DB
+    needs: [ tests, reports ]
+    if: ${{ !cancelled() && needs.tests.outputs.artifact_id != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    env:
+      METRICS_DB_URL: ${{ secrets.METRICS_DB_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download results
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.tests.outputs.artifact_id }}
+          path: .
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Без секрета (например, PR из форка) запись пропускается
+      - name: Push metrics to DB
+        if: ${{ env.METRICS_DB_URL != '' }}
+        timeout-minutes: 5
+        env:
+          SWAGGER_COVERAGE_PERCENT: ${{ needs.reports.outputs.coverage_percent }}
+          ALLURE_REPORT_URL: ${{ needs.reports.outputs.base_url }}/allure-report/
+          # Попытка, в которой реально выполнялись тесты (повтор только reports не создаёт новый прогон)
+          TESTS_RUN_ATTEMPT: ${{ needs.tests.outputs.results_attempt }}
+        run: |
+          mkdir -p target/metrics-allure
+          for stage in api ui; do
+            if [ -d "target/testops/$stage/allure-results" ]; then
+              cp target/testops/$stage/allure-results/*-result.json target/metrics-allure/ 2>/dev/null || true
+            fi
+          done
+          mvn -q compile exec:java -Dexec.args="target/metrics-allure target/testops/p0-summary.json"
 
   notify:
     name: Notify

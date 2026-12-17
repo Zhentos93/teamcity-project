@@ -560,7 +560,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT tr.case_id       AS \"Case\",\r\n       tr.full_name     AS \"Test\",\r\n       COUNT(*)         AS \"Failures\",\r\n       MAX(r.allure_url) AS \"Allure\"\r\nFROM test_results tr\r\nJOIN runs r ON r.run_id = tr.run_id\r\nWHERE tr.status IN ('failed', 'broken')\r\n  AND tr.run_id IN (SELECT run_id FROM runs ORDER BY run_id DESC LIMIT 10)\r\nGROUP BY tr.case_id, tr.full_name\r\nORDER BY \"Failures\" DESC\r\nLIMIT 10",
+          "rawSql": "SELECT tr.case_id       AS \"Case\",\r\n       tr.full_name     AS \"Test\",\r\n       COUNT(*)         AS \"Failures\",\r\n       (ARRAY_AGG(r.allure_url ORDER BY r.started_at DESC))[1] AS \"Allure\"\r\nFROM test_results tr\r\nJOIN runs r ON r.run_id = tr.run_id\r\nWHERE tr.status IN ('failed', 'broken')\r\n  AND tr.run_id IN (SELECT run_id FROM runs ORDER BY started_at DESC LIMIT 10)\r\nGROUP BY tr.case_id, tr.full_name\r\nORDER BY \"Failures\" DESC\r\nLIMIT 10",
           "refId": "A",
           "sql": {
             "columns": [

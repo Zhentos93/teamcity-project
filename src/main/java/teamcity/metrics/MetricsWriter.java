@@ -1,9 +1,6 @@
 package teamcity.metrics;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,8 +18,9 @@ public class MetricsWriter {
             c.setAutoCommit(false);
             insertRun(c, run);
             insertResults(c, run.runId(), results);
-            if (p0.isPresent()) {
-                insertCoverage(c, run.runId(), p0.get(), swaggerPercent);
+            // Показатели независимы: Swagger сохраняется и без P0, и наоборот
+            if (p0.isPresent() || swaggerPercent != null) {
+                insertCoverage(c, run.runId(), p0, swaggerPercent);
             }
             c.commit();
         }
@@ -65,16 +63,25 @@ public class MetricsWriter {
         }
     }
 
-    private void insertCoverage(Connection c, long runId, P0Summary p0, Double swaggerPercent) throws SQLException {
+    private void insertCoverage(
+            Connection c, long runId, Optional<P0Summary> p0, Double swaggerPercent) throws SQLException {
         String sql = """
                 INSERT INTO coverage (run_id, swagger_percent, p0_covered, p0_total)
                 VALUES (?, ?, ?, ?)
                 ON CONFLICT (run_id) DO NOTHING""";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, runId);
-            ps.setObject(2, swaggerPercent);
-            ps.setInt(3, p0.passedOrZero());
-            ps.setInt(4, p0.expected());
+            ps.setObject(2, swaggerPercent, Types.NUMERIC);
+            ps.setObject(3,
+                    p0.map(P0Summary::passedOrZero)
+                            .orElse(null),
+                    Types.INTEGER
+            );
+            ps.setObject(4,
+                    p0.map(P0Summary::expected)
+                            .orElse(null),
+                    Types.INTEGER
+            );
             ps.executeUpdate();
         }
     }
