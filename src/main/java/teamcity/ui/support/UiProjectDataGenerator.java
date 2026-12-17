@@ -6,6 +6,8 @@ import teamcity.api.models.CreateProjectRequest;
 import java.util.Locale;
 
 public final class UiProjectDataGenerator {
+    private static final String PROJECT_NAME_PREFIX = "Uiprj";
+
     private UiProjectDataGenerator() {
     }
 
@@ -15,7 +17,9 @@ public final class UiProjectDataGenerator {
      */
     public static CreateProjectRequest generate() {
         CreateProjectRequest project = RandomModelGenerator.generate(CreateProjectRequest.class);
-        project.setName("Uiprj" + project.getName().replace(" ", "").toLowerCase(Locale.ROOT));
+        project.setName(PROJECT_NAME_PREFIX + project.getName()
+                .replace(" ", "")
+                .toLowerCase(Locale.ROOT));
         return project;
     }
 }
