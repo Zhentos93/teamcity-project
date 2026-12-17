@@ -1,1 +1,1 @@
-{"id":"ea73ba68ecb36be3d04c1a4a757961d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.BuildsAndQueueApiTest.shouldFinishBuildSuccessfully","name":"BLD-02 Сборка успешно завершается","status":"passed","testResultsByEnv":{"default":"419499c603da535baa642b38c935e980"}}
+{"id":"ea73ba68ecb36be3d04c1a4a757961d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.BuildsAndQueueApiTest.shouldFinishBuildSuccessfully","name":"BLD-02 Сборка успешно завершается","status":"passed","testResultsByEnv":{"default":"382ddb5a8b0b2259b6948b131b64f604"}}

@@ -1,1 +1,1 @@
-{"id":"26f785583083bcc121cb5d31f46907f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldReturnServerInfo","name":"AGT-11 Информация о сервере","status":"passed","testResultsByEnv":{"default":"c2990e1cc5dc1bc9f6e346b5b3afec9b"}}
+{"id":"26f785583083bcc121cb5d31f46907f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldReturnServerInfo","name":"AGT-11 Информация о сервере","status":"passed","testResultsByEnv":{"default":"3091f067ced7bcbb02e40b67751dace2"}}

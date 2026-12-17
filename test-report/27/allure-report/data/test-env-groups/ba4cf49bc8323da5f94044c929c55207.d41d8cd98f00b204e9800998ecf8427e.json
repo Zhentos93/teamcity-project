@@ -1,1 +1,1 @@
-{"id":"ba4cf49bc8323da5f94044c929c55207.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldAttachAndDetachProject","name":"AGT-08 Привязка проекта к пулу и отвязка","status":"passed","testResultsByEnv":{"default":"91e45011f4a5005576efbceac86890d5"}}
+{"id":"ba4cf49bc8323da5f94044c929c55207.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.AgentAndServerApiTest.shouldAttachAndDetachProject","name":"AGT-08 Привязка проекта к пулу и отвязка","status":"passed","testResultsByEnv":{"default":"acebe51da9bd27b7eec9c4f2dd507956"}}
