@@ -88,7 +88,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\r\n  to_timestamp(r.run_id) AS time,\r\n  round(100.0 * count(*) FILTER (WHERE t.status = 'passed') / count(*), 1) AS \"Pass rate, %\"\r\nFROM runs r\r\nJOIN test_results t ON t.run_id = r.run_id\r\nGROUP BY r.run_id\r\nORDER BY 1",
+          "rawSql": "SELECT\r\n  r.started_at AS time,\r\n  round(100.0 * count(*) FILTER (WHERE t.status = 'passed') / count(*), 1) AS \"Pass rate, %\"\r\nFROM runs r\r\nJOIN test_results t ON t.run_id = r.run_id\r\nGROUP BY r.run_id\r\nORDER BY 1",
           "refId": "A",
           "sql": {
             "columns": [

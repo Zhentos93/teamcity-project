@@ -1,83 +1,131 @@
-# TeamCity REST API specification
+# API coverage
 
-## Источники и назначение
+В проекте два отчёта о покрытии API:
 
-| Файл                                                                                             | Назначение                                                                                         |
-|--------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| [`test-plan-endpoints.csv`](test-plan-endpoints.csv)                                             | Связь API-кейсов, приоритетов и операций тест-плана; источник обязательного P0-поднабора           |
-| [`teamcity-test-plan.swagger.json`](teamcity-test-plan.swagger.json)                             | Swagger для отчёта API Coverage по тест-плану: 47 путей и 62 уникальные операции всех приоритетов  |
-| [`client-path/teamcity-client-path.swagger.json`](client-path/teamcity-client-path.swagger.json) | Отдельный клиентский путь для исследования и Postman; не источник знаменателя отчёта по тест-плану |
-| [`swagger.json`](swagger.json)                                                                   | Полный исходный Swagger для изучения контрактов                                                    |
+1. **Отчёт по тест-плану** (`ApiCoverageReport`): сколько кейсов тест-плана автоматизировано, по приоритетам P0/P1/P2.
+2. **Swagger Coverage** (внешний инструмент): какой процент условий Swagger тест-плана покрыли запросы тестов.
 
-В CSV 94 строки данных и 85 уникальных API-кейсов: 17 P0, 40 P1 и 28 P2. P0-кейсы используют 14 уникальных операций
-`HTTP-метод + шаблон пути`; одна операция может использоваться кейсами разных приоритетов. Для планируемого Quality Gate
-выбирается P0-поднабор, без добавления P1/P2 в знаменатель. CSV и Swagger согласованы по всем 62 операциям.
+Оба отчёта строятся из одних и тех же записанных запросов.
 
-В колонке `testClass` CSV пока используются исторические имена групп (`ProjectAndVcsRootTest` и другие). В рабочей копии
-исполняемые API-классы уже имеют суффикс `ApiTest`. Генератор ищет `@Story` во всём API-каталоге, поэтому переименование
-файлов не меняет механизм определения наличия кейса; имена групп не являются путями к Java-файлам.
+## 1. Файлы
 
-## Что уже реализовано
+| Файл | Назначение |
+|---|---|
+| [`test-plan-endpoints.csv`](test-plan-endpoints.csv) | кейсы тест-плана: id, приоритет, HTTP-метод и путь. Знаменатель отчёта по тест-плану |
+| [`teamcity-test-plan.swagger.json`](teamcity-test-plan.swagger.json) | урезанный Swagger: только операции тест-плана (47 путей, 62 операции) |
+| [`swagger.json`](swagger.json) | полный Swagger TeamCity для изучения контрактов |
+| [`client-path/teamcity-client-path.swagger.json`](client-path/teamcity-client-path.swagger.json) | клиентский путь для исследования и Postman, в отчётах не участвует |
+| [`../swagger-coverage-config.json`](../swagger-coverage-config.json) | настройки внешнего Swagger Coverage |
 
-В [`pom.xml`](../pom.xml) подключён `swagger-coverage-rest-assured:1.5.0`, а в
-[`RequestSpecs`](../src/main/java/teamcity/api/specs/RequestSpecs.java) — `SwaggerCoverageRestAssured`. Фильтр
-записывает обращения в `swagger-coverage-output/`.
+В CSV 85 уникальных API-кейсов: 17 P0, 40 P1, 28 P2. P0-кейсы используют 14 операций.
 
-[`ApiCoverageListener`](../src/test/java/teamcity/coverage/ApiCoverageListener.java) зарегистрирован через
-`src/test/resources/META-INF/services/org.junit.platform.launcher.TestExecutionListener`. Он проверяет наличие
-API-тестов в JUnit-плане, очищает raw output перед API-прогоном и после выполнения API-тестов вызывает
-[`ApiCoverageReport`](../src/test/java/teamcity/coverage/ApiCoverageReport.java).
+## 2. Как записываются запросы
 
-Запуск из корня проекта только P0 API:
+1. В [`pom.xml`](../pom.xml) подключена библиотека `swagger-coverage-rest-assured:1.5.0`.
+2. В [`RequestSpecs`](../src/main/java/teamcity/api/specs/RequestSpecs.java) в `defaultBuilder()` добавлен фильтр `SwaggerCoverageRestAssured`.
+3. Каждый API-запрос тестов (метод, путь, код ответа) записывается JSON-файлом в `swagger-coverage-output/` (папка в `.gitignore`).
 
-```bash
-mvn '-Dtest=teamcity.api.*ApiTest' -Dgroups=P0 test
+Записанные пути идут без `/app/rest`, поэтому в Swagger тест-плана указан `basePath: /app/rest`, а пути относительные.
+
+## 3. Отчёт по тест-плану
+
+### Как работает
+
+После прогона API-тестов [`ApiCoverageListener`](../src/test/java/teamcity/coverage/ApiCoverageListener.java)
+(JUnit-listener, подключён в `src/test/resources/META-INF/services/org.junit.platform.launcher.TestExecutionListener`):
+
+1. в начале прогона очищает `swagger-coverage-output/`, чтобы старые запросы не попали в отчёт;
+2. после прогона вызывает генератор, который:
+    - `TestPlanReader` — читает кейсы из `test-plan-endpoints.csv`;
+    - `TestCaseIdReader` — ищет id кейсов в `@Story` тестов `src/test/java/teamcity/api` (`USR-02a` считается как `USR-02`);
+    - `CoverageOutputReader` — читает вызванные операции из `swagger-coverage-output/`;
+    - `SwaggerReader` — берёт описания операций из `teamcity-test-plan.swagger.json`;
+    - [`ApiCoverageReport`](../src/test/java/teamcity/coverage/ApiCoverageReport.java) — пишет HTML.
+
+### Запуск
+
+Нужен запущенный TeamCity и заполненный `config.properties`. Из корня проекта:
+
+```
+mvn test "-Dtest=teamcity.api.**"
 ```
 
-Входы генератора: CSV, Swagger тест-плана, `@Story` из `src/test/java/teamcity/api` и raw JSON текущего API-прогона.
-Результат — **`target/api-coverage-report.html`** со встроенными стилями. Он генерируется listener после API-тестов,
-включая тестовые падения, если завершился JUnit-план и генерация не прервалась ошибкой.
+Только P0:
 
-`swagger-coverage-config.json` содержит настройки внешнего инструмента Swagger Coverage; собственный
-`ApiCoverageReport` этот файл не читает. В частности, его настройки статусов не являются условиями собственного отчёта
-или CI Gates.
+```
+mvn "-Dtest=teamcity.api.*ApiTest" -Dgroups=P0 test
+```
 
-## Ограничения текущего отчёта
+Обычный `mvn test` запускает и UI-тесты: они тоже делают API-запросы для подготовки данных. Для отчёта запускай только API-тесты.
 
-- Кейс считается автоматизированным по наличию `@Story` в исходнике, независимо от выбора, выполнения и результата
-  теста. Суффиксы `USR-02a` / `USR-02b` / `USR-02c` объединяются в ID `USR-02`.
-- Операция считается вызванной по наличию в raw JSON; формат агрегирует операции и коды ответов, без привязки к
-  отдельному тесту. Вызов не подтверждает корректность ответа или прохождение сценария.
-- Зелёная итоговая карточка P0 текущего HTML определяется наличием всех P0 ID в исходниках. Она не доказывает 100%
-  вызванных P0-операций и не заменяет проверку успешного выполнения P0 по JUnit/Surefire.
-- Машинной сводки `target/api-coverage-summary.json` пока нет. Её доработка и отдельная проверка в CI запланированы:
-  отсутствие данных или значение ниже 100% должны блокировать мерж.
-- При `IOException` генерации listener выводит ошибку в stderr, не проваливая запуск этим обработчиком. Старый
-  `target/api-coverage-report.html` listener не удаляет; наличие файла без проверки актуальности не подтверждает успех.
-- Общий фильтр используется и для API-подготовки UI. UI-only прогон может добавить raw JSON, но без выполненных
-  API-тестов listener HTML не генерирует. До UI нужно сохранить API-снимок и не включать UI-запросы в Coverage API.
+### Результат
 
-Перед запуском CI рабочие результаты должны быть свежими. Между API и UI сохраняются отдельные снимки Surefire, Allure и
-Coverage; детали ответственности и порядка — в [плане TestOps](../docs/testops-plan.md#изоляция-api-и-ui-в-ci).
-Сохранение HTML и raw JSON как артефактов CI и публикация HTML по ссылке на конкретный прогон входят в этот план;
-текущий workflow Repository checks их не выполняет.
+В конце в консоли будет ссылка `file:///.../target/api-coverage-report.html`. Открой её в браузере.
 
-## Полный исходный Swagger
+- **P0** — обязательный quality gate: зелёный, если все P0-кейсы автоматизированы, иначе красный.
+- **P1 / P2** — нейтрально: «в работе» / «по возможности».
+- Разделы по тестовым классам: процент по операциям, процент по кейсам, таблица запросов с описанием.
+- **Бэклог** — кейсы, которые ещё не автоматизированы.
 
-`swagger.json` — валидный Swagger 2.0-файл для TeamCity REST API.
+### Как добавить кейс
 
-- название API: `TeamCity REST API`;
-- версия в спецификации: `2026.1 (current)`;
-- количество путей: 268;
-- количество моделей: 239.
+1. Кейс должен быть в `test-plan-endpoints.csv`.
+2. В тесте указать id в `@Story("USR-01")` и в начале `@DisplayName`.
+3. Новую операцию добавить в `teamcity-test-plan.swagger.json`.
+4. Запустить API-тесты и проверить, что кейс ушёл из бэклога.
 
-Проверка синтаксиса и основных метаданных:
+### Ограничения
+
+- Кейс считается автоматизированным по наличию `@Story` в коде, независимо от того, прошёл ли тест.
+  Успешное выполнение P0 проверяет отдельный P0 quality gate в CI.
+- Операция считается вызванной, если она есть в записанных запросах, без привязки к конкретному тесту.
+- Если генерация упала с ошибкой, listener пишет её в консоль и не роняет прогон; старый HTML не удаляется.
+- Колонка `testClass` в CSV содержит исторические имена групп (`ProjectAndVcsRootTest` и др.), а классы уже называются `*ApiTest`.
+  На результат это не влияет: `@Story` ищется во всём каталоге `teamcity/api`.
+
+## 4. Swagger Coverage
+
+### Как работает
+
+Внешний инструмент `swagger-coverage-commandline` 1.5.0 сравнивает записанные запросы из `swagger-coverage-output/`
+с `teamcity-test-plan.swagger.json` и считает процент покрытых **условий** (коды ответов, параметры).
+Поэтому этот процент ниже, чем доля вызванных операций в отчёте по тест-плану.
+
+### Запуск локально
+
+1. Скачай [swagger-coverage-commandline 1.5.0](https://github.com/viclovsky/swagger-coverage/releases/download/1.5.0/swagger-coverage-1.5.0.zip)
+   и распакуй, например в `C:\tools\swagger-coverage-commandline-1.5.0`.
+2. Запусти API-тесты: `mvn test "-Dtest=teamcity.api.**"`.
+3. Из корня проекта:
+
+```
+C:\tools\swagger-coverage-commandline-1.5.0\bin\swagger-coverage-commandline.bat -s swagger/teamcity-test-plan.swagger.json -i swagger-coverage-output
+```
+
+В `-s` путь пишется через `/`.
+
+### Результат
+
+`swagger-coverage-report.html` в корне проекта (в `.gitignore`).
+
+### В CI
+
+Workflow `Run tests` ([`.github/workflows/run-tests.yml`](../.github/workflows/run-tests.yml)):
+
+1. job **Stand, API and UI tests** сохраняет записанные запросы API и HTML отчёта по тест-плану в артефакт `testops-results`
+   (API и UI хранятся отдельными снимками, см. [план TestOps](../docs/testops-plan.md#изоляция-api-и-ui-в-ci));
+2. job **Reports and coverage check** считает Swagger Coverage и публикует отчёт на GitHub Pages вместе с Allure;
+3. если процент ниже `COVERAGE_MIN` (50%), выводится предупреждение;
+4. процент передаётся в дашборд метрик как `SWAGGER_COVERAGE_PERCENT`, см. [`monitoring/README.md`](../monitoring/README.md).
+
+## 5. Справка: полный Swagger
+
+`swagger.json` — Swagger 2.0 для TeamCity REST API: версия `2026.1 (current)`, 268 путей, 239 моделей.
 
 ```bash
 jq empty swagger/swagger.json
 jq '{swagger, title: .info.title, version: .info.version, pathCount: (.paths | length)}' swagger/swagger.json
 ```
 
-Локальный стенд использует TeamCity 2026.2.2; полный Swagger и Swagger тест-плана пока помечены 2026.1. Для
-обязательного CI необходимо подтвердить совместимость используемых P0-операций с 2026.2.2 либо обновить контракт по
-тестовому серверу. Само наличие спецификации не подтверждает её соответствие версии стенда.
+Локальный стенд — TeamCity 2026.2.2, спецификации помечены 2026.1. Совместимость P0-операций со стендом
+подтверждает зелёный P0 quality gate в CI.
