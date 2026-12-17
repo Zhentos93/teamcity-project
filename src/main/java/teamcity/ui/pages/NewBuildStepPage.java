@@ -28,10 +28,11 @@ public class NewBuildStepPage extends BasePage<NewBuildStepPage> {
         });
     }
 
+    // форма шага под нагрузкой в CI открывается дольше таймаута по умолчанию, поэтому ждём её явно
     public CommandLineStepPage chooseCommandLine() {
         return Allure.step("Выбрать тип шага Command Line", () -> {
             runnerNames.findBy(Condition.exactText(COMMAND_LINE)).click();
-            return getPage(CommandLineStepPage.class);
+            return getPage(CommandLineStepPage.class).checkItIsCorrectPage();
         });
     }
 }
