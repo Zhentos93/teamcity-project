@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.ElementsCollection;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Selenide.$$;
 
@@ -21,13 +22,17 @@ public class NewBuildStepPage extends BasePage<NewBuildStepPage> {
 
     @Override
     public NewBuildStepPage checkItIsCorrectPage() {
-        runnerNames.first().shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: выбор типа шага сборки", () -> {
+            runnerNames.first().shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     // форма шага под нагрузкой в CI открывается дольше таймаута по умолчанию, поэтому ждём её явно
     public CommandLineStepPage chooseCommandLine() {
-        runnerNames.findBy(Condition.exactText(COMMAND_LINE)).click();
-        return getPage(CommandLineStepPage.class).checkItIsCorrectPage();
+        return Allure.step("Выбрать тип шага Command Line", () -> {
+            runnerNames.findBy(Condition.exactText(COMMAND_LINE)).click();
+            return getPage(CommandLineStepPage.class).checkItIsCorrectPage();
+        });
     }
 }

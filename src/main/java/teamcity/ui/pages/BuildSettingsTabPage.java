@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.Selenide;
+import io.qameta.allure.Allure;
 
 /**
  * Вкладка настроек билд-конфигурации (Build Steps, Triggers и т.д.).
@@ -11,7 +12,9 @@ public abstract class BuildSettingsTabPage<T extends BuildSettingsTabPage<T>> ex
 
     @SuppressWarnings("unchecked")
     public T open(String buildTypeId) {
-        Selenide.open(url() + "?id=buildType:" + buildTypeId);
-        return (T) this;
+        return Allure.step("Открыть вкладку настроек конфигурации сборки", () -> {
+            Selenide.open(url() + "?id=buildType:" + buildTypeId);
+            return (T) this;
+        });
     }
 }

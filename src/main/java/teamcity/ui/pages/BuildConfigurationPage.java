@@ -4,6 +4,7 @@ import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import com.codeborne.selenide.WebDriverRunner;
+import io.qameta.allure.Allure;
 import org.openqa.selenium.StaleElementReferenceException;
 import teamcity.ui.support.BuildStatus;
 
@@ -40,77 +41,101 @@ public class BuildConfigurationPage extends BasePage<BuildConfigurationPage> {
     }
 
     public BuildConfigurationPage open(String buildTypeId) {
-        return Selenide.open(url() + buildTypeId, BuildConfigurationPage.class);
+        return Allure.step("Открыть конфигурацию сборки", () -> {
+            return Selenide.open(url() + buildTypeId, BuildConfigurationPage.class);
+        });
     }
 
     @Override
     public BuildConfigurationPage checkItIsCorrectPage() {
-        pageTitle.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: конфигурация сборки", () -> {
+            pageTitle.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public BuildConfigurationPage checkBuildTypeNameIs(String name) {
-        pageTitle.shouldHave(Condition.text(name));
-        return this;
+        return Allure.step("Проверить название конфигурации сборки", () -> {
+            pageTitle.shouldHave(Condition.text(name));
+            return this;
+        });
     }
 
     public BuildConfigurationPage checkRunButtonIsNotShown() {
-        runBuildButton.shouldNotBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить отсутствие кнопки Run", () -> {
+            runBuildButton.shouldNotBe(Condition.visible);
+            return this;
+        });
     }
 
     public BuildConfigurationPage checkEditSettingsIsNotShown() {
-        editSettingsLink.shouldNotBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить отсутствие кнопки Edit", () -> {
+            editSettingsLink.shouldNotBe(Condition.visible);
+            return this;
+        });
     }
 
     public BuildConfigurationPage runBuild() {
-        runBuildButton.click();
-        return this;
+        return Allure.step("Запустить сборку", () -> {
+            runBuildButton.click();
+            return this;
+        });
     }
 
     public BuildResultsPage runFirstBuildAndOpenResult(String buildTypeId) {
-        runBuild();
-        String resultPath = PATH + buildTypeId + "/";
-        Selenide.Wait()
-                .withTimeout(FIRST_BUILD_APPEAR)
-                .ignoring(StaleElementReferenceException.class)
-                .withMessage("New build did not appear in UI for " + buildTypeId)
-                .until(driver -> driver.getCurrentUrl().contains(resultPath)
-                        || !$$("a[href*='" + resultPath + "']").filter(Condition.visible).isEmpty());
-        if (!Objects.requireNonNull(WebDriverRunner.url()).contains(resultPath)) {
-            $$("a[href*='" + resultPath + "']").findBy(Condition.visible).click();
-        }
-        return getPage(BuildResultsPage.class).checkItIsCorrectPage();
+        return Allure.step("Запустить первую сборку и открыть её результаты", () -> {
+            runBuild();
+            String resultPath = PATH + buildTypeId + "/";
+            Selenide.Wait()
+                    .withTimeout(FIRST_BUILD_APPEAR)
+                    .ignoring(StaleElementReferenceException.class)
+                    .withMessage("New build did not appear in UI for " + buildTypeId)
+                    .until(driver -> driver.getCurrentUrl().contains(resultPath)
+                            || !$$("a[href*='" + resultPath + "']").filter(Condition.visible).isEmpty());
+            if (!Objects.requireNonNull(WebDriverRunner.url()).contains(resultPath)) {
+                $$("a[href*='" + resultPath + "']").findBy(Condition.visible).click();
+            }
+            return getPage(BuildResultsPage.class).checkItIsCorrectPage();
+        });
     }
 
     public BuildConfigurationPage awaitStatus(BuildStatus status, Duration timeout) {
-        buildStatus.shouldHave(Condition.text(status.getLabel()), timeout);
-        return this;
+        return Allure.step("Дождаться ожидаемого статуса сборки в списке", () -> {
+            buildStatus.shouldHave(Condition.text(status.getLabel()), timeout);
+            return this;
+        });
     }
 
     public BuildConfigurationPage awaitFailureReason(Duration timeout) {
-        failureReason.shouldHave(Condition.matchText("(?i).*exit code 1.*"), timeout);
-        return this;
+        return Allure.step("Дождаться причины падения сборки", () -> {
+            failureReason.shouldHave(Condition.matchText("(?i).*exit code 1.*"), timeout);
+            return this;
+        });
     }
 
     public BuildResultsPage openBuild() {
-        buildStatusLink.shouldBe(Condition.visible).click();
-        return getPage(BuildResultsPage.class);
+        return Allure.step("Открыть результаты сборки из списка", () -> {
+            buildStatusLink.shouldBe(Condition.visible).click();
+            return getPage(BuildResultsPage.class);
+        });
     }
 
     public BuildConfigurationPage pause() {
-        actionsButton.click();
-        $$("[data-test='ring-list-item-label']").findBy(Condition.exactText("Pause...")).click();
-        pauseDialogSubmit.shouldBe(Condition.visible).click();
-        return this;
+        return Allure.step("Приостановить конфигурацию сборки", () -> {
+            actionsButton.click();
+            $$("[data-test='ring-list-item-label']").findBy(Condition.exactText("Pause...")).click();
+            pauseDialogSubmit.shouldBe(Condition.visible).click();
+            return this;
+        });
     }
 
     // метка «Paused» в блоке статуса конфигурации
     public BuildConfigurationPage shouldBePaused() {
-        pausedBadge.shouldBe(Condition.visible)
-                .find("[class*='PausedBadge-module__label']")
-                .shouldHave(Condition.exactText("Paused"));
-        return this;
+        return Allure.step("Проверить метку Paused у конфигурации сборки", () -> {
+            pausedBadge.shouldBe(Condition.visible)
+                    .find("[class*='PausedBadge-module__label']")
+                    .shouldHave(Condition.exactText("Paused"));
+            return this;
+        });
     }
 }
