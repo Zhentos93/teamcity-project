@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.SetValueOptions;
 import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Selenide.$;
@@ -37,14 +38,14 @@ public class CreateUserPage extends BasePage<CreateUserPage> {
 
     public CreateUserPage enterPassword(String password) {
         return Allure.step("Ввести пароль нового пользователя", () -> {
-            passwordField.shouldBe(Condition.visible).setValue(password);
+            passwordField.shouldBe(Condition.visible).setValue(SetValueOptions.withText(password).sensitive());
             return this;
         });
     }
 
     public CreateUserPage confirmPassword(String password) {
         return Allure.step("Подтвердить пароль нового пользователя", () -> {
-            confirmPasswordField.shouldBe(Condition.visible).setValue(password);
+            confirmPasswordField.shouldBe(Condition.visible).setValue(SetValueOptions.withText(password).sensitive());
             return this;
         });
     }

@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.SetValueOptions;
 import io.qameta.allure.Allure;
 import teamcity.api.models.ui.LoginMessage;
 
@@ -38,7 +39,7 @@ public class LoginPage extends BasePage<LoginPage> {
 
     public LoginPage enterPassword(String password) {
         return Allure.step("Ввести пароль для входа в TeamCity", () -> {
-            passwordField.shouldBe(Condition.visible).setValue(password);
+            passwordField.shouldBe(Condition.visible).setValue(SetValueOptions.withText(password).sensitive());
             return this;
         });
     }

@@ -248,6 +248,7 @@ jobs:
           cp -r site/. "publish/test-report/${{ github.run_number }}/"
           rm -f publish/history/allure-history.jsonl
           # keep_files сохраняет прежнюю историю в gh-pages, если мы не передаём её замену.
+          # Успех allure также подтверждает новую запись с UUID текущего отчёта (generate-allure-report.sh).
           if [ "$HISTORY_RESULT" = success ] && [ "$ALLURE_RESULT" = success ] && [ -s history.jsonl ]; then
             cp history.jsonl publish/history/allure-history.jsonl
           else

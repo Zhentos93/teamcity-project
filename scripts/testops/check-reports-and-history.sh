@@ -10,7 +10,7 @@ if [ "$HISTORY_RESULT" != success ]; then
   report_exit=1
 fi
 if [ "$ALLURE_RESULT" != success ]; then
-  echo "::error::Allure Report не сформирован (статус шага: ${ALLURE_RESULT:-unknown}). Подробности — в шаге Allure report."
+  echo "::error::Allure Report или обновление его истории не прошли проверку (статус шага: ${ALLURE_RESULT:-unknown}). Подробности — в шаге Allure report."
   report_exit=1
 fi
 if [ "$COVERAGE_RESULT" != success ]; then
