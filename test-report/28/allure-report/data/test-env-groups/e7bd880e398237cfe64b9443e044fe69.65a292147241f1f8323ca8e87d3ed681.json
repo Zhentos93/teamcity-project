@@ -1,0 +1,1 @@
+{"id":"e7bd880e398237cfe64b9443e044fe69.65a292147241f1f8323ca8e87d3ed681","fullName":"teamcity.api.UserAndAccessApiTest.roleHasExpectedPermissions","name":"USR-15 Матрица прав: роль × действие \"viewer не может запустить билд\"","status":"passed","testResultsByEnv":{"default":"c243107edc86986fe5fdd2a81e09c677"}}
