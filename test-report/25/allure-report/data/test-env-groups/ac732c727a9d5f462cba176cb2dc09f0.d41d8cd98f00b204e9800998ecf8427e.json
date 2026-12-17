@@ -1,0 +1,1 @@
+{"id":"ac732c727a9d5f462cba176cb2dc09f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.UserAndAccessApiTest.requestWithoutAuthenticationIsRejected","name":"USR-13 Негативный: запрос без авторизации","status":"passed","testResultsByEnv":{"default":"a082901b42b35e69229de3b4724f1c6d"}}
