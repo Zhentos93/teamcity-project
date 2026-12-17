@@ -1,0 +1,1 @@
+{"id":"b2df71e14ef5d6960287ba59d333b6f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.ui.BuildsAndQueueUiTest.userCanRunBuildAndSeeSuccessStatus","name":"UI-BLD-01 Пользователь запускает сборку и видит статус Success","status":"passed","testResultsByEnv":{"default":"573e5bda5dafdd63a964bdf2f3da9e66"}}
