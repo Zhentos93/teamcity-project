@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Condition.*;
 import static com.codeborne.selenide.Selenide.$$;
@@ -17,20 +18,24 @@ public class DetectedBuildStepsPage extends BasePage<DetectedBuildStepsPage> {
 
     @Override
     public DetectedBuildStepsPage checkItIsCorrectPage() {
-        mavenRow.shouldBe(visible, REPOSITORY_IMPORT);
-        mavenRow.$("[data-test='discovered-runner-name']").shouldHave(exactText("Maven"));
-        mavenRow.shouldHave(text("Path to POM: pom.xml"));
-        return this;
+        return Allure.step("Проверить страницу: обнаруженные шаги сборки", () -> {
+            mavenRow.shouldBe(visible, REPOSITORY_IMPORT);
+            mavenRow.$("[data-test='discovered-runner-name']").shouldHave(exactText("Maven"));
+            mavenRow.shouldHave(text("Path to POM: pom.xml"));
+            return this;
+        });
     }
 
     public BuildStepsPage useDiscoveredMavenStep() {
-        SelenideElement checkbox = mavenRow.$("input[name='runnerId']");
-        if (!checkbox.isSelected()) {
-            checkbox.click();
-        }
-        checkbox.shouldBe(selected);
-        useSelected.shouldBe(visible)
-                .click();
-        return getPage(BuildStepsPage.class).checkItIsCorrectPage();
+        return Allure.step("Выбрать и подключить обнаруженный Maven-шаг", () -> {
+            SelenideElement checkbox = mavenRow.$("input[name='runnerId']");
+            if (!checkbox.isSelected()) {
+                checkbox.click();
+            }
+            checkbox.shouldBe(selected);
+            useSelected.shouldBe(visible)
+                    .click();
+            return getPage(BuildStepsPage.class).checkItIsCorrectPage();
+        });
     }
 }

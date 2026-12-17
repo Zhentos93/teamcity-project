@@ -3,6 +3,7 @@ package teamcity.ui.pages;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -20,19 +21,25 @@ public class ProjectPage extends BasePage<ProjectPage> {
 
     @Override
     public ProjectPage checkItIsCorrectPage() {
-        createMenuButton.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: проект", () -> {
+            createMenuButton.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public ProjectPage open(String projectId) {
-        Selenide.open(url() + projectId + "?mode=builds");
-        return this;
+        return Allure.step("Открыть проект", () -> {
+            Selenide.open(url() + projectId + "?mode=builds");
+            return this;
+        });
     }
 
     // «+» -> New build configuration
     public CreateBuildConfigurationPage createBuildConfiguration() {
-        createMenuButton.click();
-        newBuildConfigurationItem.click();
-        return getPage(CreateBuildConfigurationPage.class);
+        return Allure.step("Открыть форму создания конфигурации сборки в проекте", () -> {
+            createMenuButton.click();
+            newBuildConfigurationItem.click();
+            return getPage(CreateBuildConfigurationPage.class);
+        });
     }
 }

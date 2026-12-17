@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.*;
+import io.qameta.allure.Allure;
 import teamcity.ui.support.BuildStatus;
 
 import java.time.Duration;
@@ -17,7 +18,9 @@ public class BuildResultsPage extends BasePage<BuildResultsPage> {
     private final String attributeToCheck = "data-test-status";
 
     public BuildResultsPage open(String buildTypeId, int buildId) {
-        return Selenide.open(url() + buildTypeId + "/" + buildId, BuildResultsPage.class);
+        return Allure.step("Открыть результаты выбранной сборки", () -> {
+            return Selenide.open(url() + buildTypeId + "/" + buildId, BuildResultsPage.class);
+        });
     }
 
     @Override
@@ -27,44 +30,58 @@ public class BuildResultsPage extends BasePage<BuildResultsPage> {
 
     @Override
     public BuildResultsPage checkItIsCorrectPage() {
-        statusBadge.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: результаты сборки", () -> {
+            statusBadge.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public BuildResultsPage openBuildLog() {
-        buildLogTab.click();
-        buildLogTab.shouldHave(Condition.attribute("data-test-selected", "true"));
-        return this;
+        return Allure.step("Открыть вкладку Build Log", () -> {
+            buildLogTab.click();
+            buildLogTab.shouldHave(Condition.attribute("data-test-selected", "true"));
+            return this;
+        });
     }
 
     public BuildResultsPage awaitStatusBadge(BuildStatus status, Duration timeout) {
-        statusBadge.shouldHave(Condition.attribute(attributeToCheck, status.getDataTestValue()), timeout);
-        return this;
+        return Allure.step("Дождаться ожидаемой метки статуса сборки", () -> {
+            statusBadge.shouldHave(Condition.attribute(attributeToCheck, status.getDataTestValue()), timeout);
+            return this;
+        });
     }
 
     public int getBuildId() {
-        var match = Pattern.compile(BuildConfigurationPage.PATH + "[^/]+/(\\d+)")
-                .matcher(WebDriverRunner.url());
-        if (!match.find()) {
-            throw new IllegalStateException("Current UI page does not identify a build");
-        }
-        return Integer.parseInt(match.group(1));
+        return Allure.step("Прочитать ID сборки из адреса страницы", () -> {
+            var match = Pattern.compile(BuildConfigurationPage.PATH + "[^/]+/(\\d+)")
+                    .matcher(WebDriverRunner.url());
+            if (!match.find()) {
+                throw new IllegalStateException("Current UI page does not identify a build");
+            }
+            return Integer.parseInt(match.group(1));
+        });
     }
 
     public BuildResultsPage checkSuccessfulStatus() {
-        statusBadge.shouldBe(Condition.visible, PAGE_READY);
-        awaitStatusBadge(BuildStatus.SUCCESS, PAGE_READY);
-        statusBadge.shouldHave(Condition.exactText(BuildStatus.SUCCESS.getLabel()));
-        return this;
+        return Allure.step("Проверить успешный результат сборки", () -> {
+            statusBadge.shouldBe(Condition.visible, PAGE_READY);
+            awaitStatusBadge(BuildStatus.SUCCESS, PAGE_READY);
+            statusBadge.shouldHave(Condition.exactText(BuildStatus.SUCCESS.getLabel()));
+            return this;
+        });
     }
 
     public BuildTestsPage openTests() {
-        $(Selectors.byText("Tests")).shouldBe(Condition.visible).click();
-        return getPage(BuildTestsPage.class);
+        return Allure.step("Открыть вкладку Tests", () -> {
+            $(Selectors.byText("Tests")).shouldBe(Condition.visible).click();
+            return getPage(BuildTestsPage.class);
+        });
     }
 
     public BuildArtifactsPage openArtifacts() {
-        $(Selectors.byText("Artifacts")).shouldBe(Condition.visible).click();
-        return getPage(BuildArtifactsPage.class);
+        return Allure.step("Открыть вкладку Artifacts", () -> {
+            $(Selectors.byText("Artifacts")).shouldBe(Condition.visible).click();
+            return getPage(BuildArtifactsPage.class);
+        });
     }
 }

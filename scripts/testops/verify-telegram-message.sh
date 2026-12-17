@@ -21,7 +21,8 @@ SH
 chmod +x "$temporary/bin/curl"
 export PATH="$temporary/bin:$PATH"
 export GITHUB_SERVER_URL=https://github.com GITHUB_REPOSITORY=example/teamcity
-export GITHUB_RUN_ID=123 GITHUB_RUN_NUMBER=9 GITHUB_RUN_ATTEMPT=2 GITHUB_SHA=abc123
+export GITHUB_RUN_ID=123 GITHUB_RUN_NUMBER=9 GITHUB_RUN_ATTEMPT=2
+export GITHUB_SHA=abcdef0123456789abcdef0123456789abcdef01
 export TESTS_ATTEMPT=2 CI_BRANCH='feature/test_<>&{{example}}'
 export TESTOPS_RESULTS_DIR="$temporary/results" TELEGRAM_OUTPUT_DIR="$temporary/output"
 export GITHUB_STEP_SUMMARY="$temporary/summary"
@@ -39,6 +40,8 @@ reset_fixture() {
     export TESTS_RESULT=success REPORTS_RESULT=success API_RESULT=success UI_RESULT=success
     export ALLURE_RESULT=success API_COVERAGE_RESULT=success COVERAGE_RESULT=success
     export COVERAGE_PERCENT=37.56 PUBLISH_RESULT=success REPORT_ATTEMPT=2
+    export CI_COMMIT_SHA=1234567890abcdef1234567890abcdef12345678
+    export CI_PR_NUMBER=57 CI_PR_AUTHOR=pr-author CI_ACTOR=run-initiator GITHUB_ACTOR=original-initiator
     export PAGES_WAIT_SECONDS=0
     unset UNAVAILABLE_REPORT DELAY_PAGE_FILE
 }
@@ -50,7 +53,16 @@ message_lacks() { if message_has "$1"; then echo "Unexpected message content: $1
 reset_fixture
 prepare
 check '.checksStatus == "PASS" and .reportsAvailable and .api.passed == 55 and .ui.total == 18'
-message_has 'P0: PASS, 37/37 обязательных выполнений'
+message_has 'TeamCity · ✅ PASS'
+message_has 'API (✅ PASS)'
+message_has 'UI (✅ PASS)'
+message_has 'P0: ✅ PASS, 37/37 обязательных выполнений'
+message_has "Коммит: 1234567 · https://github.com/example/teamcity/commit/$CI_COMMIT_SHA"
+message_lacks "https://github.com/example/teamcity/commit/$GITHUB_SHA"
+message_has 'PR #57: https://github.com/example/teamcity/pull/57'
+message_has 'Автор PR (GitHub): pr-author'
+message_has 'Запустил (GitHub): run-initiator'
+check '.sourceCommit.sha == "1234567890abcdef1234567890abcdef12345678" and .sha == "abcdef0123456789abcdef0123456789abcdef01" and .pullRequest.number == 57 and .pullRequest.author == "pr-author" and .triggeredBy == "run-initiator"'
 message_has 'Swagger Coverage (условия): 37.56%'
 message_has "$BASE_URL/api-coverage/"
 message_lacks '{{example}}'
@@ -74,6 +86,17 @@ printf '%s\n' 'Tests run: 18, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 
 printf '%s\n' '{"status":"FAIL","expected":37,"passed":36,"problems":[]}' > "$TESTOPS_RESULTS_DIR/p0-summary.json"
 prepare
 check '.checksStatus == "FAIL" and .ui.passed == 17 and .p0.passed == 36 and .reportsAvailable'
+message_has 'TeamCity · ❌ FAILURE'
+message_has 'UI (❌ FAILURE)'
+message_has 'P0: ❌ FAILURE, 36/37'
+
+# Ошибка reports сохраняет красный итог при успешно выполненных тестах.
+reset_fixture
+export REPORTS_RESULT=failure
+prepare
+message_has 'TeamCity · ❌ FAILURE'
+message_has 'Проверки: ✅ PASS; отчёты: ❌ FAILURE'
+check '.checksStatus == "FAIL" and .jobs.tests == "success" and .jobs.reports == "failure"'
 
 # Пропущенные и сломанные результаты не выглядят как 0/0 успешных тестов.
 reset_fixture
@@ -140,4 +163,50 @@ prepare
 message_has 'Swagger Coverage (условия): нет данных'
 check '.checksStatus == "PASS"'
 
-printf 'Telegram message checks passed: statistics, P0, failures, partial reports, Pages, retries and plain text.\n'
+# Ручной запуск без PR использует выбранный коммит и фактического инициатора.
+reset_fixture
+unset CI_PR_NUMBER CI_PR_AUTHOR CI_COMMIT_SHA CI_ACTOR
+export GITHUB_ACTOR=manual-user
+prepare
+message_lacks 'PR #'
+message_lacks 'Автор PR'
+message_has "Коммит: abcdef0 · https://github.com/example/teamcity/commit/$GITHUB_SHA"
+message_has 'Запустил (GitHub): manual-user'
+check '.pullRequest == null and .sourceCommit.sha == .sha and .triggeredBy == "manual-user"'
+
+# Повторный запуск не приписывается автору PR или инициатору первой попытки.
+reset_fixture
+export CI_ACTOR=rerun-user
+prepare
+message_has 'Автор PR (GitHub): pr-author'
+message_has 'Запустил (GitHub): rerun-user'
+check '.pullRequest.author == "pr-author" and .triggeredBy == "rerun-user"'
+
+# Пропущенные, отменённые и неизвестные этапы не выглядят как успешно выполненные.
+reset_fixture
+export TESTS_RESULT=failure API_RESULT=skipped UI_RESULT=cancelled
+prepare
+message_has 'API (⏭️ SKIPPED)'
+message_has 'UI (🚫 CANCELLED)'
+export API_RESULT=unknown
+prepare
+message_has 'API (❓ UNKNOWN)'
+
+# Неполные метаданные не ломают отправку и не создают ошибочные ссылки.
+reset_fixture
+export CI_COMMIT_SHA=invalid CI_PR_NUMBER=invalid
+prepare
+message_has 'Коммит: нет данных'
+message_lacks '/commit/'
+message_lacks 'PR #'
+check '.sourceCommit == null and .pullRequest == null'
+
+# Защита от шаблонов Action распространяется также на новые текстовые поля.
+reset_fixture
+export CI_PR_AUTHOR=$'author\n{{template}}' CI_ACTOR=$'actor\r\n{{template}}'
+prepare
+message_lacks '{{'
+message_has 'Автор PR (GitHub): author template'
+message_has 'Запустил (GitHub): actor  template'
+
+printf 'Telegram message checks passed: statistics, P0, status icons, PR and commit metadata, manual runs, failures, Pages and retries.\n'

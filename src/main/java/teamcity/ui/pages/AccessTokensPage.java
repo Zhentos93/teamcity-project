@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -20,28 +21,38 @@ public class AccessTokensPage extends BasePage<AccessTokensPage> {
 
     @Override
     public AccessTokensPage checkItIsCorrectPage() {
-        createTokenButton.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: Access Tokens", () -> {
+            createTokenButton.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public AccessTokensPage clickCreateAccessToken() {
-        createTokenButton.shouldBe(Condition.visible).click();
-        return this;
+        return Allure.step("Открыть форму создания access token", () -> {
+            createTokenButton.shouldBe(Condition.visible).click();
+            return this;
+        });
     }
 
     public AccessTokensPage enterTokenName(String name) {
-        tokenNameField.shouldBe(Condition.visible).setValue(name);
-        return this;
+        return Allure.step("Ввести название access token", () -> {
+            tokenNameField.shouldBe(Condition.visible).setValue(name);
+            return this;
+        });
     }
 
     public AccessTokensPage clickCreate() {
-        createButton.shouldBe(Condition.visible).click();
-        return this;
+        return Allure.step("Создать access token", () -> {
+            createButton.shouldBe(Condition.visible).click();
+            return this;
+        });
     }
 
     public AccessTokensPage checkTokenIsCreated() {
-        tokenCreatedNotice.shouldBe(Condition.visible);
-        createdTokenValue.shouldNotBe(Condition.empty);
-        return this;
+        return Allure.step("Проверить подтверждение создания access token", () -> {
+            tokenCreatedNotice.shouldBe(Condition.visible);
+            createdTokenValue.shouldNotBe(Condition.empty);
+            return this;
+        });
     }
 }

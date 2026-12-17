@@ -2,6 +2,7 @@ package teamcity.ui.components;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 import teamcity.ui.pages.LoginPage;
 import teamcity.ui.pages.ProjectAdministrationPage;
 
@@ -16,17 +17,23 @@ public class Header {
     );
 
     public ProjectAdministrationPage openAdministration() {
-        administrationLink.shouldBe(Condition.visible).click();
-        return page(ProjectAdministrationPage.class);
+        return Allure.step("Открыть Administration", () -> {
+            administrationLink.shouldBe(Condition.visible).click();
+            return page(ProjectAdministrationPage.class);
+        });
     }
 
     public Header openUserMenu() {
-        userMenuButton.shouldBe(Condition.visible).click();
-        return this;
+        return Allure.step("Открыть меню пользователя", () -> {
+            userMenuButton.shouldBe(Condition.visible).click();
+            return this;
+        });
     }
 
     public LoginPage clickLogOut() {
-        logOutItem.shouldBe(Condition.visible).click();
-        return page(LoginPage.class);
+        return Allure.step("Выйти из TeamCity", () -> {
+            logOutItem.shouldBe(Condition.visible).click();
+            return page(LoginPage.class);
+        });
     }
 }

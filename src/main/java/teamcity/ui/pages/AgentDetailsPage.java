@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 import org.openqa.selenium.By;
 
 import java.time.Duration;
@@ -43,36 +44,48 @@ public class AgentDetailsPage extends BasePage<AgentDetailsPage> {
 
     @Override
     public AgentDetailsPage checkItIsCorrectPage() {
-        pageTitle.shouldBe(visible);
-        return this;
+        return Allure.step("Проверить страницу: карточка агента", () -> {
+            pageTitle.shouldBe(visible);
+            return this;
+        });
     }
 
     public AgentDetailsPage shouldBeConnected() {
-        connectedStatus.shouldBe(visible, CONNECTION_TIMEOUT);
-        return this;
+        return Allure.step("Проверить подключение агента", () -> {
+            connectedStatus.shouldBe(visible, CONNECTION_TIMEOUT);
+            return this;
+        });
     }
 
     public AgentDetailsPage shouldBeAuthorized() {
-        authorizedStatus.shouldBe(visible);
-        return this;
+        return Allure.step("Проверить авторизацию агента", () -> {
+            authorizedStatus.shouldBe(visible);
+            return this;
+        });
     }
 
     public AgentDetailsPage authorize() {
-        openAuthorizeDialogButton.shouldBe(visible).click();
-        authorizeButton.click();
-        return this;
+        return Allure.step("Авторизовать агента", () -> {
+            openAuthorizeDialogButton.shouldBe(visible).click();
+            authorizeButton.click();
+            return this;
+        });
     }
 
     public AgentDetailsPage disableWithComment(String comment) {
-        openDisableDialogButton.shouldBe(visible).click();
-        disableCommentInput.shouldBe(visible).setValue(comment);
-        disableButton.click();
-        return this;
+        return Allure.step("Отключить агента с комментарием", () -> {
+            openDisableDialogButton.shouldBe(visible).click();
+            disableCommentInput.shouldBe(visible).setValue(comment);
+            disableButton.click();
+            return this;
+        });
     }
 
     public void shouldBeDisabledWithComment(String comment) {
-        disabledStatus.shouldBe(visible);
-        content.shouldHave(text(comment));
+        Allure.step("Проверить отключение агента и сохранённый комментарий", () -> {
+            disabledStatus.shouldBe(visible);
+            content.shouldHave(text(comment));
+        });
     }
 
     public AgentsPage openAgentsOverview() {

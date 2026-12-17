@@ -1,5 +1,6 @@
 package teamcity.ui.pages;
 
+import io.qameta.allure.Allure;
 import teamcity.ui.support.BrowserFileDownloader;
 
 import java.io.IOException;
@@ -19,15 +20,19 @@ public class BuildArtifactsPage extends BasePage<BuildArtifactsPage> {
 
     @Override
     public BuildArtifactsPage checkItIsCorrectPage() {
-        $("[data-test='file-tree-node-heading']").shouldBe(visible, PAGE_READY);
-        return this;
+        return Allure.step("Проверить страницу: Artifacts", () -> {
+            $("[data-test='file-tree-node-heading']").shouldBe(visible, PAGE_READY);
+            return this;
+        });
     }
 
     public Path downloadArtifact(String name, Path directory) throws IOException {
-        checkItIsCorrectPage();
-        var link = $$("[data-test='file-tree-node-heading'] a")
-                .findBy(exactText(name))
-                .shouldBe(visible);
-        return BrowserFileDownloader.download(link, name, directory);
+        return Allure.step("Скачать артефакт сборки через интерфейс", () -> {
+            checkItIsCorrectPage();
+            var link = $$("[data-test='file-tree-node-heading'] a")
+                    .findBy(exactText(name))
+                    .shouldBe(visible);
+            return BrowserFileDownloader.download(link, name, directory);
+        });
     }
 }

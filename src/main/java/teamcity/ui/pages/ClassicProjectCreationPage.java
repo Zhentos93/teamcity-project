@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Condition.*;
 import static com.codeborne.selenide.Selenide.$;
@@ -23,51 +24,65 @@ public class ClassicProjectCreationPage extends BasePage<ClassicProjectCreationP
 
     @Override
     public ClassicProjectCreationPage checkItIsCorrectPage() {
-        manualTab.shouldBe(visible);
-        repositoryTab.shouldBe(visible);
-        creationForm.shouldBe(visible, PAGE_READY);
-        return this;
+        return Allure.step("Проверить страницу: классический мастер создания проекта", () -> {
+            manualTab.shouldBe(visible);
+            repositoryTab.shouldBe(visible);
+            creationForm.shouldBe(visible, PAGE_READY);
+            return this;
+        });
     }
 
     public ClassicProjectCreationPage chooseManually() {
-        manualTab.shouldBe(visible)
-                .click();
-        manualTab.shouldHave(cssClass("expanded"));
-        nameInput.shouldBe(visible, PAGE_READY);
-        return this;
+        return Allure.step("Выбрать создание проекта вручную", () -> {
+            manualTab.shouldBe(visible)
+                    .click();
+            manualTab.shouldHave(cssClass("expanded"));
+            nameInput.shouldBe(visible, PAGE_READY);
+            return this;
+        });
     }
 
     public ClassicProjectCreationPage enterName(String name) {
-        nameInput.shouldBe(visible)
-                .setValue(name);
-        return this;
+        return Allure.step("Ввести имя проекта", () -> {
+            nameInput.shouldBe(visible)
+                    .setValue(name);
+            return this;
+        });
     }
 
     public ClassicProjectCreationPage checkGeneratedId(String expectedId) {
-        projectIdInput.shouldBe(visible)
-                .shouldHave(value(expectedId));
-        return this;
+        return Allure.step("Проверить автоматически сгенерированный ID проекта", () -> {
+            projectIdInput.shouldBe(visible)
+                    .shouldHave(value(expectedId));
+            return this;
+        });
     }
 
     public ProjectSettingsPage create() {
-        createButton.shouldBe(visible)
-                .click();
-        return getPage(ProjectSettingsPage.class);
+        return Allure.step("Создать проект", () -> {
+            createButton.shouldBe(visible)
+                    .click();
+            return getPage(ProjectSettingsPage.class);
+        });
     }
 
     public ClassicProjectCreationPage chooseFromRepositoryUrl() {
-        repositoryTab.shouldBe(visible)
-                .click();
-        repositoryTab.shouldHave(cssClass("expanded"));
-        repositoryUrl.shouldBe(visible, PAGE_READY);
-        return this;
+        return Allure.step("Выбрать создание проекта из URL репозитория", () -> {
+            repositoryTab.shouldBe(visible)
+                    .click();
+            repositoryTab.shouldHave(cssClass("expanded"));
+            repositoryUrl.shouldBe(visible, PAGE_READY);
+            return this;
+        });
     }
 
     public RepositoryProjectConfirmationPage connectRepository(String url) {
-        repositoryUrl.shouldBe(visible)
-                .setValue(url);
-        connectButton.shouldBe(visible)
-                .click();
-        return getPage(RepositoryProjectConfirmationPage.class).checkItIsCorrectPage();
+        return Allure.step("Подключить Git-репозиторий проекта", () -> {
+            repositoryUrl.shouldBe(visible)
+                    .setValue(url);
+            connectButton.shouldBe(visible)
+                    .click();
+            return getPage(RepositoryProjectConfirmationPage.class).checkItIsCorrectPage();
+        });
     }
 }

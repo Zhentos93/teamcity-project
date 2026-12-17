@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 import org.openqa.selenium.By;
 import teamcity.ui.elements.AgentRow;
 
@@ -35,13 +36,17 @@ public class AgentsPage extends BasePage<AgentsPage> {
 
     @Override
     public AgentsPage checkItIsCorrectPage() {
-        allAgentsTab.shouldBe(visible);
-        return this;
+        return Allure.step("Проверить страницу: список агентов", () -> {
+            allAgentsTab.shouldBe(visible);
+            return this;
+        });
     }
 
     public AgentsPage shouldShowAgent(String agentName) {
-        agentNameInOverview(agentName).shouldBe(visible);
-        return this;
+        return Allure.step("Проверить наличие агента в списке", () -> {
+            agentNameInOverview(agentName).shouldBe(visible);
+            return this;
+        });
     }
 
     public AgentRow agentRow(String agentName) {
@@ -54,18 +59,20 @@ public class AgentsPage extends BasePage<AgentsPage> {
     }
 
     public AgentDetailsPage openUnauthorizedAgent(String agentName) {
-        unauthorizedHeading.shouldBe(visible);
-        unauthorizedToggle.shouldBe(visible);
+        return Allure.step("Открыть карточку неавторизованного агента", () -> {
+            unauthorizedHeading.shouldBe(visible);
+            unauthorizedToggle.shouldBe(visible);
 
-        if (!"collapse-button".equals(unauthorizedToggle.getAttribute("data-test"))) {
-            unauthorizedToggle.click();
-        }
+            if (!"collapse-button".equals(unauthorizedToggle.getAttribute("data-test"))) {
+                unauthorizedToggle.click();
+            }
 
-        sidebarAgentLinks.findBy(attribute("aria-label", agentName))
-                .shouldBe(visible)
-                .click();
+            sidebarAgentLinks.findBy(attribute("aria-label", agentName))
+                    .shouldBe(visible)
+                    .click();
 
-        return new AgentDetailsPage();
+            return new AgentDetailsPage();
+        });
     }
 
     public AgentsPage openOverview() {

@@ -4,6 +4,7 @@ import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import java.time.Duration;
 
@@ -25,33 +26,45 @@ public class BuildLogPage extends BasePage<BuildLogPage> {
     }
 
     public BuildLogPage open(String buildTypeId, int buildId) {
-        Selenide.open(url() + buildTypeId + "/" + buildId);
-        return this;
+        return Allure.step("Открыть страницу сборки", () -> {
+            Selenide.open(url() + buildTypeId + "/" + buildId);
+            return this;
+        });
     }
 
     @Override
     public BuildLogPage checkItIsCorrectPage() {
-        selectedBuildLogTab.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: Build Log", () -> {
+            selectedBuildLogTab.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public BuildLogPage expandAllMessages() {
-        expandAllButton.click();
-        return this;
+        return Allure.step("Развернуть сообщения Build Log", () -> {
+            expandAllButton.click();
+            return this;
+        });
     }
 
     public BuildLogPage scrollToEnd() {
-        scrollToEndButton.shouldBe(Condition.visible, PAGE_READY).click();
-        return this;
+        return Allure.step("Прокрутить Build Log в конец", () -> {
+            scrollToEndButton.shouldBe(Condition.visible, PAGE_READY).click();
+            return this;
+        });
     }
 
     public BuildLogPage awaitOutput(String expectedOutput, Duration timeout) {
-        logMessages.findBy(Condition.exactText(expectedOutput)).shouldBe(Condition.visible, timeout);
-        return this;
+        return Allure.step("Дождаться строки с ожидаемым выводом в Build Log", () -> {
+            logMessages.findBy(Condition.exactText(expectedOutput)).shouldBe(Condition.visible, timeout);
+            return this;
+        });
     }
 
     public BuildLogPage awaitOutputContaining(String expectedOutput, Duration timeout) {
-        logMessages.findBy(Condition.text(expectedOutput)).shouldBe(Condition.visible, timeout);
-        return this;
+        return Allure.step("Дождаться ожидаемого текста в Build Log", () -> {
+            logMessages.findBy(Condition.text(expectedOutput)).shouldBe(Condition.visible, timeout);
+            return this;
+        });
     }
 }
