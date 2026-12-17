@@ -70,13 +70,13 @@ public class ProjectAndVcsRootUiTest extends BaseUITest {
                         Config.testGitRepositoryUrl(),
                         Config.testGitBranch()
                 )
+                .checkImportedProjectViaApi()
                 .prepareMavenBuild(agent.getName(), ARTIFACT_PATH)
                 .runFirstBuild()
                 .checkFinishedBuildViaApi(BUILD_FINISH_TIMEOUT)
                 .checkSuccessfulBuildInUi()
                 .checkBuildLogContains(BUILD_SUCCESS_MARKER)
                 .checkPassedTests(EXPECTED_TEST_CLASS, EXPECTED_TEST_METHODS)
-                .downloadAndCheckArtifact(ARTIFACT_NAME, ARTIFACT_ENTRY_NAME, ARTIFACT_CONTENT, downloads)
-                .checkImportedProjectViaApi();
+                .downloadAndCheckArtifact(ARTIFACT_NAME, ARTIFACT_ENTRY_NAME, ARTIFACT_CONTENT, downloads);
     }
 }

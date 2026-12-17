@@ -27,9 +27,26 @@ import static teamcity.ui.support.UiTimeouts.PAGE_READY;
  * Каждый экземпляр хранит данные только одного запуска теста.
  */
 public final class ProjectCreationScenario {
+    private static final String CREATED_PROJECT_ID_LABEL = "ID созданного проекта";
+
+    private static final String BUILD_ID_LABEL = "ID запущенной сборки";
+    private static final String BUILD_TYPE_ID_LABEL = "ID конфигурации запущенной сборки";
+    private static final String BUILD_STATE_LABEL = "Состояние сборки";
+    private static final String BUILD_STATUS_LABEL = "Результат сборки";
+
+    private static final String CONFIGURATION_PROJECT_ID_LABEL = "ID проекта конфигурации";
+    private static final String VCS_ATTACHMENT_LABEL = "VCS-привязка импортированной конфигурации";
+
+    private static final String ATTACHED_VCS_ROOT_ID_LABEL = "ID привязанного VCS Root";
+    private static final String VCS_ROOT_PROJECT_LABEL = "Проект VCS Root %s";
+    private static final String VCS_ROOT_PROPERTIES_LABEL = "Свойства VCS Root %s";
+    private static final String IMPORTED_CONFIGURATION_ID_LABEL = "ID импортированной конфигурации";
+    private static final String RETURNED_VCS_ROOT_ID_LABEL = "ID полученного VCS Root";
+    private static final String VCS_ROOT_PROJECT_ID_LABEL = "ID проекта VCS Root";
+    private static final String VCS_ROOT_URL_AND_BRANCH_LABEL = "URL и ветка VCS Root %s";
+
     private final RequestSpecification userSpecification;
     private final SoftAssertions softly;
-    private final ModelAssertions comparison;
 
     private CreateProjectRequest projectRequest;
     private CreateBuildTypeRequest buildTypeRequest;
@@ -45,7 +62,6 @@ public final class ProjectCreationScenario {
     public ProjectCreationScenario(RequestSpecification userSpecification, SoftAssertions softly) {
         this.userSpecification = userSpecification;
         this.softly = softly;
-        comparison = new ModelAssertions(softly);
     }
 
     public ProjectCreationScenario enterManualProjectName(CreateProjectRequest request) {
@@ -55,9 +71,7 @@ public final class ProjectCreationScenario {
                     projectRequest = request;
                     // Формат имени из UiProjectDataGenerator даёт такой же автоматически сформированный ID.
                     projectId = request.getName();
-                    manualForm = openClassicWizard()
-                            .chooseManually()
-                            .enterName(request.getName());
+                    manualForm = openClassicWizard().chooseManually().enterName(request.getName());
                 }
         );
         return this;
@@ -91,8 +105,8 @@ public final class ProjectCreationScenario {
                 "Проверить сохранённые ID, имя и родителя проекта через GET",
                 () -> {
                     ProjectResponse saved = new ProjectSteps(userSpecification).getById(projectId);
-                    softly.assertThat(saved.getId()).isEqualTo(projectId);
-                    checkProject(saved);
+                    softly.assertThat(saved.getId()).as(CREATED_PROJECT_ID_LABEL).isEqualTo(projectId);
+                    checkProject(saved, new ModelAssertions(softly));
                 }
         );
         return this;
@@ -150,10 +164,14 @@ public final class ProjectCreationScenario {
                 "Дождаться конкретной сборки и проверить FINISHED/SUCCESS через GET",
                 () -> {
                     BuildResponse completed = new BuildSteps(userSpecification).waitForFinishedState(buildId, timeout);
-                    softly.assertThat(completed.getId()).isEqualTo(buildId);
-                    softly.assertThat(completed.getBuildTypeId()).isEqualTo(buildTypeId);
-                    softly.assertThat(completed.getState()).isEqualTo(BuildState.FINISHED.getValue());
-                    softly.assertThat(completed.getStatus()).isEqualTo(BuildStatus.SUCCESS.getValue());
+                    softly.assertThat(completed.getId()).as(BUILD_ID_LABEL).isEqualTo(buildId);
+                    softly.assertThat(completed.getBuildTypeId()).as(BUILD_TYPE_ID_LABEL).isEqualTo(buildTypeId);
+                    softly.assertThat(completed.getState())
+                            .as(BUILD_STATE_LABEL)
+                            .isEqualTo(BuildState.FINISHED.getValue());
+                    softly.assertThat(completed.getStatus())
+                            .as(BUILD_STATUS_LABEL)
+                            .isEqualTo(BuildStatus.SUCCESS.getValue());
                 }
         );
         return this;
@@ -201,22 +219,41 @@ public final class ProjectCreationScenario {
                 () -> {
                     BuildTypeResponse configuration = new BuildTypeSteps(userSpecification)
                             .getBuildConfigurationByBuildTypeId(buildTypeId);
-                    softly.assertThat(configuration.getId()).isEqualTo(buildTypeId);
-                    comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_CREATED, buildTypeRequest, configuration);
-
+                    assertThat(configuration.getProjectId()).as(CONFIGURATION_PROJECT_ID_LABEL).isNotBlank();
                     ProjectResponse saved = new ProjectSteps(userSpecification).getById(configuration.getProjectId());
-                    checkProject(saved);
-                    comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_PROJECT, saved, configuration);
 
                     VcsRootSteps vcsRoots = new VcsRootSteps(userSpecification);
                     List<VcsRootEntry> entries = vcsRoots.getBuildTypeVcsRoots(buildTypeId).getEntries();
-                    assertThat(entries).as("VCS-привязка импортированной конфигурации").hasSize(1);
-                    VcsRootResponse root = vcsRoots.getById(entries.getFirst().vcsRootId());
-                    softly.assertThat(root.getProject().getId()).isEqualTo(saved.getId());
-                    softly.assertThat(root.getProperties().getProperty()).contains(
-                            new Property(GitVcsPropertyName.URL.getValue(), repositoryUrl),
-                            new Property(GitVcsPropertyName.BRANCH.getValue(), branch)
-                    );
+                    assertThat(entries).as(VCS_ATTACHMENT_LABEL).hasSize(1);
+                    String rootId = entries.getFirst().vcsRootId();
+                    assertThat(rootId).as(ATTACHED_VCS_ROOT_ID_LABEL).isNotBlank();
+                    VcsRootResponse root = vcsRoots.getById(rootId);
+                    assertThat(root.getProject()).as(VCS_ROOT_PROJECT_LABEL, rootId).isNotNull();
+                    assertThat(root.getProperties()).as(VCS_ROOT_PROPERTIES_LABEL, rootId).isNotNull();
+
+                    SoftAssertions.assertSoftly(checks -> {
+                        ModelAssertions comparison = new ModelAssertions(checks);
+                        checks.assertThat(configuration.getId())
+                                .as(IMPORTED_CONFIGURATION_ID_LABEL)
+                                .isEqualTo(buildTypeId);
+                        comparison.assertThatModels(
+                                ModelComparisonRule.BUILD_TYPE_CREATED,
+                                buildTypeRequest,
+                                configuration);
+                        checkProject(saved, comparison);
+                        comparison.assertThatModels(ModelComparisonRule.BUILD_TYPE_PROJECT, saved, configuration);
+
+                        checks.assertThat(root.getId()).as(RETURNED_VCS_ROOT_ID_LABEL).isEqualTo(rootId);
+                        checks.assertThat(root.getProject().getId())
+                                .as(VCS_ROOT_PROJECT_ID_LABEL)
+                                .isEqualTo(saved.getId());
+                        checks.assertThat(root.getProperties().getProperty())
+                                .as(VCS_ROOT_URL_AND_BRANCH_LABEL, rootId)
+                                .contains(
+                                        new Property(GitVcsPropertyName.URL.getValue(), repositoryUrl),
+                                        new Property(GitVcsPropertyName.BRANCH.getValue(), branch)
+                                );
+                    });
                 }
         );
         return this;
@@ -232,8 +269,12 @@ public final class ProjectCreationScenario {
                 .openClassicWizard();
     }
 
-    private void checkProject(ProjectResponse saved) {
+    private void checkProject(ProjectResponse saved, ModelAssertions comparison) {
         comparison.assertThatModels(ModelComparisonRule.PROJECT_CREATED, projectRequest, saved);
-        comparison.assertThatModels(ModelComparisonRule.PROJECT_PARENT, new ProjectRef(ProjectIds.ROOT_PROJECT_ID), saved);
+        comparison.assertThatModels(
+                ModelComparisonRule.PROJECT_PARENT,
+                new ProjectRef(ProjectIds.ROOT_PROJECT_ID),
+                saved
+        );
     }
 }
