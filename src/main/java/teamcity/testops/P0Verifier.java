@@ -18,8 +18,23 @@ import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 
 public final class P0Verifier {
-    private static final String HEADER = "stage;caseId;className;displayName";
+    private static final String BASE_PACKAGE = "teamcity.";
     private static final List<String> STAGES = List.of("api", "ui");
+
+    private static final String REGISTRY_DELIMITER = ";";
+    private static final List<String> REGISTRY_COLUMNS = List.of("stage", "caseId", "className", "displayName");
+    private static final String HEADER = String.join(REGISTRY_DELIMITER, REGISTRY_COLUMNS);
+
+    private static final String SUREFIRE_REPORTS_DIRECTORY = "surefire-reports";
+    private static final String REPORT_PREFIX = "TEST-";
+    private static final String REPORT_EXTENSION = ".xml";
+
+    private static final String RESULT_PASS = "PASS";
+    private static final String RESULT_FAIL = "FAIL";
+    private static final int EXPECTED_ARGUMENT_COUNT = 3;
+    private static final int EXIT_SUCCESS = 0;
+    private static final int EXIT_FAILURE = 1;
+    private static final int EXIT_INVALID_ARGUMENTS = 2;
 
     private P0Verifier() {
     }
@@ -41,23 +56,26 @@ public final class P0Verifier {
     }
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 3) {
+        if (args.length != EXPECTED_ARGUMENT_COUNT) {
             System.err.println("Usage: P0Verifier <registry> <testops-directory> <summary.json>");
-            System.exit(2);
+            System.exit(EXIT_INVALID_ARGUMENTS);
         }
+        String registry = args[0];
+        String testOpsDirectory = args[1];
         Path output = Path.of(args[2]);
         Files.deleteIfExists(output);
         List<String> problems = new ArrayList<>();
         List<Required> required = List.of();
         try {
-            required = readRegistry(Path.of(args[0]));
+            required = readRegistry(Path.of(registry));
         } catch (IOException | IllegalArgumentException e) {
             problems.add("Invalid P0 registry: " + e.getMessage());
         }
 
         Map<Key, List<Status>> actual = new HashMap<>();
         for (String stage : STAGES) {
-            readReports(Path.of(args[1], stage, "surefire-reports"), stage, actual, problems);
+            Path directory = Path.of(testOpsDirectory, stage, SUREFIRE_REPORTS_DIRECTORY);
+            readReports(directory, stage, actual, problems);
         }
 
         List<Result> results = new ArrayList<>();
@@ -78,10 +96,15 @@ public final class P0Verifier {
         }
         long passed = results.stream().filter(r -> r.status() == Status.PASSED).count();
         boolean success = !required.isEmpty() && passed == required.size() && problems.isEmpty();
-        writeSummary(output, results, problems, success);
-        System.out.printf("P0: %s (%d/%d passed)%n", success ? "PASS" : "FAIL", passed, required.size());
+        String verdict = success ? RESULT_PASS : RESULT_FAIL;
+        writeSummary(output, results, problems, verdict);
+        System.out.printf("P0: %s (%d/%d passed)%n", verdict, passed, required.size());
         problems.forEach(System.err::println);
-        System.exit(success ? 0 : 1);
+        System.exit(success ? EXIT_SUCCESS : EXIT_FAILURE);
+    }
+
+    private static String stagePackagePrefix(String stage) {
+        return BASE_PACKAGE + stage + ".";
     }
 
     private static List<Required> readRegistry(Path path) throws IOException {
@@ -97,19 +120,28 @@ public final class P0Verifier {
             if (line.isBlank()) {
                 continue;
             }
-            // Semicolon-delimited registry: quotation marks are literal, not CSV escaping.
-            String[] fields = line.split(";", -1);
-            if (fields.length != 4 || !STAGES.contains(fields[0]) || fields[1].isBlank()
-                    || !fields[2].startsWith("teamcity." + fields[0] + ".")
-                    || !fields[3].startsWith(fields[1] + " ")) {
+            // Keep trailing empty fields. Quotation marks are literal, not CSV escaping.
+            String[] fields = line.split(REGISTRY_DELIMITER, -1);
+            if (fields.length != REGISTRY_COLUMNS.size()) {
                 throw new IllegalArgumentException("Invalid registry row " + (i + 1));
             }
-            Key key = new Key(fields[0], fields[2], fields[3]);
+
+            String stage = fields[0];
+            String caseId = fields[1];
+            String className = fields[2];
+            String displayName = fields[3];
+            if (!STAGES.contains(stage) || caseId.isBlank()
+                    || !className.startsWith(stagePackagePrefix(stage))
+                    || !displayName.startsWith(caseId + " ")) {
+                throw new IllegalArgumentException("Invalid registry row " + (i + 1));
+            }
+
+            Key key = new Key(stage, className, displayName);
             if (!keys.add(key)) {
                 throw new IllegalArgumentException("Duplicate registry row " + (i + 1));
             }
-            required.add(new Required(fields[1], key));
-            stages.add(fields[0]);
+            required.add(new Required(caseId, key));
+            stages.add(stage);
         }
         if (!stages.containsAll(STAGES)) {
             throw new IllegalArgumentException("Registry must contain both API and UI cases");
@@ -122,8 +154,8 @@ public final class P0Verifier {
         List<Path> reports;
         try (var files = Files.list(directory)) {
             reports = files.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().startsWith("TEST-"))
-                    .filter(p -> p.getFileName().toString().endsWith(".xml"))
+                    .filter(p -> p.getFileName().toString().startsWith(REPORT_PREFIX))
+                    .filter(p -> p.getFileName().toString().endsWith(REPORT_EXTENSION))
                     .sorted().toList();
         } catch (IOException e) {
             problems.add(stage + ": cannot read Surefire directory");
@@ -165,7 +197,7 @@ public final class P0Verifier {
             Element test = (Element) cases.item(i);
             String className = test.getAttribute("classname");
             String displayName = test.getAttribute("name");
-            if (test.getParentNode() != suite || !className.startsWith("teamcity." + stage + ".")
+            if (test.getParentNode() != suite || !className.startsWith(stagePackagePrefix(stage))
                     || displayName.isBlank()) {
                 throw new IllegalArgumentException("Unexpected testcase identity or location");
             }
@@ -248,9 +280,9 @@ public final class P0Verifier {
     }
 
     private static void writeSummary(Path output, List<Result> results, List<String> problems,
-            boolean success) throws IOException {
+            String verdict) throws IOException {
         StringBuilder json = new StringBuilder();
-        json.append("{\n  \"status\": ").append(quote(success ? "PASS" : "FAIL"));
+        json.append("{\n  \"status\": ").append(quote(verdict));
         json.append(",\n  \"expected\": ").append(results.size());
         for (Status status : Status.values()) {
             long count = results.stream().filter(r -> r.status() == status).count();
