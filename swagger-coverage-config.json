@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "status": { "enable": true, "ignore": ["500"] },
+    "paths": { "enable": true },
+    "only-declared-status": { "enable": false },
+    "exclude-deprecated": { "enable": true }
+  },
+  "writers": {
+    "html": {
+      "locale": "ru",
+      "filename": "swagger-coverage-report.html",
+      "numberFormat": "0.##"
+    }
+  }
+}

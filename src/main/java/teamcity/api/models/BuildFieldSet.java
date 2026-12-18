@@ -8,7 +8,8 @@ import lombok.Getter;
 public enum BuildFieldSet {
     QUEUE_ITEMS("count,build(id,buildTypeId,state)"),
     QUEUED_BUILD("id,buildTypeId,state"),
-    CANCELLATION_INFO("id,buildTypeId,state,status,canceledInfo(text)");
+    CANCELLATION_INFO("id,buildTypeId,state,status,canceledInfo(text)"),
+    LATEST_BUILD("count,build(id,buildTypeId,state,status)");
 
     private final String value;
 }

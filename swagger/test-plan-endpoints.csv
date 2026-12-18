@@ -1,0 +1,95 @@
+caseId;testClass;priority;title;method;swaggerPath
+PRJ-01;ProjectAndVcsRootTest;P0;Create project with valid name and id;POST;/projects
+PRJ-02;ProjectAndVcsRootTest;P0;Get project by id;GET;/projects/{projectLocator}
+PRJ-03;ProjectAndVcsRootTest;P1;Created project is returned in the list of projects;GET;/projects
+PRJ-04;ProjectAndVcsRootTest;P1;Update project name;PUT;/projects/{projectLocator}/{field}
+PRJ-05;ProjectAndVcsRootTest;P2;Update project description;PUT;/projects/{projectLocator}/{field}
+PRJ-06;ProjectAndVcsRootTest;P0;Delete project;DELETE;/projects/{projectLocator}
+PRJ-07;ProjectAndVcsRootTest;P1;Create subproject with parentProject;POST;/projects
+PRJ-08;ProjectAndVcsRootTest;P2;Move project to another parent;PUT;/projects/{projectLocator}/parentProject
+PRJ-09;ProjectAndVcsRootTest;P2;Copy project (sourceProject);POST;/projects
+PRJ-10;ProjectAndVcsRootTest;P1;Negative: empty project name;POST;/projects
+PRJ-11;ProjectAndVcsRootTest;P1;Negative: duplicate project id;POST;/projects
+PRJ-12;ProjectAndVcsRootTest;P1;Negative: duplicate name in the same parent;POST;/projects
+PRJ-13;ProjectAndVcsRootTest;P1;Negative (parameterized): invalid id: starts with a digit, special characters, non-Latin letters, longer than 225 characters;POST;/projects
+PRJ-14;ProjectAndVcsRootTest;P2;Negative: parentProject does not exist;POST;/projects
+PRJ-15;ProjectAndVcsRootTest;P2;Negative: get non-existing project;GET;/projects/{projectLocator}
+PRJ-16;ProjectAndVcsRootTest;P1;Add project parameter;POST;/projects/{projectLocator}/parameters
+PRJ-17;ProjectAndVcsRootTest;P2;Update and delete project parameter;DELETE;/projects/{projectLocator}/parameters/{name}
+PRJ-17;ProjectAndVcsRootTest;P2;Update and delete project parameter;PUT;/projects/{projectLocator}/parameters/{name}
+PRJ-18;ProjectAndVcsRootTest;P2;Archive and unarchive project;PUT;/projects/{projectLocator}/{field}
+PRJ-19;ProjectAndVcsRootTest;P0;Create Git VCS root in a project;POST;/vcs-roots
+PRJ-20;ProjectAndVcsRootTest;P0;Attach VCS root to a build configuration;POST;/buildTypes/{btLocator}/vcs-root-entries
+PRJ-21;ProjectAndVcsRootTest;P1;Negative: VCS root without url or with unknown vcsName;POST;/vcs-roots
+PRJ-22;ProjectAndVcsRootTest;P2;Delete VCS root;DELETE;/vcs-roots/{vcsRootLocator}
+PRJ-23;ProjectAndVcsRootTest;P1;Project and VcsRoot responses match swagger.json schemas;GET;/projects/{projectLocator}
+PRJ-23;ProjectAndVcsRootTest;P1;Project and VcsRoot responses match swagger.json schemas;GET;/vcs-roots/{vcsRootLocator}
+BT-01;BuildConfigurationTest;P0;Create build configuration in a project;POST;/projects/{projectLocator}/buildTypes
+BT-02;BuildConfigurationTest;P1;Create build configuration via project endpoint;POST;/projects/{projectLocator}/buildTypes
+BT-03;BuildConfigurationTest;P1;Get build configuration by id;GET;/buildTypes/{btLocator}
+BT-04;BuildConfigurationTest;P1;Delete build configuration;DELETE;/buildTypes/{btLocator}
+BT-05;BuildConfigurationTest;P1;Negative: duplicate build configuration id;POST;/buildTypes
+BT-06;BuildConfigurationTest;P1;Negative: project does not exist;POST;/buildTypes
+BT-07;BuildConfigurationTest;P1;Negative: empty name;POST;/buildTypes
+BT-08;BuildConfigurationTest;P0;Add Command Line build step;POST;/buildTypes/{btLocator}/steps
+BT-09;BuildConfigurationTest;P2;Update and delete build step;DELETE;/buildTypes/{btLocator}/steps/{stepId}
+BT-09;BuildConfigurationTest;P2;Update and delete build step;PUT;/buildTypes/{btLocator}/steps/{stepId}
+BT-10;BuildConfigurationTest;P2;Several steps keep their order;GET;/buildTypes/{btLocator}/steps
+BT-11;BuildConfigurationTest;P1;Add build configuration parameter;POST;/buildTypes/{btLocator}/parameters
+BT-12;BuildConfigurationTest;P1;Project parameter is inherited by the build configuration;GET;/buildTypes/{btLocator}/parameters
+BT-13;BuildConfigurationTest;P1;Add VCS trigger;POST;/buildTypes/{btLocator}/triggers
+BT-14;BuildConfigurationTest;P2;Add schedule trigger, then delete trigger;POST;/buildTypes/{btLocator}/triggers
+BT-15;BuildConfigurationTest;P2;Pause and resume build configuration;PUT;/buildTypes/{btLocator}/{field}
+BT-16;BuildConfigurationTest;P2;Copy build configuration (sourceBuildType);POST;/projects/{projectLocator}/buildTypes
+BT-17;BuildConfigurationTest;P1;BuildType response matches swagger.json schema;GET;/buildTypes/{btLocator}
+BLD-01;BuildsAndQueueTest;P0;Trigger a build;POST;/buildQueue
+BLD-02;BuildsAndQueueTest;P0;Build finishes successfully;GET;/builds/{buildLocator}
+BLD-03;BuildsAndQueueTest;P0;Build with a failing step;GET;/builds/{buildLocator}
+BLD-04;BuildsAndQueueTest;P1;Get queued build;GET;/buildQueue/{queuedBuildLocator}
+BLD-05;BuildsAndQueueTest;P1;Cancel a queued build;POST;/buildQueue/{queuedBuildLocator}
+BLD-06;BuildsAndQueueTest;P1;Stop a running build;POST;/builds/{buildLocator}
+BLD-07;BuildsAndQueueTest;P1;Trigger a build with custom parameters;POST;/buildQueue
+BLD-08;BuildsAndQueueTest;P1;Negative: trigger a non-existing build configuration;POST;/buildQueue
+BLD-09;BuildsAndQueueTest;P2;No compatible agent: build stays in queue;GET;/buildQueue/{queuedBuildLocator}/compatibleAgents
+BLD-10;BuildsAndQueueTest;P2;Get builds of a build configuration;GET;/builds
+BLD-11;BuildsAndQueueTest;P2;Add tags to a build;POST;/builds/{buildLocator}/tags
+BLD-12;BuildsAndQueueTest;P2;Add and delete build comment;DELETE;/builds/{buildLocator}/comment
+BLD-12;BuildsAndQueueTest;P2;Add and delete build comment;PUT;/builds/{buildLocator}/comment
+BLD-13;BuildsAndQueueTest;P2;Pin and unpin a build;PUT;/builds/{buildLocator}/pinInfo
+BLD-14;BuildsAndQueueTest;P1;Build artifacts are listed;GET;/builds/{buildLocator}/artifacts
+BLD-15;BuildsAndQueueTest;P1;Download an artifact;GET;/builds/{buildLocator}/artifacts/files{path}
+BLD-16;BuildsAndQueueTest;P2;Delete a finished build;DELETE;/builds/{buildLocator}
+BLD-17;BuildsAndQueueTest;P1;Build response matches swagger.json schema;GET;/builds/{buildLocator}
+USR-01;UserAndAccessTest;P0;Create user;POST;/users
+USR-02;UserAndAccessTest;P1;Get, update and delete user;DELETE;/users/{userLocator}
+USR-02;UserAndAccessTest;P1;Get, update and delete user;GET;/users/{userLocator}
+USR-02;UserAndAccessTest;P1;Get, update and delete user;PUT;/users/{userLocator}
+USR-03;UserAndAccessTest;P1;Negative: duplicate username;POST;/users
+USR-04;UserAndAccessTest;P1;Negative: empty username;POST;/users
+USR-05;UserAndAccessTest;P2;Create and delete user group;DELETE;/userGroups/{groupLocator}
+USR-05;UserAndAccessTest;P2;Create and delete user group;POST;/userGroups
+USR-06;UserAndAccessTest;P2;Add user to a group;PUT;/users/{userLocator}/groups
+USR-07;UserAndAccessTest;P2;Roles list contains project roles;GET;/roles
+USR-08;UserAndAccessTest;P0;Assign role to user on a project;PUT;/users/{userLocator}/roles/{roleId}/{scope}
+USR-09;UserAndAccessTest;P1;Remove role from user;DELETE;/users/{userLocator}/roles/{roleId}/{scope}
+USR-10;UserAndAccessTest;P2;Role assigned to a group applies to its members;POST;/userGroups/{groupLocator}/roles
+USR-11;UserAndAccessTest;P1;Create access token;POST;/users/{userLocator}/tokens
+USR-12;UserAndAccessTest;P1;Request with token works, deleted token stops working;DELETE;/users/{userLocator}/tokens/{name}
+USR-13;UserAndAccessTest;P0;Negative: request without authentication;GET;/projects
+USR-14;UserAndAccessTest;P0;Negative: wrong password;GET;/projects
+USR-15;UserAndAccessTest;P0;Permission matrix (parameterized): role × action (create build configuration, run build, edit settings, delete project);;
+USR-16;UserAndAccessTest;P1;User with a role in project A cannot access project B;GET;/projects/{projectLocator}
+AGT-01;AgentAndServerTest;P0;Get list of agents (connected agent present);GET;/agents
+AGT-02;AgentAndServerTest;P0;Authorize an agent;PUT;/agents/{agentLocator}/authorizedInfo
+AGT-03;AgentAndServerTest;P2;Unauthorize an agent;PUT;/agents/{agentLocator}/authorizedInfo
+AGT-04;AgentAndServerTest;P1;Disable an agent, disabled agent does not take builds;PUT;/agents/{agentLocator}/enabledInfo
+AGT-05;AgentAndServerTest;P1;Enable an agent;PUT;/agents/{agentLocator}/enabledInfo
+AGT-06;AgentAndServerTest;P2;Create and delete an agent pool;DELETE;/agentPools/{agentPoolLocator}
+AGT-06;AgentAndServerTest;P2;Create and delete an agent pool;POST;/agentPools
+AGT-07;AgentAndServerTest;P2;Move an agent to a pool;POST;/agentPools/{agentPoolLocator}/agents
+AGT-08;AgentAndServerTest;P2;Assign a project to a pool and remove it;DELETE;/agentPools/{agentPoolLocator}/projects/{projectLocator}
+AGT-08;AgentAndServerTest;P2;Assign a project to a pool and remove it;POST;/agentPools/{agentPoolLocator}/projects
+AGT-09;AgentAndServerTest;P2;Negative: agent pool with duplicate name;POST;/agentPools
+AGT-10;AgentAndServerTest;P1;Negative: user without admin rights authorizes an agent;PUT;/agents/{agentLocator}/authorizedInfo
+AGT-11;AgentAndServerTest;P1;Server information;GET;/server
+AGT-12;AgentAndServerTest;P1;Server health;GET;/health

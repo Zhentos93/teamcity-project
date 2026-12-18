@@ -1,0 +1,412 @@
+name: Run tests
+
+# Стенд (TeamCity + агенты + Selenoid) поднимает infra/env.sh (Женя).
+# Запуск тестов и проверку P0 выполняют скрипты scripts/testops (Хава), как и локально.
+# Все шаги стенда и тесты идут в одном job: контейнеры живут только на этом runner.
+# Отчёты и проверка покрытия вынесены во второй job и не требуют Docker.
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      groups:
+        description: "JUnit-теги, например P0 или P0 | P1. Пусто = P0 | P1 | P2"
+        required: false
+        default: ""
+
+# Новый пуш в ветку PR отменяет прошлый прогон: стенд тяжёлый.
+# Для PR берётся имя ветки (head_ref), для ручного запуска ref_name.
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_ARGS: "-B -ntp -Dmaven.wagon.http.retryHandler.count=5"
+  # Если покрытие API по Swagger ниже порога, выводится предупреждение без провала workflow.
+  COVERAGE_MIN: "50"
+  SWAGGER_COVERAGE_VERSION: "1.5.0"
+  ALLURE_VERSION: "3.34.1"
+  # Один выбор браузера для Config тестов и контекста Allure.
+  BROWSER: chrome
+
+jobs:
+  tests:
+    name: Stand, API and UI tests
+    runs-on: ubuntu-latest
+    # Первый прогон скачивает образы и проходит мастер установки TeamCity
+    timeout-minutes: 30
+    # Только передача результатов в Notify; команды и условия tests не меняются.
+    outputs: # Данные, которые job передаёт следующим jobs
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      results_attempt: ${{ github.run_attempt }}
+      api: ${{ steps.api.outcome }}
+      ui: ${{ steps.ui.outcome }}
+    env:
+      ADMIN_USERNAME: testops-admin
+      # Для покрытия и гейта нужны не только P0, поэтому по умолчанию все приоритеты
+      TEST_GROUPS: ${{ inputs.groups || 'P0 | P1 | P2' }}
+      # Файл с адресами стенда; project = teamcityproject-<run_id>-<attempt> (см. infra/README.md)
+      STAND_ENV: infra/.runtime/teamcityproject-${{ github.run_id }}-${{ github.run_attempt }}/environment.env
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compile and Checkstyle
+        run: |
+          mvn clean test-compile
+          mvn checkstyle:check
+
+      # Тесты самого верификатора P0: быстрые, стенд не нужен
+      - name: P0Verifier unit tests
+        run: mvn -Dtest=P0VerifierTest test
+
+      # Config требует файл, даже когда значения приходят из окружения (окружение приоритетнее)
+      - name: Prepare config.properties
+        run: cp src/main/resources/config.properties.example src/main/resources/config.properties
+
+      # Стенд одноразовый, поэтому пароль админа генерируется на каждый прогон и в секреты не пишется
+      - name: Generate one-off admin password
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Start TeamCity stand
+        run: |
+          ./infra/env.sh up
+          ./infra/env.sh bootstrap
+          ./infra/env.sh wait-ready
+
+      - name: Init TestOps run # очищает результаты предыдущего прогона и подготавливает место для нового.
+        run: bash scripts/testops/run-tests.sh init
+
+      # continue-on-error: упавший этап не должен отменять следующие шаги, отчёты и очистку.
+      # Итог проверяется в последнем шаге job. Результаты скрипт сохраняет в target/testops/<этап>.
+      - name: API tests
+        id: api
+        continue-on-error: true
+        run: |
+          set -a; source "$STAND_ENV"; set +a
+          bash scripts/testops/run-tests.sh api "$TEST_GROUPS"
+
+      - name: UI tests
+        id: ui
+        continue-on-error: true
+        run: |
+          set -a; source "$STAND_ENV"; set +a
+          bash scripts/testops/run-tests.sh ui "$TEST_GROUPS"
+
+      # Полнота обязательного P0: после обоих этапов, пока ни один из них не выполняется
+      - name: Verify P0
+        id: p0
+        if: always()
+        continue-on-error: true
+        run: bash scripts/testops/verify-p0.sh
+
+      - name: Collect stand logs
+        if: always()
+        # Логи контейнеров принадлежат UID 1000, а раннер работает под другим пользователем,
+        # поэтому сначала открываем чтение. Диагностика не должна ронять прогон.
+        continue-on-error: true
+        run: |
+          sudo chmod -R a+rX infra/.runtime || true
+          ./infra/env.sh collect-logs
+
+      - name: Stop and purge stand
+        if: always()
+        run: ./infra/env.sh down --purge
+
+      - name: Upload results
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: testops-results
+          path: |
+            target/testops
+            infra/artifacts
+            build/reports/tests
+          if-no-files-found: ignore
+
+      - name: Final check of API, UI and P0
+        if: always()
+        run: |
+          echo "API: ${{ steps.api.outcome }}, UI: ${{ steps.ui.outcome }}, P0: ${{ steps.p0.outcome }}"
+          test "${{ steps.api.outcome }}" = success
+          test "${{ steps.ui.outcome }}" = success
+          test "${{ steps.p0.outcome }}" = success
+
+  reports:
+    name: Reports and coverage check
+    needs: tests
+    # Отчёты нужны и после упавших тестов; только отмену прогона пропускаем
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Notify читает статусы генерации и публикации отчётов.
+    outputs:
+      base_url: ${{ format('https://{0}.github.io/{1}/test-report/{2}', github.repository_owner, github.event.repository.name, github.run_number) }}
+      report_attempt: ${{ github.run_attempt }}
+      allure: ${{ steps.allure.outcome }}
+      api_coverage: ${{ steps.api_coverage.outcome }}
+      coverage: ${{ steps.coverage.outcome }}
+      coverage_percent: ${{ steps.coverage.outputs.percent }}
+      published: ${{ steps.publish.outcome }}
+    permissions:
+      contents: write # публикация в ветку gh-pages
+    # Две публикации не должны писать в gh-pages одновременно
+    # (защищает общий цикл чтения и обновления истории от одновременной работы двух публикаций)
+    concurrency:
+      group: publish-reports
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # у нового runner нет файлов первой машины без явной передачи
+      - name: Download results
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: testops-results
+          path: .
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      # История Allure хранится одним файлом history.jsonl в ветке gh-pages (history/allure-history.jsonl).
+      # Раннер каждый раз чистый, поэтому перед отчётом достаём файл, а после публикуем обновлённый.
+      - name: Load Allure history
+        id: allure_history
+        continue-on-error: true
+        run: bash scripts/testops/load-allure-history.sh
+
+      # Один отчёт по обоим этапам; Allure 3 принимает несколько каталогов результатов
+      # Ошибки генерации проверяются после публикации доступных отчётов.
+      - name: Allure report
+        id: allure
+        continue-on-error: true
+        env:
+          ALLURE_ENVIRONMENT: CI / Docker Compose
+          # При повторе только reports берём диагностику той попытки, где выполнялись tests.
+          ALLURE_INFRA_ARTIFACTS: infra/artifacts/teamcityproject-${{ github.run_id }}-${{ needs.tests.outputs.results_attempt }}
+        run: bash scripts/testops/generate-allure-report.sh
+
+      # Покрытие считается только по API-этапу: UI-запросы подготовки в него не входят
+      - name: Swagger coverage report
+        id: coverage
+        continue-on-error: true
+        run: bash scripts/testops/generate-swagger-coverage.sh
+
+      # Собственный отчёт проекта по тест-плану (ApiCoverageReport) и сводка P0, если они созданы
+      - name: Add test plan coverage and P0 summary
+        id: api_coverage
+        run: |
+          if [ -f target/testops/api/api-coverage-report.html ]; then
+            mkdir -p site/api-coverage
+            cp target/testops/api/api-coverage-report.html site/api-coverage/index.html
+          fi
+          if [ -f target/testops/p0-summary.json ]; then
+            mkdir -p site
+            cp target/testops/p0-summary.json site/p0-summary.json
+          fi
+
+      - name: Create index page
+        run: |
+          mkdir -p site
+          {
+            echo "<!doctype html><meta charset=utf-8><title>Прогон ${{ github.run_number }}</title>"
+            echo "<h1>Прогон ${{ github.run_number }}</h1><ul>"
+            echo "<li><a href=allure-report/>Allure Report</a></li>"
+            echo "<li><a href=swagger-coverage/>Swagger Coverage</a></li>"
+            echo "<li><a href=api-coverage/>API coverage по тест-плану</a></li>"
+            echo "<li><a href=p0-summary.json>Сводка P0 (JSON)</a></li>"
+            echo "</ul>"
+          } > site/index.html
+
+      # Сводим в одну папку отчёт прогона и общую историю Allure
+      - name: Prepare publish directory
+        env:
+          HISTORY_RESULT: ${{ steps.allure_history.outcome }}
+          ALLURE_RESULT: ${{ steps.allure.outcome }}
+        run: |
+          mkdir -p "publish/test-report/${{ github.run_number }}" publish/history
+          cp -r site/. "publish/test-report/${{ github.run_number }}/"
+          rm -f publish/history/allure-history.jsonl
+          # keep_files сохраняет прежнюю историю в gh-pages, если мы не передаём её замену.
+          # Успех allure также подтверждает новую запись с UUID текущего отчёта (generate-allure-report.sh).
+          if [ "$HISTORY_RESULT" = success ] && [ "$ALLURE_RESULT" = success ] && [ -s history.jsonl ]; then
+            cp history.jsonl publish/history/allure-history.jsonl
+          else
+            echo "Общая история Allure не обновляется: загрузка=$HISTORY_RESULT, генерация=$ALLURE_RESULT."
+          fi
+
+      # Для PR из форков токен только на чтение, публикацию пропускаем
+      - name: Publish to GitHub Pages
+        id: publish
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: publish
+          keep_files: true
+
+      - name: Report links
+        if: ${{ !cancelled() }}
+        run: |
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/test-report/${{ github.run_number }}"
+          {
+            echo "### Отчёты прогона ${{ github.run_number }}"
+            echo "- Allure: $base/allure-report/"
+            echo "- Swagger Coverage: $base/swagger-coverage/ (${{ steps.coverage.outputs.percent }} %)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Quality gate: все обязательные P0-кейсы (config/testops/required-p0.csv) должны пройти.
+      # Сводку формирует verify-p0.sh в job tests; quality-gate.sh разбирает её через jq.
+      # Покрытие API пока только сообщается: порог не блокирует прогон (предупреждение при < COVERAGE_MIN).
+      - name: Quality gate
+        if: ${{ !cancelled() }}
+        env:
+          COVERAGE_PERCENT: ${{ steps.coverage.outputs.percent }}
+        run: bash scripts/testops/quality-gate.sh
+
+      # Финальная проверка истории и генерации после попытки публикации доступных отчётов.
+      - name: Final check of reports and Allure history
+        if: ${{ !cancelled() }}
+        env:
+          HISTORY_RESULT: ${{ steps.allure_history.outcome }}
+          ALLURE_RESULT: ${{ steps.allure.outcome }}
+          COVERAGE_RESULT: ${{ steps.coverage.outcome }}
+        run: bash scripts/testops/check-reports-and-history.sh
+
+  # Метрики прогона в базу (Neon) для Grafana. Отдельный job: сбой записи не влияет на отчёты
+  metrics:
+    name: Push metrics to DB
+    needs: [ tests, reports ]
+    if: ${{ !cancelled() && needs.tests.outputs.artifact_id != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    env:
+      METRICS_DB_URL: ${{ secrets.METRICS_DB_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download results
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.tests.outputs.artifact_id }}
+          path: .
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Без секрета (например, PR из форка) запись пропускается
+      - name: Push metrics to DB
+        if: ${{ env.METRICS_DB_URL != '' }}
+        timeout-minutes: 5
+        env:
+          SWAGGER_COVERAGE_PERCENT: ${{ needs.reports.outputs.coverage_percent }}
+          ALLURE_REPORT_URL: ${{ needs.reports.outputs.base_url }}/allure-report/
+          # Попытка, в которой реально выполнялись тесты (повтор только reports не создаёт новый прогон)
+          TESTS_RUN_ATTEMPT: ${{ needs.tests.outputs.results_attempt }}
+        run: |
+          mkdir -p target/metrics-allure
+          for stage in api ui; do
+            if [ -d "target/testops/$stage/allure-results" ]; then
+              cp target/testops/$stage/allure-results/*-result.json target/metrics-allure/ 2>/dev/null || true
+            fi
+          done
+          mvn -q compile exec:java -Dexec.args="target/metrics-allure target/testops/p0-summary.json"
+
+  notify:
+    name: Notify
+    needs: [ tests, reports ]
+    # У форков нет секретов. Устаревшие прогоны, отменённые новым коммитом, не рассылаем.
+    if: ${{ always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # ID берём у tests: это также работает при повторе только упавших jobs.
+      - name: Download test statistics
+        if: ${{ needs.tests.outputs.artifact_id != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.tests.outputs.artifact_id }}
+          path: .
+
+      - name: Prepare Telegram message
+        env:
+          TESTS_RESULT: ${{ needs.tests.result }}
+          REPORTS_RESULT: ${{ needs.reports.result }}
+          API_RESULT: ${{ needs.tests.outputs.api }}
+          UI_RESULT: ${{ needs.tests.outputs.ui }}
+          TESTS_ATTEMPT: ${{ needs.tests.outputs.results_attempt }}
+          BASE_URL: ${{ needs.reports.outputs.base_url }}
+          REPORT_ATTEMPT: ${{ needs.reports.outputs.report_attempt }}
+          ALLURE_RESULT: ${{ needs.reports.outputs.allure }}
+          API_COVERAGE_RESULT: ${{ needs.reports.outputs.api_coverage }}
+          COVERAGE_RESULT: ${{ needs.reports.outputs.coverage }}
+          COVERAGE_PERCENT: ${{ needs.reports.outputs.coverage_percent }}
+          PUBLISH_RESULT: ${{ needs.reports.outputs.published }}
+          CI_BRANCH: ${{ github.head_ref || github.ref_name }}
+          CI_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CI_PR_NUMBER: ${{ github.event.pull_request.number }}
+          CI_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          CI_ACTOR: ${{ github.triggering_actor || github.actor }}
+        run: bash scripts/testops/prepare-telegram-message.sh
+
+      - name: Check Telegram settings
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::error::Добавьте TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID в Settings → Secrets and variables → Actions. См. docs/testops-telegram.md."
+            exit 1
+          fi
+
+      - name: Send Telegram notification
+        timeout-minutes: 1
+        uses: appleboy/telegram-action@68ac04bda0e0f4755e24649161566b4b6732cc83 # v1.1.2
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          message_file: target/telegram/message.txt
+          disable_web_page_preview: true
+
+      - name: Save notification summary
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: telegram-summary-${{ github.run_attempt }}
+          path: target/telegram/
+          retention-days: 90
+          if-no-files-found: warn

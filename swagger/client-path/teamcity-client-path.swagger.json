@@ -3,7 +3,7 @@
   "info": {
     "version": "2026.1 (current)",
     "title": "TeamCity REST API — Client Path Subset",
-    "description": "Подмножество исходного Swagger для клиентского пути стажировки. Исходный swagger.json не изменён."
+    "description": "Клиентский путь стажировки: подмножество исходного Swagger и настройка artifactRules по документации JetBrains. Исходный swagger.json не изменён."
   },
   "host": "localhost:8111",
   "produces": [
@@ -982,6 +982,128 @@
                 "id": "RUNNER_1",
                 "type": "Maven2"
               }
+            }
+          }
+        }
+      }
+    },
+    "/app/rest/buildTypes/{btLocator}/steps/{stepId}/parameters/{parameterName}": {
+      "put": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Add a parameter to a build step of the matching build configuration. / Изменение параметра build step.",
+        "description": "Для Maven-шагов parameterName=goals задаёт цели сборки, например clean package; parameterName=runnerArgs — аргументы Maven.",
+        "operationId": "addParameterToBuildStep",
+        "consumes": [
+          "text/plain"
+        ],
+        "produces": [
+          "text/plain"
+        ],
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "parameterName",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Имя параметра шага, например goals или runnerArgs.",
+            "x-example": "goals"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "clean package"
+            },
+            "x-example": "clean package"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сохранённое значение параметра шага.",
+            "examples": {
+              "text/plain": "clean package"
+            },
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "externalDocs": {
+          "description": "TeamCity REST API: addParameterToBuildStep",
+          "url": "https://www.jetbrains.com/help/teamcity/rest/buildtypeapi.html#addParameterToBuildStep"
+        }
+      }
+    },
+    "/app/rest/buildTypes/{btLocator}/settings/{field}": {
+      "put": {
+        "tags": [
+          "BuildType"
+        ],
+        "summary": "Update a build configuration setting. / Изменение настройки build configuration.",
+        "description": "Для публикации JAR задайте field=artifactRules и передайте target/fixture.jar в теле запроса обычным текстом. Этот маршрут отсутствует в исходном swagger.json и добавлен по документации JetBrains.",
+        "operationId": "setBuildTypeSetting",
+        "consumes": [
+          "text/plain"
+        ],
+        "produces": [
+          "text/plain"
+        ],
+        "externalDocs": {
+          "description": "JetBrains: изменение Artifact paths через REST API",
+          "url": "https://support.jetbrains.com/hc/en-us/articles/40053611640722-Modifying-artifact-paths-of-build-configuration-using-REST-API"
+        },
+        "parameters": [
+          {
+            "name": "btLocator",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "BuildTypeLocator"
+          },
+          {
+            "name": "field",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Имя настройки конфигурации. Для Artifact paths используется artifactRules.",
+            "x-example": "artifactRules"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "target/fixture.jar"
+            },
+            "x-example": "target/fixture.jar"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сохранённое значение настройки конфигурации.",
+            "schema": {
+              "type": "string"
+            },
+            "examples": {
+              "text/plain": "target/fixture.jar"
             }
           }
         }
