@@ -1,0 +1,1 @@
+{"id":"6ab81de48d9f5223542fc6eabc43fc66.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.ui.BuildConfigurationUiTest.adminCanAddVcsTrigger","name":"UI-BT-03 Админ добавляет VCS Trigger, триггер виден в списке","status":"passed","testResultsByEnv":{"default":"b99a2f676b95fa89ebff46cca688ef2d"}}

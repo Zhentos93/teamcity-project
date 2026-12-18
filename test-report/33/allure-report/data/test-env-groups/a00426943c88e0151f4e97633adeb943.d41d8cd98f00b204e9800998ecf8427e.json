@@ -1,0 +1,1 @@
+{"id":"a00426943c88e0151f4e97633adeb943.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.ui.BuildsAndQueueUiTest.failingBuildShowsFailureStatusAndReason","name":"UI-BLD-02 Падающая сборка отображается со статусом Failure и причиной","status":"passed","testResultsByEnv":{"default":"e817bb25bda4cfe3a30e4ac5c19b7fdf"}}

@@ -1,0 +1,1 @@
+{"id":"e7bd880e398237cfe64b9443e044fe69.0f0a405fff38c94c46de151de72483c4","fullName":"teamcity.api.UserAndAccessApiTest.roleHasExpectedPermissions","name":"USR-15 Матрица прав: роль × действие \"developer не может создать конфигурацию\"","status":"passed","testResultsByEnv":{"default":"5407029559a9476ecdbcb48884968b38"}}

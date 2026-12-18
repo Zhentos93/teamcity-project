@@ -1,0 +1,1 @@
+{"id":"5399706e4846ed5b8b5d7cd17e99cce5.d41d8cd98f00b204e9800998ecf8427e","fullName":"teamcity.api.BuildsAndQueueApiTest.shouldRejectQueueingBuildForMissingConfiguration","name":"BLD-08 Нельзя поставить в очередь несуществующую конфигурацию","status":"passed","testResultsByEnv":{"default":"06fd68d8b0e48d0757d7c9fc9b9f8f7d"}}
