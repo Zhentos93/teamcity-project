@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 import teamcity.ui.elements.ParametersTable;
 import teamcity.ui.elements.TriggerDialog;
 
@@ -21,18 +22,24 @@ public class TriggersPage extends BuildSettingsTabPage<TriggersPage> {
 
     @Override
     public TriggersPage checkItIsCorrectPage() {
-        addTriggerButton.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: Triggers", () -> {
+            addTriggerButton.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public TriggerDialog addTrigger() {
-        addTriggerButton.click();
-        return new TriggerDialog();
+        return Allure.step("Открыть окно добавления триггера", () -> {
+            addTriggerButton.click();
+            return new TriggerDialog();
+        });
     }
 
     // в списке есть триггер с таким названием (например "VCS Trigger")
     public TriggersPage checkTriggerInList(String triggerName) {
-        triggersTable.rowWithText(triggerName).shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить наличие триггера в списке", () -> {
+            triggersTable.rowWithText(triggerName).shouldBe(Condition.visible);
+            return this;
+        });
     }
 }

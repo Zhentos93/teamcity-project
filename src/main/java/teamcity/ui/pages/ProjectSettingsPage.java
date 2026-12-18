@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.visible;
@@ -18,16 +19,20 @@ public class ProjectSettingsPage extends BasePage<ProjectSettingsPage> {
 
     @Override
     public ProjectSettingsPage checkItIsCorrectPage() {
-        webdriver().shouldHave(urlContaining(url()));
-        breadcrumbs.shouldBe(visible);
-        return this;
+        return Allure.step("Проверить страницу: настройки проекта", () -> {
+            webdriver().shouldHave(urlContaining(url()));
+            breadcrumbs.shouldBe(visible);
+            return this;
+        });
     }
 
     public ProjectSettingsPage checkProjectBreadcrumb(String projectId, String name) {
-        checkItIsCorrectPage();
-        breadcrumbs.$("a[href*='projectId=" + projectId + "']")
-                .shouldBe(visible)
-                .shouldHave(exactText(name));
-        return this;
+        return Allure.step("Проверить ID и имя проекта в навигационной цепочке", () -> {
+            checkItIsCorrectPage();
+            breadcrumbs.$("a[href*='projectId=" + projectId + "']")
+                    .shouldBe(visible)
+                    .shouldHave(exactText(name));
+            return this;
+        });
     }
 }

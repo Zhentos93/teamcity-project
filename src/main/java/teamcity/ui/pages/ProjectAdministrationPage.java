@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
@@ -16,20 +17,26 @@ public class ProjectAdministrationPage extends BasePage<ProjectAdministrationPag
 
     @Override
     public ProjectAdministrationPage checkItIsCorrectPage() {
-        projectsLink.shouldBe(visible);
-        return this;
+        return Allure.step("Проверить страницу: администрирование проектов", () -> {
+            projectsLink.shouldBe(visible);
+            return this;
+        });
     }
 
     public ProjectAdministrationPage openProjects() {
-        projectsLink.shouldBe(visible)
-                .click();
-        createProjectLink.shouldBe(visible);
-        return this;
+        return Allure.step("Открыть раздел Projects в Administration", () -> {
+            projectsLink.shouldBe(visible)
+                    .click();
+            createProjectLink.shouldBe(visible);
+            return this;
+        });
     }
 
     public CreateProjectPage createProject() {
-        createProjectLink.shouldBe(visible)
-                .click();
-        return getPage(CreateProjectPage.class).checkItIsCorrectPage();
+        return Allure.step("Открыть форму создания проекта", () -> {
+            createProjectLink.shouldBe(visible)
+                    .click();
+            return getPage(CreateProjectPage.class).checkItIsCorrectPage();
+        });
     }
 }

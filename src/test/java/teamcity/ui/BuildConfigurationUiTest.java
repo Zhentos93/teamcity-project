@@ -17,6 +17,8 @@ import teamcity.ui.pages.*;
 
 import java.util.UUID;
 
+import static teamcity.ui.elements.TriggerDialog.VCS_TRIGGER;
+
 @Epic("TeamCity On-Premises")
 @Feature("BuildConfiguration UI")
 @Owner("Валерия")
@@ -85,7 +87,7 @@ public class BuildConfigurationUiTest extends BaseUITest {
                 .addTrigger()
                 .chooseVcsTrigger()
                 .save()
-                .checkTriggerInList("VCS Trigger");
+                .checkTriggerInList(VCS_TRIGGER);
 
         // независимая проверка по API: в конфигурации ровно один триггер типа VCS
         BuildTriggersResponse triggers = new BuildTypeSteps(RequestSpecs.systemAdminSpec()).getTriggers(buildType.getId());

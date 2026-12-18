@@ -2,6 +2,7 @@ package teamcity.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -22,17 +23,23 @@ public class BuildConfigurationSettingsPage extends BasePage<BuildConfigurationS
 
     @Override
     public BuildConfigurationSettingsPage checkItIsCorrectPage() {
-        buildTypeTitle.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: настройки конфигурации сборки", () -> {
+            buildTypeTitle.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     public BuildConfigurationSettingsPage checkName(String name) {
-        buildTypeTitle.find("a").shouldHave(Condition.exactText(name));
-        return this;
+        return Allure.step("Проверить имя конфигурации в настройках", () -> {
+            buildTypeTitle.find("a").shouldHave(Condition.exactText(name));
+            return this;
+        });
     }
 
     // id конфигурации: в data-buildtypeid, например Qa1ProjectAtuu7869_id
     public String getBuildTypeId() {
-        return buildTypeTitle.shouldBe(Condition.visible).getAttribute("data-buildtypeid");
+        return Allure.step("Прочитать ID конфигурации сборки из интерфейса", () -> {
+            return buildTypeTitle.shouldBe(Condition.visible).getAttribute("data-buildtypeid");
+        });
     }
 }

@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 import teamcity.ui.components.Header;
 
 import java.time.Duration;
@@ -25,14 +26,18 @@ public class ProjectsPage extends BasePage<ProjectsPage> {
 
     @Override
     public ProjectsPage checkItIsCorrectPage() {
-        webdriver().shouldHave(urlContaining(url()), PAGE_TIMEOUT);
-        content.shouldBe(visible, PAGE_TIMEOUT);
-        return this;
+        return Allure.step("Проверить страницу: проекты", () -> {
+            webdriver().shouldHave(urlContaining(url()), PAGE_TIMEOUT);
+            content.shouldBe(visible, PAGE_TIMEOUT);
+            return this;
+        });
     }
 
     public AgentsPage openAgents() {
-        agentsMenuItem.shouldBe(visible, PAGE_TIMEOUT).click();
-        return new AgentsPage();
+        return Allure.step("Открыть список агентов", () -> {
+            agentsMenuItem.shouldBe(visible, PAGE_TIMEOUT).click();
+            return new AgentsPage();
+        });
     }
 
     public Header header() {

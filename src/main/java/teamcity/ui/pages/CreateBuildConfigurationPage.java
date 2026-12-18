@@ -3,6 +3,7 @@ package teamcity.ui.pages;
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Selenide.$;
 
@@ -23,16 +24,20 @@ public class CreateBuildConfigurationPage extends BasePage<CreateBuildConfigurat
 
     @Override
     public CreateBuildConfigurationPage checkItIsCorrectPage() {
-        repositorySourceSelect.shouldBe(Condition.visible);
-        return this;
+        return Allure.step("Проверить страницу: создание конфигурации сборки", () -> {
+            repositorySourceSelect.shouldBe(Condition.visible);
+            return this;
+        });
     }
 
     // конфигурация без репозитория (в сценарии это «вручную»): имя -> Create, откроются её настройки
     public BuildConfigurationSettingsPage createWithoutRepository(String name) {
-        chooseWithoutRepository();
-        nameInput.setValue(name);
-        createButton.click();
-        return getPage(BuildConfigurationSettingsPage.class);
+        return Allure.step("Создать конфигурацию сборки без репозитория", () -> {
+            chooseWithoutRepository();
+            nameInput.setValue(name);
+            createButton.click();
+            return getPage(BuildConfigurationSettingsPage.class);
+        });
     }
 
     // При подключённом GitHub поле репозитория само раскрывает свой список подсказок ("Loading repositories..."),

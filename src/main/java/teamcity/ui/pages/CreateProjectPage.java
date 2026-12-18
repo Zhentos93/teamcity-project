@@ -1,6 +1,7 @@
 package teamcity.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
+import io.qameta.allure.Allure;
 
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
@@ -17,16 +18,20 @@ public class CreateProjectPage extends BasePage<CreateProjectPage> {
 
     @Override
     public CreateProjectPage checkItIsCorrectPage() {
-        projectName.shouldBe(visible);
-        return this;
+        return Allure.step("Проверить страницу: создание проекта", () -> {
+            projectName.shouldBe(visible);
+            return this;
+        });
     }
 
     /**
      * Открывает мастер Manually / From a repository URL по ссылке в интерфейсе TeamCity 2026.2.
      */
     public ClassicProjectCreationPage openClassicWizard() {
-        classicWizardLink.shouldBe(visible)
-                .click();
-        return getPage(ClassicProjectCreationPage.class).checkItIsCorrectPage();
+        return Allure.step("Открыть классический мастер создания проекта", () -> {
+            classicWizardLink.shouldBe(visible)
+                    .click();
+            return getPage(ClassicProjectCreationPage.class).checkItIsCorrectPage();
+        });
     }
 }

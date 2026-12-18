@@ -150,6 +150,11 @@
             <groupId>io.qameta.allure</groupId>
             <artifactId>allure-assertj</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.4</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -171,6 +176,14 @@
                         <usePhrasedTestCaseClassName>false</usePhrasedTestCaseClassName>
                         <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
                     </statelessTestsetReporter>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>teamcity.metrics.MetricsCollector</mainClass>
                 </configuration>
             </plugin>
             <plugin>
